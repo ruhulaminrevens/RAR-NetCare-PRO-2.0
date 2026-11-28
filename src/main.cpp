@@ -311,6 +311,13 @@ void print_transfer(const Transfer& result, std::string_view basis) {
     std::cout << '}';
 }
 
+void print_stage(std::string_view stage) {
+    const auto* enabled = std::getenv("NETCARE_PROGRESS");
+    if (enabled != nullptr && std::string_view(enabled) == "1") {
+        std::cerr << "stage=" << stage << '\n';
+    }
+}
+
 void run(const std::string& origin, std::uint64_t bytes) {
     std::string token;
     if (const auto* configured = std::getenv("NETCARE_ENDPOINT_TOKEN"); configured && *configured) {
@@ -320,6 +327,7 @@ void run(const std::string& origin, std::uint64_t bytes) {
     Http probe(token);
     Http transfer(token);
     const auto probe_url = origin + "/probe";
+    print_stage("idle");
     Latency warmup;
     sample_latency(probe, probe_url, warmup);
     if (warmup.successful_ms.empty()) throw std::runtime_error("Test endpoint probe failed");
@@ -329,9 +337,11 @@ void run(const std::string& origin, std::uint64_t bytes) {
         sample_latency(probe, probe_url, idle);
     }
 
+    print_stage("download");
     Latency download_latency;
     const auto downloaded = under_load(probe, probe_url, download_latency,
                                        [&] { return download(transfer, origin, bytes); });
+    print_stage("upload");
     Latency upload_latency;
     const auto uploaded = under_load(probe, probe_url, upload_latency,
                                      [&] { return upload(transfer, origin, bytes); });

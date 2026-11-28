@@ -1,0 +1,121 @@
+"""Customize Flutter 3.50 platform templates without committing generated files."""
+
+import math
+from pathlib import Path
+import struct
+import sys
+import zlib
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def edit(path, before, after):
+    path = ROOT / path
+    text = path.read_text(encoding="utf-8")
+    if after in text:
+        return
+    if before not in text:
+        raise RuntimeError(f"Unexpected Flutter template: {path}")
+    path.write_text(text.replace(before, after, 1), encoding="utf-8")
+
+
+def android():
+    manifest = "android/app/src/main/AndroidManifest.xml"
+    edit(manifest, "    <application", '    <uses-permission android:name="android.permission.INTERNET" />\n    <application')
+    edit(manifest, 'android:label="netcare_pro"', 'android:label="RAR NetCare PRO"')
+    edit(
+        manifest,
+        'android:icon="@mipmap/ic_launcher"',
+        'android:icon="@drawable/netcare_icon"\n        android:allowBackup="false"\n        android:networkSecurityConfig="@xml/network_security_config"',
+    )
+    resources = ROOT / "android/app/src/main/res"
+    (resources / "xml").mkdir(exist_ok=True)
+    (resources / "drawable").mkdir(exist_ok=True)
+    (resources / "xml/network_security_config.xml").write_text(
+        """<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain>127.0.0.1</domain>
+    </domain-config>
+</network-security-config>
+""",
+        encoding="utf-8",
+    )
+    (resources / "drawable/netcare_icon.xml").write_text(
+        """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#0B1019"
+        android:pathData="M0,0h108v108h-108z" />
+    <path android:strokeColor="#69EACA" android:strokeWidth="5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M24,54h12l8,-18l13,34l10,-22l6,6h11" />
+</vector>
+""",
+        encoding="utf-8",
+    )
+    gradle = "android/app/build.gradle.kts"
+    edit(gradle, "android {", '''val releaseStore = System.getenv("NETCARE_ANDROID_KEYSTORE")
+android {
+    signingConfigs {
+        if (!releaseStore.isNullOrBlank()) {
+            create("netcareRelease") {
+                storeFile = file(releaseStore)
+                storePassword = System.getenv("NETCARE_ANDROID_STORE_PASSWORD")
+                keyAlias = System.getenv("NETCARE_ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("NETCARE_ANDROID_KEY_PASSWORD")
+            }
+        }
+    }''')
+    edit(
+        gradle,
+        'signingConfig = signingConfigs.getByName("debug")',
+        '''if (releaseStore.isNullOrBlank()) {
+                applicationIdSuffix = ".qa"
+                signingConfig = signingConfigs.getByName("debug")
+            } else {
+                signingConfig = signingConfigs.getByName("netcareRelease")
+            }''',
+    )
+
+
+def windows():
+    edit("windows/runner/main.cpp", 'window.Create(L"netcare_pro"', 'window.Create(L"RAR NetCare PRO"')
+    # Encode a small PNG-backed ICO using the same colors and signal as the Android icon.
+    points = [(14, 32), (21, 32), (26, 21), (34, 42), (40, 28), (44, 32), (50, 32)]
+
+    def is_signal(x, y):
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            dx, dy = x2 - x1, y2 - y1
+            pos = max(0, min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)))
+            if math.hypot(x - x1 - pos * dx, y - y1 - pos * dy) <= 1.65:
+                return True
+        return False
+
+    raw = bytearray()
+    for y in range(64):
+        raw.append(0)
+        for x in range(64):
+            raw.extend((105, 234, 202, 255) if is_signal(x, y) else (11, 16, 25, 255))
+
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data))
+
+    png = (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", 64, 64, 8, 6, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+    header = struct.pack("<HHHBBBBHHII", 0, 1, 1, 64, 64, 0, 0, 1, 32, len(png), 22)
+    (ROOT / "windows/runner/resources/app_icon.ico").write_bytes(header + png)
+
+
+if __name__ == "__main__":
+    platform = sys.argv[1]
+    if platform == "android":
+        android()
+    elif platform == "windows":
+        windows()
+    else:
+        raise SystemExit(f"Unsupported platform: {platform}")
