@@ -1,0 +1,16 @@
+RAR NetCare PRO | Windows x64 portable CLI
+
+Extract both executable files into the same folder. Open PowerShell in that folder.
+
+1. Start the paced endpoint:
+   .\netcare-endpoint.exe -demo
+
+2. Open a second PowerShell window in the same folder and run:
+   .\netcare-pro.exe http://127.0.0.1:8787 1
+
+The output is JSON. This demo runs on your computer and measures the paced
+loopback endpoint. For an authorized HTTPS endpoint, use its origin and set
+NETCARE_ENDPOINT_TOKEN in your PowerShell session before running the CLI.
+
+This preview is distributed without Authenticode signing.
+Verify the ZIP against SHA256SUMS.txt published with the GitHub release.

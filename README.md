@@ -75,3 +75,16 @@ can leave too few observations on a fast path.
 The prototype milestone covers the client, endpoint contract, and repeatable
 smoke tests. A controlled Dart/C++ comparison, adaptive windows, Flutter UI
 integration, and Android packaging are follow-up work.
+
+## Windows portable download and HTTPS endpoint
+
+GitHub Releases hosts the Windows x64 portable preview and Linux x64 endpoint
+package. Download the ZIP and verify it against the release's SHA-256 file.
+On Windows, extract the ZIP, then run `netcare-endpoint.exe -demo`. In a
+separate terminal, run `netcare-pro.exe http://127.0.0.1:8787 1` from the same
+directory. The preview executables are unsigned.
+
+For an authenticated endpoint on your own server, see the
+[HTTPS endpoint instructions](server/README.md). The local demo uses no
+credentials. For HTTPS, the client reads the bearer credential from
+`NETCARE_ENDPOINT_TOKEN` when provided and verifies the server certificate.

@@ -7,6 +7,7 @@
 #include <chrono>
 #include <cstdint>
 #include <cstring>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
 #include <locale>
@@ -118,9 +119,19 @@ std::size_t reply_chunk(char* data, std::size_t size, std::size_t count, void* c
     return bytes;
 }
 
+void validate_token(std::string_view token) {
+    constexpr std::string_view allowed =
+        "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~+/=";
+    if (token.size() < 32 || token.size() > 256 ||
+        token.find_first_not_of(allowed) != std::string_view::npos) {
+        throw std::runtime_error("NETCARE_ENDPOINT_TOKEN must be 32–256 bearer-token characters");
+    }
+}
+
 class Http {
 public:
-    Http() : handle_(curl_easy_init(), curl_easy_cleanup) {
+    explicit Http(const std::string& token)
+        : handle_(curl_easy_init(), curl_easy_cleanup), token_(token) {
         if (!handle_) throw std::runtime_error("Could not allocate an HTTP session");
     }
 
@@ -130,6 +141,15 @@ public:
         set(CURLOPT_PROTOCOLS_STR, "https,http");
         set(CURLOPT_FOLLOWLOCATION, 0L);
         set(CURLOPT_PROXY, "");
+        if (url.starts_with("https://")) {
+            if (!token_.empty()) {
+                set(CURLOPT_HTTPAUTH, static_cast<long>(CURLAUTH_BEARER));
+                set(CURLOPT_XOAUTH2_BEARER, token_.c_str());
+            }
+            if (const auto* ca_file = std::getenv("NETCARE_CA_FILE"); ca_file && *ca_file) {
+                set(CURLOPT_CAINFO, ca_file);
+            }
+        }
         set(CURLOPT_NOSIGNAL, 1L);
         set(CURLOPT_HTTP_VERSION, static_cast<long>(CURL_HTTP_VERSION_1_1));
         set(CURLOPT_SSL_VERIFYPEER, 1L);
@@ -171,6 +191,7 @@ public:
 
 private:
     std::unique_ptr<CURL, decltype(&curl_easy_cleanup)> handle_;
+    const std::string& token_;
 };
 
 struct Latency {
@@ -291,8 +312,13 @@ void print_transfer(const Transfer& result, std::string_view basis) {
 }
 
 void run(const std::string& origin, std::uint64_t bytes) {
-    Http probe;
-    Http transfer;
+    std::string token;
+    if (const auto* configured = std::getenv("NETCARE_ENDPOINT_TOKEN"); configured && *configured) {
+        token = configured;
+        validate_token(token);
+    }
+    Http probe(token);
+    Http transfer(token);
     const auto probe_url = origin + "/probe";
     Latency warmup;
     sample_latency(probe, probe_url, warmup);

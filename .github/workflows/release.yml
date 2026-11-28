@@ -1,0 +1,124 @@
+name: Package NetCare PRO
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - VERSION
+      - src/**
+      - server/**
+      - tests/**
+      - release/**
+      - CMakeLists.txt
+      - .github/workflows/release.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Configure and build static Windows CLI
+        shell: pwsh
+        run: |
+          vcpkg install curl:x64-windows-static
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows-static -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel
+      - name: Run CLI and service tests
+        shell: pwsh
+        run: |
+          ctest --test-dir build -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go -C server test ./...
+      - name: Smoke test the bundled CLI and endpoint, then package
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid version' }
+          New-Item -ItemType Directory package, dist | Out-Null
+          Copy-Item build/Release/netcare-pro.exe, release/windows.txt package/
+          go -C server build -trimpath -o ../package/netcare-endpoint.exe .
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:NETCARE_TEST_CLI = (Resolve-Path package/netcare-pro.exe).Path
+          $env:NETCARE_TEST_ENDPOINT = (Resolve-Path package/netcare-endpoint.exe).Path
+          python tests/package_smoke.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Compress-Archive -Path package/* -DestinationPath "dist/RAR-NetCare-PRO-${version}-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: dist/*.zip
+          if-no-files-found: error
+
+  linux-endpoint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - run: go -C server test ./...
+      - name: Package standalone endpoint
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          mkdir -p package dist
+          version="$(cat VERSION)"
+          go -C server build -trimpath -o ../package/netcare-endpoint .
+          cp server/README.md package/
+          (cd package && zip "../dist/RAR-NetCare-PRO-${version}-endpoint-linux-x64.zip" netcare-endpoint README.md)
+      - name: Check authenticated HTTPS and certificate verification
+        run: |
+          sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+          cmake --build build --parallel
+          NETCARE_TEST_CLI="$PWD/build/netcare-pro" NETCARE_TEST_ENDPOINT="$PWD/package/netcare-endpoint" python3 tests/https_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-endpoint-package
+          path: dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [windows, linux-endpoint]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: '*-package'
+          merge-multiple: true
+      - name: Publish verified packages and hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(cat VERSION)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists"
+            exit 0
+          fi
+          (cd dist && sha256sum ./*.zip > SHA256SUMS.txt)
+          gh release create "$tag" dist/*.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+            --title "RAR NetCare PRO $tag" --notes-file release/notes.md --prerelease
