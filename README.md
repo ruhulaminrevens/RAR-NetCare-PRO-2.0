@@ -88,3 +88,45 @@ For an authenticated endpoint on your own server, see the
 [HTTPS endpoint instructions](server/README.md). The local demo uses no
 credentials. For HTTPS, the client reads the bearer credential from
 `NETCARE_ENDPOINT_TOKEN` when provided and verifies the server certificate.
+
+## Windows and Android dashboard
+
+The Flutter app in `app/` shows download, server-confirmed upload, and
+HTTP latency before and during transfer. Its local demo requires no
+network setup. Live mode expects a compatible HTTPS origin and access
+token when the endpoint requires authorization. The token stays in
+memory for the current app session.
+
+Windows runs the C++ executable bundled beside the Flutter runner.
+Android uses the Dart measurement engine with the same endpoint contract
+and supports the embedded local demo. The release pipeline builds a QA
+APK under `com.ruhulaminrevens.netcare_pro.qa` until stable signing is
+configured. Production artifacts use `com.ruhulaminrevens.netcare_pro`.
+
+To build source locally, install Flutter 3.50.1, Python 3 and the
+corresponding Android or Windows toolchain. From `app/`, generate the
+platform files and apply the NetCare overlay.
+
+```sh
+flutter create --no-pub --platforms=android --org com.ruhulaminrevens --project-name netcare_pro .
+python3 tool/configure_platform.py android
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
+
+For Windows, use `windows` in both configuration commands, run
+`flutter build windows --release`, and copy the C++ `netcare-pro.exe` from
+the root CMake build beside the Flutter runner.
+
+To enable signed Android releases, configure these GitHub Actions Secrets
+before building a new version.
+
+- `NETCARE_ANDROID_KEYSTORE_B64` for the base64-encoded keystore.
+- `NETCARE_ANDROID_STORE_PASSWORD` for the keystore password.
+- `NETCARE_ANDROID_KEY_ALIAS` for the key alias.
+- `NETCARE_ANDROID_KEY_PASSWORD` for the key password.
+
+The Android QA package is intended for device verification through
+sideloading. Publishing on Google Play is a separate step.

@@ -1,2 +1,9 @@
 /build*/
 __pycache__/
+/app/.dart_tool/
+/app/.flutter-plugins-dependencies
+/app/android/
+/app/windows/
+/app/build/
+/app/.idea/
+/app/*.iml

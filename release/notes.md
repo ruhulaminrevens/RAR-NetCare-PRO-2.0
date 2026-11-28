@@ -1,7 +1,6 @@
-RAR NetCare PRO Windows x64 portable preview. It includes the C++20 CLI and a paced local demo endpoint that runs without Python. The Linux x64 ZIP includes the authenticated HTTPS endpoint for operators with a certificate and server.
+## RAR NetCare PRO 0.2.0
 
-- Measures HTTP payload throughput, server-reported upload and latency before and during transfer requests.
-- Uses a single stream and a configurable 1–64 MiB payload per direction.
-- No public test server is configured. The included demo measures your local machine.
-- Windows executables are unsigned. Compare the downloaded ZIP against `SHA256SUMS.txt`.
-- GUI, Android package and a controlled Dart/C++ comparison are outside this preview.
+- Windows x64 portable app with a responsive test dashboard, one-click local demo, C++20 measurement engine, cancellation and JSON export.
+- Android APK with the same dashboard and a Dart implementation of the measurement protocol. The `android-qa.apk` asset uses a QA application ID and debug signing for sideload testing. A permanently signed production build requires the owner's Android signing key.
+- Live results require a compatible HTTPS endpoint. The standalone Linux x64 endpoint remains available for operators. No public endpoint is configured.
+- Windows binaries are unsigned. Use `SHA256SUMS.txt` to check downloaded files.

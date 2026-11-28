@@ -1,16 +1,13 @@
-RAR NetCare PRO | Windows x64 portable CLI
+RAR NetCare PRO | Windows x64 portable app
 
-Extract both executable files into the same folder. Open PowerShell in that folder.
+Extract the complete ZIP. Keep the data folder, DLL and both named engines
+beside the application. Open RAR NetCare PRO.exe and select Run measurement
+to try the Local demo. The demo uses this PC's loopback connection.
 
-1. Start the paced endpoint:
-   .\netcare-endpoint.exe -demo
+For a live run, select the endpoint settings button, choose Live HTTPS,
+and enter the origin and optional access token from the endpoint operator.
+Payload size is configurable. Copy JSON report preserves the measured data.
 
-2. Open a second PowerShell window in the same folder and run:
-   .\netcare-pro.exe http://127.0.0.1:8787 1
-
-The output is JSON. This demo runs on your computer and measures the paced
-loopback endpoint. For an authorized HTTPS endpoint, use its origin and set
-NETCARE_ENDPOINT_TOKEN in your PowerShell session before running the CLI.
-
-This preview is distributed without Authenticode signing.
-Verify the ZIP against SHA256SUMS.txt published with the GitHub release.
+The command-line client and standalone endpoint remain available in the ZIP.
+This release does not carry an Authenticode signature. Verify the download
+against SHA256SUMS.txt on GitHub Releases.
