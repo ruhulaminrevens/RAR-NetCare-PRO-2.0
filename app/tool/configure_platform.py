@@ -2,6 +2,7 @@
 
 import math
 from pathlib import Path
+import shutil
 import struct
 import sys
 import zlib
@@ -22,6 +23,8 @@ def edit(path, before, after):
 def android():
     manifest = "android/app/src/main/AndroidManifest.xml"
     edit(manifest, "    <application", '    <uses-permission android:name="android.permission.INTERNET" />\n    <application')
+    edit(manifest, "    <application", '    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application')
+    shutil.copyfile(ROOT / "tool/MainActivity.kt", ROOT / "android/app/src/main/kotlin/com/ruhulaminrevens/netcare_pro/MainActivity.kt")
     edit(manifest, 'android:label="netcare_pro"', 'android:label="RAR NetCare PRO"')
     edit(
         manifest,
