@@ -67,11 +67,24 @@ class _EndpointDialogState extends State<EndpointDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<int>(
+              isExpanded: true,
               initialValue: _mode,
               items: [
-                DropdownMenuItem(value: 0, child: Text(t('publicTest'))),
-                DropdownMenuItem(value: 1, child: Text(t('customHttps'))),
-                DropdownMenuItem(value: 2, child: Text(t('localDemo'))),
+                DropdownMenuItem(
+                  value: 0,
+                  child: Text(t('publicTest'), overflow: TextOverflow.ellipsis),
+                ),
+                DropdownMenuItem(
+                  value: 1,
+                  child: Text(
+                    t('customHttps'),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                DropdownMenuItem(
+                  value: 2,
+                  child: Text(t('localDemo'), overflow: TextOverflow.ellipsis),
+                ),
               ],
               onChanged: (value) => setState(() {
                 _mode = value ?? 0;
@@ -95,6 +108,7 @@ class _EndpointDialogState extends State<EndpointDialog> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
+                isExpanded: true,
                 initialValue: _size,
                 decoration: InputDecoration(labelText: t('payloadDirection')),
                 items: [

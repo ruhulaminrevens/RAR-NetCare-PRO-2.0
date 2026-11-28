@@ -171,9 +171,13 @@ class _HomeShellState extends State<HomeShell> {
           children: [
             Icon(Icons.monitor_heart_rounded, color: Color(0xFF31D6C4)),
             SizedBox(width: 10),
-            Text(
-              'RAR NetCare PRO',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            Flexible(
+              child: Text(
+                'RAR NetCare PRO',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
             ),
           ],
         ),
