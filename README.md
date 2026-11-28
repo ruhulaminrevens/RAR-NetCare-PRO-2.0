@@ -1,1 +1,90 @@
-# RAR-NetCare-PRO-2.0
+# RAR NetCare PRO
+
+Windows-first C++20 network measurement prototype. The command-line client runs
+a single HTTP/1.1 stream in each direction and emits a versioned JSON report.
+The bundled Python endpoint provides reproducible loopback tests. Use its
+results to validate the measurement pipeline before benchmarking a real network.
+
+## Build
+
+Requirements: CMake 3.23+, a C++20 compiler, and libcurl 7.86+. Python 3.10+
+is needed for the local endpoint and smoke tests.
+
+On Windows with Visual Studio Build Tools, run the following in PowerShell
+after installing vcpkg and setting `VCPKG_ROOT` to its installation directory.
+
+```powershell
+& "$env:VCPKG_ROOT/vcpkg.exe" install curl:x64-windows
+cmake -S . -B build -A x64 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x64-windows
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+On Linux, install the libcurl development package. Use a distribution with
+libcurl 7.86 or later, such as Ubuntu 24.04.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+## Run locally
+
+Start the endpoint in a separate terminal. It binds only to IPv4 loopback and
+paces traffic at 2 MiB/s by default so the loaded probe phases can collect samples.
+
+```powershell
+python lab/endpoint.py
+```
+
+```powershell
+.\build\Release\netcare-pro.exe http://127.0.0.1:8787 1
+```
+
+On Linux, use `python3` and `./build/netcare-pro`. The last argument is the
+payload limit per direction, from 1 to 64 MiB, with a default of 8 MiB.
+The client accepts HTTPS origins, plus plain HTTP for loopback development.
+There is no default public target. Proxies and redirects are disabled so the
+reported origin identifies the requested destination. The lab endpoint is for
+local testing. It does not implement public-service authentication or quotas.
+
+## Read the result
+
+| Field | Meaning |
+| --- | --- |
+| Download | Validates the requested payload length. The rate divides bytes after the first received body chunk by the time from the first to the last chunk. |
+| Upload | Validates the byte count and elapsed receive time reported by the selected endpoint. The rate uses the server's receive window. |
+| Idle latency | Median successful HTTP probe time after one warm-up probe. The report carries success and failure counts. |
+| Loaded latency | Same probe metric on a separate connection during each transfer request. It includes application service time and may include connection setup on reconnect. |
+| Unavailable metrics | A duration below 100 ms yields a null rate. Fewer than three successful probes yields a null median. |
+| Transfer failure | A failed transfer or invalid acknowledgement exits with a nonzero status and an error on stderr. |
+
+The reported rates are application-payload throughput to the specified
+endpoint. Probe failure counts refer to HTTP requests. Fixed payload sizes
+can leave too few observations on a fast path.
+
+## Endpoint protocol
+
+- `GET /probe` returns HTTP 204.
+- `GET /download?bytes=N` returns HTTP 200 and exactly N uncompressed payload bytes.
+- `POST /upload` accepts the declared uncompressed payload and returns HTTP 200 with
+  a body in the form `netcare-v1 N receive_microseconds` followed by a newline,
+  after reading the full body.
+
+The prototype milestone covers the client, endpoint contract, and repeatable
+smoke tests. A controlled Dart/C++ comparison, adaptive windows, Flutter UI
+integration, and Android packaging are follow-up work.
+
+## Windows portable download and HTTPS endpoint
+
+GitHub Releases hosts the Windows x64 portable preview and Linux x64 endpoint
+package. Download the ZIP and verify it against the release's SHA-256 file.
+On Windows, extract the ZIP, then run `netcare-endpoint.exe -demo`. In a
+separate terminal, run `netcare-pro.exe http://127.0.0.1:8787 1` from the same
+directory. The preview executables are unsigned.
+
+For an authenticated endpoint on your own server, see the
+[HTTPS endpoint instructions](server/README.md). The local demo uses no
+credentials. For HTTPS, the client reads the bearer credential from
+`NETCARE_ENDPOINT_TOKEN` when provided and verifies the server certificate.
