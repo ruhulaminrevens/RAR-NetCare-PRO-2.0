@@ -76,6 +76,7 @@ class MeasurementTest(unittest.TestCase):
         self.assertEqual(phases["idle"]["successful_probes"], 7)
         for phase in phases.values():
             self.assertIsNotNone(phase["median_ms"])
+            self.assertGreaterEqual(phase["jitter_ms"], 0)
             self.assertEqual(phase["failed_probes"], 0)
 
     def test_client_timed_upload_uses_local_request_duration(self):
@@ -102,7 +103,7 @@ class MeasurementTest(unittest.TestCase):
         result = self.run_cli(FailedLatencySamples)
         self.assertEqual(result.returncode, 0, result.stderr)
         idle = json.loads(result.stdout)["https_or_loopback_http_latency"]["idle"]
-        self.assertEqual(idle, {"successful_probes": 0, "failed_probes": 7, "median_ms": None})
+        self.assertEqual(idle, {"successful_probes": 0, "failed_probes": 7, "median_ms": None, "jitter_ms": None})
 
     def test_insecure_origin_is_rejected_before_connect(self):
         result = subprocess.run(

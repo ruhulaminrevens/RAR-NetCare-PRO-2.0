@@ -93,11 +93,18 @@ credentials. For HTTPS, the client reads the bearer credential from
 
 ## Windows and Android dashboard
 
-The Flutter app in `app/` shows download, server-confirmed upload, and
-HTTP latency before and during transfer. Its local demo requires no
-network setup. Live mode expects a compatible HTTPS origin and access
-token when the endpoint requires authorization. The token stays in
-memory for the current app session.
+The Flutter app in `app/` opens as a full workspace with Overview,
+Diagnostics, local History, foreground Monitor and bilingual Settings.
+Start Test uses an anonymous public Cloudflare endpoint by default on
+Windows and Android. Quick, Balanced and Deep transfer up to 2, 8 and
+16 MiB of combined payload, respectively. The test reports throughput,
+jitter and idle and loaded HTTP latency to that endpoint. Custom HTTPS
+and device-only demo modes are available in Settings. An optional access
+token for a custom endpoint stays in memory for the current app session.
+
+The feature screens and diagnostics were adapted from the user-owned
+[NetCare 1.1.2 source](https://github.com/ruhulaminrevens/netcare/tree/0161ea444bdfdc18af6a99837b85151f257bcf28).
+The original license is in `app/LICENSE.netcare`.
 
 Windows runs the C++ executable bundled beside the Flutter runner.
 Android uses the Dart measurement engine with the same endpoint contract

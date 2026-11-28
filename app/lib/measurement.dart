@@ -22,15 +22,23 @@ class Target {
   const Target.live(this.origin, this.token, this.size);
 
   static Target startup() {
-    const configured = String.fromEnvironment('NETCARE_DEFAULT_ORIGIN');
-    final origin = parseOrigin(configured);
-    return origin == null ? const Target.demo() : Target.live(origin, '', 8);
+    const configured = String.fromEnvironment(
+      'NETCARE_DEFAULT_ORIGIN',
+      defaultValue: 'https://netcare-public.sunmark.workers.dev',
+    );
+    return Target.live(
+      parseOrigin(configured) ??
+          Uri.https('netcare-public.sunmark.workers.dev'),
+      '',
+      8,
+    );
   }
 
   final Uri? origin;
   final String token;
   final int size;
   bool get isDemo => origin == null;
+  bool get isPublic => origin == startup().origin;
 
   static Uri? parseOrigin(String value) {
     final candidate = Uri.tryParse(value.trim());
@@ -72,15 +80,17 @@ class Reading {
 }
 
 class Probe {
-  const Probe(this.value, this.successful, this.failed);
+  const Probe(this.value, this.successful, this.failed, {this.jitter});
   factory Probe.decode(Map<String, dynamic> json) => Probe(
     (json['median_ms'] as num?)?.toDouble(),
     json['successful_probes'] as int,
     json['failed_probes'] as int,
+    jitter: (json['jitter_ms'] as num?)?.toDouble(),
   );
   final double? value;
   final int successful;
   final int failed;
+  final double? jitter;
 }
 
 class Report {
@@ -367,14 +377,22 @@ class Measurement {
       }
       if (attempts == null || count + 1 < attempts) await interval;
     }
-    samples.sort();
+    double? median(List<double> values) {
+      if (values.isEmpty) return null;
+      values.sort();
+      return (values[(values.length - 1) ~/ 2] + values[values.length ~/ 2]) /
+          2;
+    }
+
     final length = samples.length;
+    final differences = [
+      for (var i = 1; i < length; i++) (samples[i] - samples[i - 1]).abs(),
+    ];
     return {
       'successful_probes': length,
       'failed_probes': failed,
-      'median_ms': length < 3
-          ? null
-          : (samples[(length - 1) ~/ 2] + samples[length ~/ 2]) / 2,
+      'median_ms': length < 3 ? null : median(samples),
+      'jitter_ms': length < 3 ? null : median(differences),
     };
   }
 
