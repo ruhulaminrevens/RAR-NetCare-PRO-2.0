@@ -5,7 +5,21 @@ import worker from "./worker.mjs";
 
 // These runtime stand-ins test the request contract. They do not reproduce
 // Cloudflare edge streaming, timing, compression or request scheduling.
-globalThis.FixedLengthStream = TransformStream;
+globalThis.FixedLengthStream = class extends TransformStream {
+  constructor(expected) {
+    let count = 0;
+    super({
+      transform(chunk, controller) {
+        count += chunk.byteLength;
+        if (count > expected) throw new Error("Too many bytes");
+        controller.enqueue(chunk);
+      },
+      flush() {
+        if (count !== expected) throw new Error("Incomplete stream");
+      },
+    });
+  }
+};
 crypto.subtle.timingSafeEqual = (a, b) => timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 const secret = "local-test-secret-placeholder-123456";
