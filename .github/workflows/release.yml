@@ -21,7 +21,7 @@ permissions:
 
 concurrency:
   group: package-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   windows:
@@ -143,6 +143,11 @@ jobs:
           apk="build/app/outputs/flutter-apk/app-release.apk"
           signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
           "$signer" verify --verbose --print-certs "$apk"
+          aapt="$(dirname "$signer")/aapt"
+          application_id="com.ruhulaminrevens.netcare_pro"
+          if [[ "$variant" == qa ]]; then application_id="$application_id.qa"; fi
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/netcare-apk-badging.txt"
+          grep -F "package: name='$application_id'" "$RUNNER_TEMP/netcare-apk-badging.txt"
           cp "$apk" "../dist/RAR-NetCare-PRO-${version}-android-${variant}.apk"
           if [[ "$variant" == release ]]; then
             flutter build appbundle --release
