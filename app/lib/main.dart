@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'measurement.dart';
+import 'vpn_observation.dart';
 
 const _canvas = Color(0xff0b1019);
 const _surface = Color(0xff131c2a);
@@ -62,6 +63,27 @@ class _DashboardState extends State<Dashboard> {
   Stage? _stage;
   Report? _report;
   String? _error;
+  VpnObservation _vpn = VpnObservation.unknown;
+  ({VpnObservation observation, Report report})? _baseline;
+  ({VpnObservation observation, Report report})? _tunnel;
+  bool _readingVpn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshVpn();
+  }
+
+  Future<void> _refreshVpn() async {
+    if (_readingVpn || _active != null) return;
+    setState(() => _readingVpn = true);
+    final observation = await readVpnObservation();
+    if (!mounted) return;
+    setState(() {
+      _vpn = observation;
+      _readingVpn = false;
+    });
+  }
 
   @override
   void dispose() {
@@ -76,6 +98,11 @@ class _DashboardState extends State<Dashboard> {
     );
     if (!mounted || result == null) return;
     setState(() {
+      if (_target.origin != result.origin || _target.size != result.size ||
+          _target.token != result.token) {
+        _baseline = null;
+        _tunnel = null;
+      }
       _target = result;
       _report = null;
       _error = null;
@@ -83,7 +110,7 @@ class _DashboardState extends State<Dashboard> {
   }
 
   Future<void> _run() async {
-    if (_active != null) return;
+    if (_active != null || _readingVpn) return;
     final run = Measurement(_target, (stage) {
       if (mounted) setState(() => _stage = stage);
     });
@@ -94,8 +121,23 @@ class _DashboardState extends State<Dashboard> {
       _report = null;
     });
     try {
+      final before = _target.isDemo ? VpnObservation.unknown : await readVpnObservation();
       final result = await run.run();
-      if (mounted && identical(_active, run)) setState(() => _report = result);
+      final after = result.demo ? _vpn : await readVpnObservation();
+      if (mounted && identical(_active, run)) {
+        setState(() {
+          _report = result;
+          _vpn = after;
+          if (!result.demo && before == after) {
+            final sample = (observation: after, report: result);
+            switch (after.comparisonSide) {
+              case true: _tunnel = sample;
+              case false: _baseline = sample;
+              case null: break;
+            }
+          }
+        });
+      }
     } catch (error) {
       if (mounted && identical(_active, run)) {
         setState(() {
@@ -182,6 +224,13 @@ class _DashboardState extends State<Dashboard> {
                       );
                     },
                   ),
+                  const SizedBox(height: 16),
+                  _VpnComparison(
+                    observation: _vpn,
+                    baseline: _baseline,
+                    tunnel: _tunnel,
+                    onRefresh: _active == null && !_readingVpn ? _refreshVpn : null,
+                  ),
                   const SizedBox(height: 20),
                   const Text(
                     'Latency uses HTTP probes. Results apply to the selected endpoint.',
@@ -193,6 +242,65 @@ class _DashboardState extends State<Dashboard> {
           ),
         ),
       ),
+    ),
+  );
+}
+
+class _VpnComparison extends StatelessWidget {
+  const _VpnComparison({
+    required this.observation,
+    required this.baseline,
+    required this.tunnel,
+    required this.onRefresh,
+  });
+
+  final VpnObservation observation;
+  final ({VpnObservation observation, Report report})? baseline;
+  final ({VpnObservation observation, Report report})? tunnel;
+  final VoidCallback? onRefresh;
+
+  String _speed(double? value) =>
+      value == null ? 'Unavailable' : '${value.toStringAsFixed(2)} Mbps';
+
+  Widget _reading(({VpnObservation observation, Report report}) sample) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Text(
+        '${sample.observation.label}\n'
+        'Download ${_speed(sample.report.download.value)}'
+        ' · Upload ${_speed(sample.report.upload.value)}',
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _Panel(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: Text('VPN comparison', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              tooltip: 'Refresh VPN status',
+              onPressed: onRefresh,
+            ),
+          ],
+        ),
+        Text(observation.label),
+        const SizedBox(height: 6),
+        const Text(
+          'Run Live HTTPS twice with the same endpoint and budget. '
+          'Change the VPN or Tailscale exit node between runs. '
+          'Split tunnel rules may affect which path the test uses.',
+          style: TextStyle(color: _muted, fontSize: 12),
+        ),
+        if (baseline != null) _reading(baseline!),
+        if (tunnel != null) _reading(tunnel!),
+      ],
     ),
   );
 }
