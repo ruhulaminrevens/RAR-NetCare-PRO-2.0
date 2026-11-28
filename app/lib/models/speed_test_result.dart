@@ -55,43 +55,55 @@ class SpeedTestResult {
   double get testDurationSeconds =>
       (downloadDurationMs + uploadDurationMs) / 1000;
 
-  double get _downloadHealthScore => switch (downloadMbps ?? 0) {
-    <= 0 => 0,
-    < 5 => (downloadMbps ?? 0) / 5 * 8,
-    < 10 => 8 + ((downloadMbps ?? 0) - 5) / 5 * 5,
-    < 25 => 13 + ((downloadMbps ?? 0) - 10) / 15 * 8,
-    < 50 => 21 + ((downloadMbps ?? 0) - 25) / 25 * 4,
-    _ => 25,
-  };
+  double get _downloadHealthScore {
+    final value = downloadMbps ?? 0;
+    return switch (value) {
+      <= 0 => 0,
+      < 5 => value / 5 * 8,
+      < 10 => 8 + (value - 5) / 5 * 5,
+      < 25 => 13 + (value - 10) / 15 * 8,
+      < 50 => 21 + (value - 25) / 25 * 4,
+      _ => 25,
+    };
+  }
 
-  double get _uploadHealthScore => switch (uploadMbps ?? 0) {
-    <= 0 => 0,
-    < 2 => (uploadMbps ?? 0) / 2 * 4,
-    < 5 => 4 + ((uploadMbps ?? 0) - 2) / 3 * 4,
-    < 10 => 8 + ((uploadMbps ?? 0) - 5) / 5 * 4,
-    < 20 => 12 + ((uploadMbps ?? 0) - 10) / 10 * 3,
-    _ => 15,
-  };
+  double get _uploadHealthScore {
+    final value = uploadMbps ?? 0;
+    return switch (value) {
+      <= 0 => 0,
+      < 2 => value / 2 * 4,
+      < 5 => 4 + (value - 2) / 3 * 4,
+      < 10 => 8 + (value - 5) / 5 * 4,
+      < 20 => 12 + (value - 10) / 10 * 3,
+      _ => 15,
+    };
+  }
 
-  double get _latencyHealthScore => switch (pingMs ?? 0) {
-    <= 20 => 30,
-    < 50 => 30 - ((pingMs ?? 0) - 20) / 30 * 4,
-    < 100 => 26 - ((pingMs ?? 0) - 50) / 50 * 6,
-    < 200 => 20 - ((pingMs ?? 0) - 100) / 100 * 10,
-    < 400 => 10 - ((pingMs ?? 0) - 200) / 200 * 8,
-    < 1000 => 2 - ((pingMs ?? 0) - 400) / 600 * 2,
-    _ => 0,
-  };
+  double get _latencyHealthScore {
+    final value = pingMs ?? 0;
+    return switch (value) {
+      <= 20 => 30,
+      < 50 => 30 - (value - 20) / 30 * 4,
+      < 100 => 26 - (value - 50) / 50 * 6,
+      < 200 => 20 - (value - 100) / 100 * 10,
+      < 400 => 10 - (value - 200) / 200 * 8,
+      < 1000 => 2 - (value - 400) / 600 * 2,
+      _ => 0,
+    };
+  }
 
-  double get _jitterHealthScore => switch (jitterMs ?? 0) {
-    <= 3 => 20,
-    < 10 => 20 - ((jitterMs ?? 0) - 3) / 7 * 4,
-    < 20 => 16 - ((jitterMs ?? 0) - 10) / 10 * 4,
-    < 40 => 12 - ((jitterMs ?? 0) - 20) / 20 * 6,
-    < 80 => 6 - ((jitterMs ?? 0) - 40) / 40 * 5,
-    < 200 => 1 - ((jitterMs ?? 0) - 80) / 120,
-    _ => 0,
-  };
+  double get _jitterHealthScore {
+    final value = jitterMs ?? 0;
+    return switch (value) {
+      <= 3 => 20,
+      < 10 => 20 - (value - 3) / 7 * 4,
+      < 20 => 16 - (value - 10) / 10 * 4,
+      < 40 => 12 - (value - 20) / 20 * 6,
+      < 80 => 6 - (value - 40) / 40 * 5,
+      < 200 => 1 - (value - 80) / 120,
+      _ => 0,
+    };
+  }
 
   double get _lossHealthScore {
     final loss = packetLossPercent ?? 0;
@@ -133,12 +145,12 @@ class SpeedTestResult {
             .clamp(0, 100)
             .toInt();
 
-  String get healthGrade => switch (healthScore) {
+  String get healthGrade => switch (healthScore ?? -1) {
     >= 90 => 'Excellent',
     >= 75 => 'Good',
     >= 55 => 'Fair',
-    null => 'Unavailable',
-    _ => 'Poor',
+    >= 0 => 'Poor',
+    _ => 'Unavailable',
   };
 
   Map<String, dynamic> toJson() => {

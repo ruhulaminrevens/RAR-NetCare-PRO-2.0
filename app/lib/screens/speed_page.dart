@@ -787,7 +787,7 @@ String _ipStabilityLabel(AppStrings strings, NetworkSnapshot? snapshot) {
 }
 
 String _healthGradeLabel(AppStrings strings, SpeedTestResult result) {
-  return switch (result.healthScore) {
+  return switch (result.healthScore ?? -1) {
     >= 90 => strings.t('excellent'),
     >= 75 => strings.t('good'),
     >= 55 => strings.t('fair'),
