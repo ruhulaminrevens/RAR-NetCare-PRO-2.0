@@ -129,6 +129,15 @@ jobs:
             $env:NETCARE_TEST_ENDPOINT = Join-Path $installDir 'netcare-endpoint.exe'
             python tests/package_smoke.py
             if ($LASTEXITCODE -ne 0) { throw 'Installed executables failed the smoke test' }
+            if ($env:GITHUB_EVENT_NAME -ne 'pull_request') {
+              $public = & $env:NETCARE_TEST_CLI https://netcare-public.sunmark.workers.dev 8
+              if ($LASTEXITCODE -ne 0) { throw 'Installed client failed the default live test' }
+              $report = $public | ConvertFrom-Json
+              if ($report.download.bytes -ne 8388608 -or $report.upload.bytes -ne 8388608 -or
+                  $report.upload.basis -ne 'client_request_window_receipt_verified') {
+                throw 'Public test did not confirm the requested transfer'
+              }
+            }
           } finally {
             $removed = Start-Process -FilePath (Join-Path $installDir 'unins000.exe') -Wait -PassThru -ArgumentList @(
               '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
