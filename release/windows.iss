@@ -1,0 +1,34 @@
+#ifndef NetCareVersion
+  #error "Pass the release version as /DNetCareVersion"
+#endif
+
+[Setup]
+AppId=RAR.NetCare.PRO.Windows
+AppName=RAR NetCare PRO
+AppVersion={#NetCareVersion}
+AppPublisher=RAR
+DefaultDirName={localappdata}\Programs\RAR NetCare PRO
+DefaultGroupName=RAR NetCare PRO
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+MinVersion=10.0
+OutputDir=..\dist
+OutputBaseFilename=RAR-NetCare-PRO-{#NetCareVersion}-windows-x64-setup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayIcon={app}\RAR NetCare PRO.exe
+
+[Files]
+Source: "..\package\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Icons]
+Name: "{group}\RAR NetCare PRO"; Filename: "{app}\RAR NetCare PRO.exe"
+Name: "{userdesktop}\RAR NetCare PRO"; Filename: "{app}\RAR NetCare PRO.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\RAR NetCare PRO.exe"; Description: "{cm:LaunchProgram,RAR NetCare PRO}"; Flags: nowait postinstall skipifsilent

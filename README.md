@@ -78,8 +78,10 @@ integration, and Android packaging are follow-up work.
 
 ## Windows portable download and HTTPS endpoint
 
-GitHub Releases hosts the Windows x64 portable preview and Linux x64 endpoint
-package. Download the ZIP and verify it against the release's SHA-256 file.
+GitHub Releases hosts the Windows x64 installer, portable ZIP and Linux x64 endpoint
+package. To install, run the Setup executable, open RAR NetCare PRO from Start and
+select **Start Test**. The Windows release defaults to a public Cloudflare edge
+measurement using 8 MiB per direction. Verify downloads against the release SHA-256 file.
 On Windows, extract the ZIP, then run `netcare-endpoint.exe -demo`. In a
 separate terminal, run `netcare-pro.exe http://127.0.0.1:8787 1` from the same
 directory. The preview executables are unsigned.

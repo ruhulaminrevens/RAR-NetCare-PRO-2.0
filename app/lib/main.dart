@@ -57,7 +57,7 @@ class Dashboard extends StatefulWidget {
 }
 
 class _DashboardState extends State<Dashboard> {
-  Target _target = const Target.demo();
+  Target _target = Target.startup();
   Measurement? _active;
   Stage? _stage;
   Report? _report;
@@ -343,7 +343,7 @@ class _Instrument extends StatelessWidget {
                 stage == null ? Icons.play_arrow_rounded : Icons.stop_rounded,
               ),
               label: Text(
-                stage == null ? 'Run measurement' : 'Cancel measurement',
+                stage == null ? 'Start Test' : 'Cancel measurement',
               ),
             ),
           ),
@@ -452,6 +452,12 @@ class _Results extends StatelessWidget {
         _LatencyRow('During upload', report?.uploadLoad),
         if (report != null) ...[
           const SizedBox(height: 12),
+          if (report!.json['upload']['basis'] ==
+              'client_request_window_receipt_verified')
+            const Text(
+              'Upload speed includes the time to receive server confirmation.',
+              style: TextStyle(color: _muted, fontSize: 12),
+            ),
           Text(
             '${report!.engine} · ${report!.demo ? 'Local demo' : report!.endpoint}',
             style: const TextStyle(color: _muted, fontSize: 12),

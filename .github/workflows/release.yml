@@ -24,6 +24,22 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  release-scope:
+    runs-on: ubuntu-24.04
+    outputs:
+      target: ${{ steps.scope.outputs.target }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: scope
+        shell: bash
+        run: |
+          target=all
+          if [[ -f release/target ]]; then target="$(cat release/target)"; fi
+          case "$target" in
+            all|windows) echo "target=$target" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unknown release target"; exit 1 ;;
+          esac
+
   windows:
     runs-on: windows-2022
     timeout-minutes: 20
@@ -72,7 +88,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tool/configure_platform.py windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          flutter build windows --release
+          flutter build windows --release --dart-define=NETCARE_DEFAULT_ORIGIN=https://netcare-public.sunmark.workers.dev
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
           $version = (Get-Content VERSION -Raw).Trim()
@@ -91,13 +107,54 @@ jobs:
           }
           New-Item -ItemType Directory dist | Out-Null
           Compress-Archive -Path package/* -DestinationPath "dist/RAR-NetCare-PRO-${version}-windows-x64.zip"
+      - name: Build and exercise the Windows installer
+        shell: pwsh
+        run: |
+          $version = (Get-Content VERSION -Raw).Trim()
+          $compiler = "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe"
+          if (!(Test-Path $compiler)) { throw 'Inno Setup is missing from the runner' }
+          & $compiler "/DNetCareVersion=$version" release/windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = (Resolve-Path "dist/RAR-NetCare-PRO-${version}-windows-x64-setup.exe").Path
+          $installDir = Join-Path $env:RUNNER_TEMP 'NetCare installer smoke'
+          $installed = Start-Process -FilePath $setup -Wait -PassThru -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/DIR="{0}"' -f $installDir)
+          )
+          if ($installed.ExitCode -ne 0) { throw "Installer failed: $($installed.ExitCode)" }
+          try {
+            foreach ($file in @('RAR NetCare PRO.exe', 'netcare-pro.exe', 'netcare-endpoint.exe', 'flutter_windows.dll', 'data/app.so', 'unins000.exe')) {
+              if (!(Test-Path (Join-Path $installDir $file))) { throw "Missing installed file: $file" }
+            }
+            $env:NETCARE_TEST_CLI = Join-Path $installDir 'netcare-pro.exe'
+            $env:NETCARE_TEST_ENDPOINT = Join-Path $installDir 'netcare-endpoint.exe'
+            python tests/package_smoke.py
+            if ($LASTEXITCODE -ne 0) { throw 'Installed executables failed the smoke test' }
+            if ($env:GITHUB_EVENT_NAME -ne 'pull_request') {
+              $public = & $env:NETCARE_TEST_CLI https://netcare-public.sunmark.workers.dev 8
+              if ($LASTEXITCODE -ne 0) { throw 'Installed client failed the default live test' }
+              $report = $public | ConvertFrom-Json
+              if ($report.download.bytes -ne 8388608 -or $report.upload.bytes -ne 8388608 -or
+                  $report.upload.basis -ne 'client_request_window_receipt_verified') {
+                throw 'Public test did not confirm the requested transfer'
+              }
+            }
+          } finally {
+            $removed = Start-Process -FilePath (Join-Path $installDir 'unins000.exe') -Wait -PassThru -ArgumentList @(
+              '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+            )
+            if ($removed.ExitCode -ne 0 -or (Test-Path (Join-Path $installDir 'RAR NetCare PRO.exe'))) {
+              throw 'Installed app did not uninstall cleanly'
+            }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-package
-          path: dist/*.zip
+          path: dist/*
           if-no-files-found: error
 
   android:
+    needs: release-scope
+    if: github.event_name == 'pull_request' || needs.release-scope.outputs.target != 'windows'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -191,8 +248,13 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [windows, android, linux-endpoint]
+    if: >-
+      always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.release-scope.result == 'success' && needs.windows.result == 'success' &&
+      needs.linux-endpoint.result == 'success' &&
+      (needs.android.result == 'success' ||
+      (needs.android.result == 'skipped' && needs.release-scope.outputs.target == 'windows'))
+    needs: [release-scope, windows, android, linux-endpoint]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

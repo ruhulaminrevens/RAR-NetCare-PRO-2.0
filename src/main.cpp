@@ -177,6 +177,7 @@ public:
         if (code != CURLE_OK) throw std::runtime_error(curl_easy_strerror(code));
         long status = 0;
         curl_easy_getinfo(handle_.get(), CURLINFO_RESPONSE_CODE, &status);
+        if (status == 429) throw std::runtime_error("Public test limit reached. Try again later.");
         if (status != expected_status) {
             throw std::runtime_error("Unexpected HTTP status " + std::to_string(status));
         }
@@ -222,6 +223,7 @@ struct Transfer {
     std::uint64_t bytes;
     std::uint64_t measurement_bytes;
     double duration_ms;
+    std::string_view basis;
 };
 
 Transfer download(Http& http, const std::string& origin, std::uint64_t bytes) {
@@ -236,7 +238,8 @@ Transfer download(Http& http, const std::string& origin, std::uint64_t bytes) {
     }
     const auto elapsed = std::chrono::duration<double, std::milli>(
         result.last - *result.first).count();
-    return {result.bytes, result.bytes - result.first_chunk_bytes, elapsed};
+    return {result.bytes, result.bytes - result.first_chunk_bytes, elapsed,
+            "client_first_to_last_body_chunk"};
 }
 
 Transfer upload(Http& http, const std::string& origin, std::uint64_t bytes) {
@@ -251,9 +254,15 @@ Transfer upload(Http& http, const std::string& origin, std::uint64_t bytes) {
     http.set(CURLOPT_READFUNCTION, upload_chunk);
     http.set(CURLOPT_READDATA, &source);
     http.receive(reply);
+    const auto start = Clock::now();
     http.perform(200);
+    const auto client_ms =
+        std::chrono::duration<double, std::milli>(Clock::now() - start).count();
     std::string_view acknowledgement(reply.bytes.data(), reply.length);
-    constexpr std::string_view prefix = "netcare-v1 ";
+    constexpr std::string_view server_prefix = "netcare-v1 ";
+    constexpr std::string_view client_prefix = "netcare-v2 ";
+    const bool client_timed = acknowledgement.starts_with(client_prefix);
+    const auto prefix = client_timed ? client_prefix : server_prefix;
     const auto separator = acknowledgement.find(' ', prefix.size());
     if (!acknowledgement.starts_with(prefix) || !acknowledgement.ends_with('\n') ||
         separator == std::string_view::npos) {
@@ -262,11 +271,20 @@ Transfer upload(Http& http, const std::string& origin, std::uint64_t bytes) {
     acknowledgement.remove_suffix(1);
     const auto received = parse_integer<std::uint64_t>(
         acknowledgement.substr(prefix.size(), separator - prefix.size()));
-    const auto elapsed_us = parse_integer<std::uint64_t>(acknowledgement.substr(separator + 1));
-    if (source.remaining != 0 || received != bytes || elapsed_us == 0 || elapsed_us > 30000000) {
+    if (source.remaining != 0 || received != bytes) {
         throw std::runtime_error("Upload acknowledgement does not match the transfer");
     }
-    return {received, received, static_cast<double>(elapsed_us) / 1000.0};
+    if (client_timed) {
+        if (acknowledgement.substr(separator + 1) != "client-window") {
+            throw std::runtime_error("Invalid upload acknowledgement timing basis");
+        }
+        return {received, received, client_ms, "client_request_window_receipt_verified"};
+    }
+    const auto elapsed_us = parse_integer<std::uint64_t>(acknowledgement.substr(separator + 1));
+    if (elapsed_us == 0 || elapsed_us > 30000000) {
+        throw std::runtime_error("Invalid server upload duration");
+    }
+    return {received, received, static_cast<double>(elapsed_us) / 1000.0, "server_receive_window"};
 }
 
 template <typename Measure>
@@ -302,10 +320,10 @@ void print_latency(Latency samples) {
     std::cout << '}';
 }
 
-void print_transfer(const Transfer& result, std::string_view basis) {
+void print_transfer(const Transfer& result) {
     std::cout << "{\"bytes\":" << result.bytes << ",\"measurement_bytes\":" << result.measurement_bytes
               << ",\"duration_ms\":" << result.duration_ms
-              << ",\"basis\":\"" << basis << "\",\"mbps\":";
+              << ",\"basis\":\"" << result.basis << "\",\"mbps\":";
     if (result.duration_ms < 100.0) std::cout << "null";
     else std::cout << static_cast<double>(result.measurement_bytes) * 8.0 / (result.duration_ms * 1000.0);
     std::cout << '}';
@@ -350,9 +368,9 @@ void run(const std::string& origin, std::uint64_t bytes) {
               << "{\"schema_version\":1,\"endpoint\":\"" << origin
               << "\",\"http_version\":\"1.1\",\"streams_per_direction\":1"
               << ",\"payload_budget_bytes_per_direction\":" << bytes << ",\"download\":";
-    print_transfer(downloaded, "client_first_to_last_body_chunk");
+    print_transfer(downloaded);
     std::cout << ",\"upload\":";
-    print_transfer(uploaded, "server_receive_window");
+    print_transfer(uploaded);
     std::cout << ",\"https_or_loopback_http_latency\":{\"idle\":";
     print_latency(std::move(idle));
     std::cout << ",\"during_download_request\":";
