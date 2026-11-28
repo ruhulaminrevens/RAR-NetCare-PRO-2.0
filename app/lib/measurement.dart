@@ -21,6 +21,12 @@ class Target {
   const Target.demo() : origin = null, token = '', size = 1;
   const Target.live(this.origin, this.token, this.size);
 
+  static Target startup() {
+    const configured = String.fromEnvironment('NETCARE_DEFAULT_ORIGIN');
+    final origin = parseOrigin(configured);
+    return origin == null ? const Target.demo() : Target.live(origin, '', 8);
+  }
+
   final Uri? origin;
   final String token;
   final int size;
@@ -228,6 +234,8 @@ class Measurement {
       throw MeasurementError(
         response.statusCode == 401
             ? 'The endpoint rejected the access token.'
+            : response.statusCode == 429
+            ? 'Public test limit reached. Try again later.'
             : 'Unexpected HTTP status ${response.statusCode}.',
       );
     }
@@ -257,6 +265,7 @@ class Measurement {
     bool upload,
     int bytes,
   ) async {
+    final clientTimer = Stopwatch()..start();
     final request = await _request(
       _transfer,
       upload ? 'POST' : 'GET',
@@ -273,6 +282,7 @@ class Measurement {
     int received = 0;
     int measurementBytes;
     int duration;
+    var basis = 'client_first_to_last_body_chunk';
     if (upload) {
       final ack = BytesBuilder();
       await for (final chunk in response) {
@@ -281,10 +291,19 @@ class Measurement {
         }
         ack.add(chunk);
       }
-      final match = RegExp(r'^netcare-v1 ([0-9]+) ([0-9]+)\n$')
-          .firstMatch(utf8.decode(ack.takeBytes(), allowMalformed: true));
-      received = int.tryParse(match?.group(1) ?? '') ?? 0;
-      duration = int.tryParse(match?.group(2) ?? '') ?? 0;
+      final responseText = utf8.decode(ack.takeBytes(), allowMalformed: true);
+      final clientAck = RegExp(r'^netcare-v2 ([0-9]+) client-window\n$')
+          .firstMatch(responseText);
+      final serverAck = RegExp(r'^netcare-v1 ([0-9]+) ([0-9]+)\n$')
+          .firstMatch(responseText);
+      received = int.tryParse((clientAck ?? serverAck)?.group(1) ?? '') ?? 0;
+      if (clientAck != null) {
+        duration = clientTimer.elapsedMicroseconds;
+        basis = 'client_request_window_receipt_verified';
+      } else {
+        duration = int.tryParse(serverAck?.group(2) ?? '') ?? 0;
+        basis = 'server_receive_window';
+      }
       if (received != bytes || duration < 1 || duration > 30000000) {
         throw const MeasurementError(
           'The server did not confirm the full upload.',
@@ -316,9 +335,7 @@ class Measurement {
       'bytes': received,
       'measurement_bytes': measurementBytes,
       'duration_ms': duration / 1000,
-      'basis': upload
-          ? 'server_receive_window'
-          : 'client_first_to_last_body_chunk',
+      'basis': basis,
       'mbps': duration < 100000 ? null : measurementBytes * 8 / duration,
     };
   }

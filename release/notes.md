@@ -1,6 +1,7 @@
-## RAR NetCare PRO 0.2.0
+## RAR NetCare PRO 0.3.0
 
-- Windows x64 portable app with a responsive test dashboard, one-click local demo, C++20 measurement engine, cancellation and JSON export.
-- Android APK with the same dashboard and a Dart implementation of the measurement protocol. The `android-qa.apk` asset uses a QA application ID and debug signing for sideload testing. A permanently signed production build requires the owner's Android signing key.
-- Live results require a compatible HTTPS endpoint. The standalone Linux x64 endpoint remains available for operators. No public endpoint is configured.
-- Windows binaries are unsigned. Use `SHA256SUMS.txt` to check downloaded files.
+- Windows x64 installer with Start-menu shortcut, optional desktop shortcut and uninstall. A portable ZIP remains available.
+- Windows opens with the public Cloudflare edge test selected. Select **Start Test** to measure. No account or access token is required.
+- The public test uses 8 MiB per direction, has shared usage limits and reports upload measured by the client through server confirmation.
+- Settings still includes a local demo and custom HTTPS origins. Windows files are unsigned. Use SHA256SUMS.txt to verify downloads.
+- Android QA builds, when attached, retain the existing endpoint selection behavior.

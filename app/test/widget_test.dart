@@ -11,7 +11,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const NetCareApp());
-    expect(find.text('Run measurement'), findsOneWidget);
+    expect(find.text('Start Test'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip('Change test endpoint'));
     await tester.pumpAndSettle();

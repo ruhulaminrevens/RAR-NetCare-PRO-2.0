@@ -19,6 +19,11 @@ class QuietEndpoint(Handler):
         pass
 
 
+class ClientTimedUpload(QuietEndpoint):
+    def acknowledge(self, received, duration_us):
+        self.reply(200, f"netcare-v2 {received} client-window\n".encode("ascii"), "text/plain")
+
+
 class WrongUploadCount(QuietEndpoint):
     def acknowledge(self, received, duration_us):
         super().acknowledge(received - 1, duration_us)
@@ -72,6 +77,15 @@ class MeasurementTest(unittest.TestCase):
         for phase in phases.values():
             self.assertIsNotNone(phase["median_ms"])
             self.assertEqual(phase["failed_probes"], 0)
+
+    def test_client_timed_upload_uses_local_request_duration(self):
+        result = self.run_cli(ClientTimedUpload)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        upload = json.loads(result.stdout)["upload"]
+        self.assertEqual(upload["basis"], "client_request_window_receipt_verified")
+        self.assertEqual(upload["bytes"], 1024 * 1024)
+        self.assertGreater(upload["duration_ms"], 100)
+        self.assertGreater(upload["mbps"], 0)
 
     def test_bad_transfer_counts(self):
         for handler, message in (

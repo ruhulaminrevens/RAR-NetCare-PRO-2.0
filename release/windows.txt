@@ -1,13 +1,13 @@
-RAR NetCare PRO | Windows x64 portable app
+RAR NetCare PRO | Windows x64
 
-Extract the complete ZIP. Keep the data folder, DLL and both named engines
-beside the application. Open RAR NetCare PRO.exe and select Run measurement
-to try the Local demo. The demo uses this PC's loopback connection.
+Run the Setup executable, then open RAR NetCare PRO from the Start menu.
+Select Start Test to measure the public Cloudflare edge. The default test
+uses up to 16 MiB of payload per run and does not require an account or token.
+Upload speed includes server confirmation time.
 
-For a live run, select the endpoint settings button, choose Live HTTPS,
-and enter the origin and optional access token from the endpoint operator.
-Payload size is configurable. Copy JSON report preserves the measured data.
+If using the portable ZIP, extract the complete archive and open
+RAR NetCare PRO.exe. Keep its companion files in the same folder.
+Local demo and a custom HTTPS endpoint are available in Settings.
 
-The command-line client and standalone endpoint remain available in the ZIP.
-This release does not carry an Authenticode signature. Verify the download
-against SHA256SUMS.txt on GitHub Releases.
+Windows executables are unsigned. Published downloads are listed in
+SHA256SUMS.txt on GitHub Releases.
