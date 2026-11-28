@@ -18,6 +18,7 @@ OutputBaseFilename=RAR-NetCare-PRO-{#NetCareVersion}-windows-x64-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\app\windows\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\RAR NetCare PRO.exe
 
 [Files]

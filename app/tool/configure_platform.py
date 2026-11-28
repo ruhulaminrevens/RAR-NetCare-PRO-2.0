@@ -21,7 +21,7 @@ def edit(path, before, after):
 
 def android():
     manifest = "android/app/src/main/AndroidManifest.xml"
-    edit(manifest, "    <application", '    <uses-permission android:name="android.permission.INTERNET" />\n    <application')
+    edit(manifest, "    <application", '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />\n    <application')
     edit(manifest, 'android:label="netcare_pro"', 'android:label="RAR NetCare PRO"')
     edit(
         manifest,

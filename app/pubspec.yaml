@@ -1,13 +1,16 @@
 name: netcare_pro
-description: Endpoint-specific network measurements for desktop and Android.
+description: Internet speed, network diagnostics and monitoring for Windows and Android.
 publish_to: none
-version: 0.3.0+3
+version: 0.4.0+4
 
 environment:
   sdk: '>=3.13.0 <4.0.0'
 
 dependencies:
   material_ui: 1.11.1
+  connectivity_plus: ^7.0.0
+  network_info_plus: ^6.1.4
+  shared_preferences: ^2.3.3
   flutter:
     sdk: flutter
 

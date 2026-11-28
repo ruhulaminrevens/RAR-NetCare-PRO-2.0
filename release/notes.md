@@ -1,7 +1,7 @@
-## RAR NetCare PRO 0.3.0
+## RAR NetCare PRO 0.4.0
 
-- Windows x64 installer with Start-menu shortcut, optional desktop shortcut and uninstall. A portable ZIP remains available.
-- Windows opens with the public Cloudflare edge test selected. Select **Start Test** to measure. No account or access token is required.
-- The public test uses 8 MiB per direction, has shared usage limits and reports upload measured by the client through server confirmation.
-- Settings still includes a local demo and custom HTTPS origins. Windows files are unsigned. Use SHA256SUMS.txt to verify downloads.
-- Android QA builds, when attached, retain the existing endpoint selection behavior.
+- Restores the full NetCare workspace on Windows and Android with Overview, Diagnostics, local test History, foreground Monitor and bilingual Settings.
+- Restores public IP/ISP information, network snapshot, Tailscale detection, connection health and the Quick, Balanced and Deep presets.
+- Keeps one-click public internet testing on both platforms and the Windows setup executable. Custom HTTPS and Local demo are in Settings.
+- Adds measured HTTP jitter to the PRO report and keeps idle and loaded latency. Test scores remain blank for incomplete results and local demos.
+- Windows installer remains unsigned. Android QA builds use the QA package and signing key when no production key is configured.

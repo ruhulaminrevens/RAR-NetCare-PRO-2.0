@@ -5,6 +5,7 @@
 #include <atomic>
 #include <charconv>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <cstdlib>
@@ -307,15 +308,24 @@ Transfer under_load(Http& probe, const std::string& url, Latency& samples, Measu
     }
 }
 
+double median(std::vector<double>& values) {
+    std::sort(values.begin(), values.end());
+    return (values[(values.size() - 1) / 2] + values[values.size() / 2]) / 2.0;
+}
+
 void print_latency(Latency samples) {
     auto& values = samples.successful_ms;
-    std::sort(values.begin(), values.end());
     std::cout << "{\"successful_probes\":" << values.size()
               << ",\"failed_probes\":" << samples.failures << ",\"median_ms\":";
     if (values.size() < 3) {
-        std::cout << "null";
+        std::cout << "null,\"jitter_ms\":null";
     } else {
-        std::cout << (values[(values.size() - 1) / 2] + values[values.size() / 2]) / 2.0;
+        std::vector<double> deltas;
+        deltas.reserve(values.size() - 1);
+        for (std::size_t i = 1; i < values.size(); ++i) {
+            deltas.push_back(std::abs(values[i] - values[i - 1]));
+        }
+        std::cout << median(values) << ",\"jitter_ms\":" << median(deltas);
     }
     std::cout << '}';
 }
