@@ -1,6 +1,7 @@
 package com.ruhulaminrevens.netcare_pro
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -53,6 +54,36 @@ internal class RadioDiagnostics(private val context: Context) {
         ) != 0
     }
 
+    private fun transport(caps: NetworkCapabilities?): String = when {
+        caps == null -> "noConnection"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobileData"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+        else -> "otherConnection"
+    }
+
+    fun monitorSample(): Map<String, Any?> {
+        val network = connectivity?.activeNetwork
+        val route = transport(network?.let { connectivity?.getNetworkCapabilities(it) })
+        val isLocal = route == "wifi" || route == "ethernet"
+        val link = network?.takeIf { isLocal }?.let { connectivity?.getLinkProperties(it) }
+        val info = if (route == "wifi") connectedWifi() else null
+        val memory = context.getSystemService(ActivityManager::class.java)?.let { manager ->
+            ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+        }
+        return mapOf(
+            "route" to route,
+            "handle" to network?.networkHandle,
+            "gateway" to link?.routes?.firstOrNull {
+                it.isDefaultRoute && it.hasGateway() && it.gateway is java.net.Inet4Address
+            }?.gateway?.hostAddress,
+            "wifiRssi" to info?.rssi?.takeIf { it in -126..0 },
+            "linkMbps" to info?.linkSpeed?.takeIf { it > 0 },
+            "availableRamMb" to memory?.availMem?.div(1024 * 1024),
+        )
+    }
+
     fun snapshot(): Map<String, Any?> {
         val location = granted(Manifest.permission.ACCESS_FINE_LOCATION)
         val locationOn = locationEnabled()
@@ -60,14 +91,7 @@ internal class RadioDiagnostics(private val context: Context) {
         val network = connectivity?.activeNetwork
         val caps = network?.let { connectivity?.getNetworkCapabilities(it) }
         val link = network?.let { connectivity?.getLinkProperties(it) }
-        val transport = when {
-            caps == null -> null
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "vpn"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobileData"
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
-            else -> "otherConnection"
-        }
+        val transport = caps?.let(::transport)
         val wifiInfo = connectedWifi()
 
         val hasRadio = telephony != null &&
