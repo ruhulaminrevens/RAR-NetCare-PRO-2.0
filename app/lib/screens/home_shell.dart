@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
@@ -6,6 +8,7 @@ import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 import '../services/network_diagnostic_service.dart';
 import '../services/storage_service.dart';
+import 'android_network_page.dart';
 import 'diagnostics_page.dart';
 import 'history_page.dart';
 import 'monitor_page.dart';
@@ -17,18 +20,18 @@ class HomeShell extends StatefulWidget {
   const HomeShell({
     required this.storage,
     required this.isBangla,
-    required this.darkMode,
+    required this.themeMode,
     required this.onLanguageChanged,
-    required this.onDarkModeChanged,
+    required this.onThemeModeChanged,
     this.diagnostics,
     super.key,
   });
 
   final StorageService storage;
   final bool isBangla;
-  final bool darkMode;
+  final ThemeMode themeMode;
   final ValueChanged<bool> onLanguageChanged;
-  final ValueChanged<bool> onDarkModeChanged;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
   final NetworkDiagnosticService? diagnostics;
 
   @override
@@ -122,6 +125,20 @@ class _HomeShellState extends State<HomeShell> {
         snapshot: _snapshot,
         loading: _loadingNetwork,
         onSaveAndRun: _onProfileSaved,
+        onOpenAndroidNetwork:
+            !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+            ? () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (routeContext) => AndroidNetworkPage(
+                    strings: strings,
+                    onOpenSpeedTest: () {
+                      Navigator.of(routeContext).pop();
+                      setState(() => _selectedIndex = 0);
+                    },
+                  ),
+                ),
+              )
+            : null,
       ),
       HistoryPage(strings: strings, history: _history, onClear: _clearHistory),
       MonitorPage(
@@ -134,9 +151,9 @@ class _HomeShellState extends State<HomeShell> {
         target: _target,
         onChooseEndpoint: () => _chooseEndpoint(strings),
         isBangla: widget.isBangla,
-        darkMode: widget.darkMode,
+        themeMode: widget.themeMode,
         onLanguageChanged: widget.onLanguageChanged,
-        onDarkModeChanged: widget.onDarkModeChanged,
+        onThemeModeChanged: widget.onThemeModeChanged,
       ),
     ];
     final wide = MediaQuery.sizeOf(context).width >= 920;

@@ -139,3 +139,32 @@ before building a new version.
 
 The Android QA package is intended for device verification through
 sideloading. Publishing on Google Play is a separate step.
+
+### Android network diagnostics
+
+Open **Diagnostics → Android network**. **Wi-Fi** displays radio signal,
+band, channel and negotiated link rates, plus gateway and DNS details when Wi-Fi
+is the active connection. **Nearby Wi-Fi** lists observed access points,
+filters by band, shows per-channel counts and marks same-channel or overlapping
+networks. Check each observation's age when Android returns cached results.
+**Mobile data** displays available LTE/5G and SIM details, phone settings and
+the current internet transport. Its speed-test shortcut opens the existing
+measurement screen and uses the phone's active internet route.
+
+Android requests precise location for Wi-Fi identifiers, nearby scans and
+cell observations, and phone permission for SIM and mobile-data status.
+The screen works with partial access and keeps its observations in memory
+on the device. Link rates and Android bandwidth estimates have their own
+labels. NetCare's measured speed tests remain in Overview and History.
+**Settings → Appearance** supports Dark, Light and Auto.
+
+### Remaining feature scope
+
+| Area | Planned behavior |
+| --- | --- |
+| Full check and live latency | Timed, stoppable collection with Wi-Fi, router, DNS, internet and exposed device metrics. Save a local report, label the probe methods and let the user preview disclosures before sharing. |
+| Wi-Fi and nearby devices | Signal history and camera view, supported Wi-Fi calling status, user-initiated local device and Bluetooth discovery, and a channel conflict view using observed frequencies. Distance and airtime require their own credible measurement sources. |
+| Mobile data | Per-SIM and technology-specific details when Android exposes them, signal history, network troubleshooting and cellular-bound tests. Tower distance needs a verified tower location source. |
+| Tracker | User-started connection metadata and app usage, single-target route diagnostics, and CDN estimates using DNS, ASN and latency. App tracking needs a local VPN implementation and Android consent. |
+| ISP directory and support | Map and list with nearby coverage, plan filters, ratings and comparison. Verified complaints, report history, status notifications and an ISP support portal need provider enrollment and a backend. Share a diagnostic report after explicit approval. Any remote router assistance should use a supported ISP workflow with a time-limited, revocable customer approval. |
+| Accounts and technician jobs | Google and verified email sign-in, customer and technician roles, provider/admin access, jobs, applications, offers, hires and notifications. A backend is needed for identity, access control, moderation and delivery. |

@@ -2,6 +2,7 @@
 
 import math
 from pathlib import Path
+import shutil
 import struct
 import sys
 import zlib
@@ -21,7 +22,21 @@ def edit(path, before, after):
 
 def android():
     manifest = "android/app/src/main/AndroidManifest.xml"
-    edit(manifest, "    <application", '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />\n    <application')
+    permissions = (
+        "INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE",
+        "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "READ_PHONE_STATE",
+    )
+    declarations = [
+        f'    <uses-permission android:name="android.permission.{permission}" />'
+        for permission in permissions
+    ]
+    current = (ROOT / manifest).read_text(encoding="utf-8")
+    missing = [declaration for declaration in declarations if declaration not in current]
+    if missing:
+        edit(manifest, "    <application", "\n".join([*missing, "    <application"]))
+    kotlin = ROOT / "android/app/src/main/kotlin/com/ruhulaminrevens/netcare_pro"
+    for filename in ("MainActivity.kt", "RadioDiagnostics.kt"):
+        shutil.copyfile(ROOT / "tool/android" / filename, kotlin / filename)
     edit(manifest, 'android:label="netcare_pro"', 'android:label="RAR NetCare PRO"')
     edit(
         manifest,
