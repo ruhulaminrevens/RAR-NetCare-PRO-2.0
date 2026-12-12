@@ -13,7 +13,7 @@ class NetCareApp extends StatefulWidget {
 class _NetCareAppState extends State<NetCareApp> {
   final StorageService _storage = StorageService();
   bool _isBangla = false;
-  bool _darkMode = true;
+  ThemeMode _themeMode = ThemeMode.dark;
 
   @override
   void initState() {
@@ -26,18 +26,18 @@ class _NetCareAppState extends State<NetCareApp> {
     if (!mounted) return;
     setState(() {
       _isBangla = preferences.isBangla;
-      _darkMode = preferences.darkMode;
+      _themeMode = preferences.themeMode;
     });
   }
 
   Future<void> _setLanguage(bool value) async {
     setState(() => _isBangla = value);
-    await _storage.savePreferences(isBangla: value, darkMode: _darkMode);
+    await _storage.saveLanguage(value);
   }
 
-  Future<void> _setDarkMode(bool value) async {
-    setState(() => _darkMode = value);
-    await _storage.savePreferences(isBangla: _isBangla, darkMode: value);
+  Future<void> _setThemeMode(ThemeMode value) async {
+    setState(() => _themeMode = value);
+    await _storage.saveThemeMode(value);
   }
 
   @override
@@ -46,7 +46,7 @@ class _NetCareAppState extends State<NetCareApp> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'RAR NetCare PRO',
-      themeMode: _darkMode ? ThemeMode.dark : ThemeMode.light,
+      themeMode: _themeMode,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: seed),
         useMaterial3: true,
@@ -64,9 +64,9 @@ class _NetCareAppState extends State<NetCareApp> {
       home: HomeShell(
         storage: _storage,
         isBangla: _isBangla,
-        darkMode: _darkMode,
+        themeMode: _themeMode,
         onLanguageChanged: _setLanguage,
-        onDarkModeChanged: _setDarkMode,
+        onThemeModeChanged: _setThemeMode,
       ),
     );
   }

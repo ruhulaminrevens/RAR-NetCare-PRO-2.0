@@ -10,9 +10,9 @@ class SettingsPage extends StatelessWidget {
     required this.target,
     required this.onChooseEndpoint,
     required this.isBangla,
-    required this.darkMode,
+    required this.themeMode,
     required this.onLanguageChanged,
-    required this.onDarkModeChanged,
+    required this.onThemeModeChanged,
     super.key,
   });
 
@@ -20,9 +20,9 @@ class SettingsPage extends StatelessWidget {
   final Target target;
   final VoidCallback onChooseEndpoint;
   final bool isBangla;
-  final bool darkMode;
+  final ThemeMode themeMode;
   final ValueChanged<bool> onLanguageChanged;
-  final ValueChanged<bool> onDarkModeChanged;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -69,13 +69,23 @@ class SettingsPage extends StatelessWidget {
                 onChanged: onLanguageChanged,
               ),
               const Divider(),
-              SwitchListTile(
+              ListTile(
                 contentPadding: EdgeInsets.zero,
-                secondary: const Icon(Icons.dark_mode_outlined),
-                title: Text(strings.t('darkMode')),
-                subtitle: Text(strings.t('appearance')),
-                value: darkMode,
-                onChanged: onDarkModeChanged,
+                leading: const Icon(Icons.dark_mode_outlined),
+                title: Text(strings.t('appearance')),
+                trailing: DropdownButton<ThemeMode>(
+                  value: themeMode,
+                  items: [
+                    for (final mode in ThemeMode.values)
+                      DropdownMenuItem(
+                        value: mode,
+                        child: Text(strings.t('theme.${mode.name}')),
+                      ),
+                  ],
+                  onChanged: (mode) {
+                    if (mode != null) onThemeModeChanged(mode);
+                  },
+                ),
               ),
             ],
           ),

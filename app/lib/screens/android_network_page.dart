@@ -1,0 +1,559 @@
+import 'dart:collection' show IterableExtensions;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/app_strings.dart';
+import '../widgets/netcare_widgets.dart';
+
+typedef _Fields = Map<String, Object?>;
+
+class AndroidNetworkPage extends StatefulWidget {
+  const AndroidNetworkPage({
+    required this.strings,
+    required this.onOpenSpeedTest,
+    super.key,
+  });
+
+  final AppStrings strings;
+  final VoidCallback onOpenSpeedTest;
+
+  @override
+  State<AndroidNetworkPage> createState() => _AndroidNetworkPageState();
+}
+
+class _AndroidNetworkPageState extends State<AndroidNetworkPage>
+    with WidgetsBindingObserver {
+  static const _channel = MethodChannel('netcare/android_diagnostics');
+
+  _Fields? _snapshot;
+  _Fields? _scan;
+  bool _busy = false;
+  bool _scanBusy = false;
+  bool _error = false;
+  String _band = 'all';
+
+  String t(String key) => widget.strings.t(key);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<_Fields> _read(String method, [Object? arguments]) async {
+    return await _channel.invokeMapMethod<String, Object?>(method, arguments) ??
+        {};
+  }
+
+  Future<void> _refresh([String? permission]) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = false;
+    });
+    try {
+      if (permission != null) await _channel.invokeMethod<void>(permission);
+      final snapshot = await _read('snapshot');
+      final scan = _scan != null && !_scanBusy ? await _read('nearby') : null;
+      if (!mounted) return;
+      setState(() {
+        _snapshot = snapshot;
+        if (scan != null && !_scanBusy) _scan = scan;
+      });
+    } on Exception {
+      if (mounted) setState(() => _error = true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _scanNetworks() async {
+    if (_scanBusy) return;
+    setState(() {
+      _scanBusy = true;
+      _error = false;
+    });
+    try {
+      final scan = await _read('nearby', {'refresh': true});
+      if (mounted) setState(() => _scan = scan);
+    } on Exception {
+      if (mounted) setState(() => _error = true);
+    } finally {
+      if (mounted) setState(() => _scanBusy = false);
+    }
+  }
+
+  Future<void> _openSettings(String method) async {
+    try {
+      final opened = await _channel.invokeMethod<bool>(method);
+      if (opened == true || !mounted) return;
+    } on Exception {
+      if (!mounted) return;
+    }
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(t('androidDiagnosticsUnavailable'))));
+  }
+
+  _Fields _map(Object? value) =>
+      value is Map ? Map<String, Object?>.from(value) : {};
+
+  List<_Fields> _list(Object? value) =>
+      value is List ? value.whereType<Map>().map(_map).toList() : [];
+
+  String _display(Object? value, [String unit = '']) {
+    if (value == null) return t('notReported');
+    if (value is bool) return t(value ? 'on' : 'off');
+    if (value is List) {
+      return value.isEmpty ? t('notReported') : value.join(', ');
+    }
+    final text = value.toString();
+    return text.isEmpty ? t('notReported') : '$text$unit';
+  }
+
+  String? _label(Object? key) => key is String ? t(key) : null;
+
+  Widget _row(String label, Object? value, [String unit = '']) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: Text(t(label))),
+        const SizedBox(width: 12),
+        Expanded(
+          child: SelectableText(
+            _display(value, unit),
+            textAlign: TextAlign.end,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _section(String title, List<Widget> children) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: SectionCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          ...children,
+        ],
+      ),
+    ),
+  );
+
+  Widget _page(PageStorageKey<String> key, List<Widget> children) => ListView(
+    key: key,
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    children: children,
+  );
+
+  Widget _permissionPrompt({
+    required String description,
+    required String label,
+    required String request,
+    String settings = 'openAppSettings',
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(t(description)),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        children: [
+          OutlinedButton(
+            onPressed: _busy ? null : () => _refresh(request),
+            child: Text(t(label)),
+          ),
+          TextButton(
+            onPressed: () => _openSettings(settings),
+            child: Text(t('openSettings')),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget? _locationPrompt() {
+    if (_snapshot == null) return null;
+    if (_snapshot!['location'] != true) {
+      return _permissionPrompt(
+        description: 'radioLocationPurpose',
+        label: 'allowPreciseLocation',
+        request: 'requestLocation',
+      );
+    }
+    if (_snapshot!['locationOn'] != true) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t('locationOff')),
+          TextButton(
+            onPressed: () => _openSettings('openLocationSettings'),
+            child: Text(t('openSettings')),
+          ),
+        ],
+      );
+    }
+    return null;
+  }
+
+  Widget _wifiPage() {
+    final wifi = _map(_snapshot?['wifi']);
+    final internet = _map(_snapshot?['internet']);
+    final frequency = wifi['frequency'] as int?;
+    final channel = _wifiChannel(frequency);
+    final band = _wifiBand(frequency);
+    final locationPrompt = _locationPrompt();
+    return _page(const PageStorageKey('androidWifi'), [
+      _section(t('wifiLink'), [
+        if (wifi.isEmpty)
+          Text(
+            t(_snapshot?['wifiOn'] == true ? 'wifiDisconnected' : 'radioOff'),
+          )
+        else ...[
+          _row('wifiName', wifi['ssid']),
+          if (locationPrompt != null) locationPrompt,
+          _row('wifiBand', band),
+          _row('wifiChannel', channel),
+          _row('frequency', frequency, ' MHz'),
+          _row('signalStrength', wifi['rssi'], ' dBm'),
+          _row('wifiLinkRate', wifi['phy'], ' Mbps'),
+          _row('wifiRxRate', wifi['rxPhy'], ' Mbps'),
+          _row('wifiTxRate', wifi['txPhy'], ' Mbps'),
+          Text(t('wifiLinkRateHint')),
+        ],
+      ]),
+      if (internet['transport'] == 'wifi')
+        _section(t('networkDetails'), [
+          _row('localIp', internet['addresses']),
+          _row('gateway', internet['gateway']),
+          _row('dns', internet['dns']),
+        ]),
+    ]);
+  }
+
+  Widget _nearbyPage() {
+    final locationPrompt = _locationPrompt();
+    final scan = _scan;
+    final networks = _list(scan?['networks']);
+    final filtered = networks
+        .where(
+          (entry) =>
+              _band == 'all' || _wifiBand(entry['frequency'] as int?) == _band,
+        )
+        .toList();
+    final currentChannel = _wifiChannel(scan?['frequency'] as int?);
+    final wifiOn = _snapshot?['wifiOn'] == true;
+    return _page(const PageStorageKey('androidNearby'), [
+      _section(t('nearbyNetworks'), [
+        if (!wifiOn)
+          Text(t('radioOff'))
+        else if (locationPrompt != null)
+          locationPrompt
+        else ...[
+          Text(t('scanHint')),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _scanBusy ? null : _scanNetworks,
+            icon: const Icon(Icons.wifi_find),
+            label: Text(t(_scanBusy ? 'checking' : 'scanNow')),
+          ),
+          if (scan?['state'] == 'cached') ...[
+            const SizedBox(height: 8),
+            Text(t('cachedScan')),
+          ],
+          if (scan?['state'] == 'fresh') ...[
+            const SizedBox(height: 8),
+            Text(t('freshScan')),
+          ],
+          if (currentChannel != null) ...[
+            _row('connectedChannel', currentChannel),
+            if (scan?['widthKnown'] != true) Text(t('scanWidthUnknown')),
+          ],
+        ],
+      ]),
+      if (wifiOn && locationPrompt == null && networks.isNotEmpty)
+        _section(t('accessPoints'), [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final option in ['all', '2.4 GHz', '5 GHz', '6 GHz'])
+                ChoiceChip(
+                  label: Text(option == 'all' ? t('allBands') : option),
+                  selected: _band == option,
+                  onSelected: (_) => setState(() => _band = option),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (filtered.isEmpty) Text(t('noneInBand')),
+          if (filtered.isNotEmpty) _channelHealth(filtered),
+          for (final ap in filtered)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                (ap['ssid'] as String?)?.isNotEmpty == true
+                    ? ap['ssid'] as String
+                    : t('hiddenNetwork'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                [
+                  if (_wifiChannel(ap['frequency'] as int?) case final channel?)
+                    '${t('wifiChannel')} $channel',
+                  if (_wifiBand(ap['frequency'] as int?) case final band?) band,
+                  if (_label(ap['role']) case final role?) role,
+                  '${t('sampleAge')} ${ap['ageSeconds']} s',
+                ].join(' · '),
+              ),
+              trailing: Text(_display(ap['rssi'], ' dBm')),
+            ),
+        ])
+      else if (wifiOn && locationPrompt == null && scan != null && !_scanBusy)
+        Text(t('noAccessPoints')),
+    ]);
+  }
+
+  Widget _channelHealth(List<_Fields> networks) {
+    final counts = <int, int>{};
+    for (final network in networks) {
+      final frequency = network['frequency'] as int?;
+      if (_wifiChannel(frequency) == null) continue;
+      counts.update(frequency!, (count) => count + 1, ifAbsent: () => 1);
+    }
+    final byCount = counts.entries.toList()
+      ..sort((a, b) {
+        final order = b.value.compareTo(a.value);
+        return order == 0 ? a.key.compareTo(b.key) : order;
+      });
+    if (byCount.isEmpty) return const SizedBox.shrink();
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text(t('channelHealth')),
+      children: [
+        Text(t('channelHealthHint')),
+        const SizedBox(height: 8),
+        for (final entry in byCount)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    "${_wifiBand(entry.key)} · ${t('wifiChannel')} ${_wifiChannel(entry.key)}",
+                  ),
+                ),
+                Expanded(
+                  child: LinearProgressIndicator(
+                    value: entry.value / byCount.first.value,
+                    semanticsLabel:
+                        "${t('wifiChannel')} ${_wifiChannel(entry.key)}",
+                    semanticsValue: '${entry.value}',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text('${entry.value}'),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _mobilePage() {
+    final phone = _map(_snapshot?['phone']);
+    final internet = _map(_snapshot?['internet']);
+    final cells = _list(_snapshot?['cells']);
+    final primary = cells.where((entry) => entry['primary'] == true);
+    final registered = cells.where((entry) => entry['registered'] == true);
+    final cell = primary.firstOrNull ?? registered.firstOrNull ?? {};
+    final subscriptions = _list(phone['subscriptions']);
+    final locationPrompt = _locationPrompt();
+    final hasRadio = _snapshot?['hasRadio'] == true;
+    return _page(const PageStorageKey('androidMobile'), [
+      _section((phone['carrier'] as String?) ?? t('mobileData'), [
+        if (!hasRadio) Text(t('noCellRadio')),
+        if (hasRadio && _snapshot?['phonePermission'] != true)
+          _permissionPrompt(
+            description: 'phonePermissionPurpose',
+            label: 'allowPhoneState',
+            request: 'requestPhone',
+          ),
+        _row('radioType', phone['radioType']),
+        _row('dataConnection', _label(phone['dataState'])),
+        _row('mobileData', phone['dataEnabled']),
+        _row('roaming', phone['roaming']),
+        if (phone['dataEnabled'] == false)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () => _openSettings('openNetworkSettings'),
+              child: Text(t('openNetworkSettings')),
+            ),
+          ),
+      ]),
+      if (hasRadio)
+        _section(t('cellSignal'), [
+          if (locationPrompt != null) locationPrompt,
+          if (cell.isEmpty)
+            Text(t('noCellInformation'))
+          else ...[
+            Text(t('cellScope')),
+            _row('radioType', cell['radio']),
+            _row('rsrp', cell['rsrp'], ' dBm'),
+            _row('rsrq', cell['rsrq'], ' dB'),
+            _row('sinr', cell['sinr'], ' dB'),
+            _row('rssi', cell['rssi'], ' dBm'),
+            _row('sampleAge', _seconds(cell['ageMs']), ' s'),
+          ],
+        ]),
+      if (cell.isNotEmpty || cells.isNotEmpty)
+        _section(t('cellDetails'), [
+          if (cell.isNotEmpty) ...[
+            _row('cellId', cell['cellId']),
+            if (cell['radio'] == 'LTE') ...[
+              _row('enb', cell['enb']),
+              _row('sector', cell['sector']),
+              _row('timingAdvance', cell['timingAdvance']),
+              _row('cellBandwidth', cell['bandwidthKHz'], ' kHz'),
+            ],
+            _row('pci', cell['pci']),
+            _row('tac', cell['tac']),
+            _row(cell['radio'] == 'NR' ? 'nrarfcn' : 'earfcn', cell['channel']),
+            _row('wifiBand', cell['bands']),
+          ],
+          for (final entry in cells.where((entry) => entry != cell))
+            _row(
+              entry['registered'] == true ? 'registeredCell' : 'observedCell',
+              "${entry['radio']} · PCI ${_display(entry['pci'])} · ${_display(entry['rsrp'], ' dBm')}",
+            ),
+        ]),
+      _section(t('activeInternet'), [
+        _row('connection', _label(internet['transport']) ?? t('noConnection')),
+        _row('internetStatus', _label(internet['status'])),
+        _row('downlinkEstimate', _mbps(internet['downKbps']), ' Mbps'),
+        _row('uplinkEstimate', _mbps(internet['upKbps']), ' Mbps'),
+        Text(t('osEstimateHint')),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: OutlinedButton(
+            onPressed: widget.onOpenSpeedTest,
+            child: Text(t('openSpeedTest')),
+          ),
+        ),
+      ]),
+      _section(t('phoneSettings'), [
+        _row('airplaneMode', phone['airplane']),
+        _row('dataSaver', phone['dataSaver']),
+        _row('batterySaver', phone['batterySaver']),
+        if (hasRadio && _snapshot?['phonePermission'] == true) ...[
+          if (subscriptions.isEmpty) Text(t('noSimInformation')),
+          for (final sim in subscriptions)
+            _row(
+              sim['data'] == true ? 'dataSim' : 'sim',
+              [
+                if (sim['slot'] != null) '#${sim['slot']}',
+                if (sim['carrier'] != null) sim['carrier'],
+                if (sim['mcc'] != null) 'MCC ${sim['mcc']}',
+                if (sim['mnc'] != null) 'MNC ${sim['mnc']}',
+              ].join(' · '),
+            ),
+        ],
+      ]),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 3,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(t('androidNetwork')),
+        actions: [
+          IconButton(
+            onPressed: _busy ? null : () => _refresh(),
+            tooltip: t('refresh'),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+        bottom: TabBar(
+          isScrollable: true,
+          tabs: [
+            Tab(text: t('wifi')),
+            Tab(text: t('nearbyNetworks')),
+            Tab(text: t('mobileData')),
+          ],
+        ),
+      ),
+      body: Column(
+        children: [
+          if (_busy) const LinearProgressIndicator(minHeight: 2),
+          if (_error)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(t('androidDiagnosticsUnavailable')),
+            ),
+          if (_snapshot != null)
+            Expanded(
+              child: TabBarView(
+                children: [_wifiPage(), _nearbyPage(), _mobilePage()],
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+String? _mbps(Object? value) =>
+    value is num ? (value / 1000).toStringAsFixed(2) : null;
+
+int? _seconds(Object? milliseconds) =>
+    milliseconds is int ? milliseconds ~/ 1000 : null;
+
+String? _wifiBand(int? mhz) {
+  if (mhz == null) return null;
+  if (mhz >= 2400 && mhz <= 2500) return '2.4 GHz';
+  if (mhz >= 4900 && mhz < 5925) return '5 GHz';
+  if (mhz >= 5925 && mhz <= 7125) return '6 GHz';
+  return null;
+}
+
+int? _wifiChannel(int? mhz) {
+  if (mhz == null) return null;
+  if (mhz == 2484) return 14;
+  if (mhz == 5935) return 2;
+  if (mhz >= 2412 && mhz <= 2472 && (mhz - 2407) % 5 == 0) {
+    return (mhz - 2407) ~/ 5;
+  }
+  if (mhz >= 4910 && mhz <= 4980 && mhz % 5 == 0) {
+    return (mhz - 4000) ~/ 5;
+  }
+  if (mhz >= 5005 && mhz < 5925 && mhz % 5 == 0) {
+    return (mhz - 5000) ~/ 5;
+  }
+  if (mhz >= 5955 && mhz <= 7115 && mhz % 5 == 0) {
+    return (mhz - 5950) ~/ 5;
+  }
+  return null;
+}

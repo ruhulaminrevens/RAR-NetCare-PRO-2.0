@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/ip_intelligence.dart';
@@ -7,10 +8,10 @@ import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 
 class AppPreferences {
-  const AppPreferences({required this.isBangla, required this.darkMode});
+  const AppPreferences({required this.isBangla, required this.themeMode});
 
   final bool isBangla;
-  final bool darkMode;
+  final ThemeMode themeMode;
 }
 
 class StorageService {
@@ -18,6 +19,7 @@ class StorageService {
   static const _profileKey = 'network_profile_v1';
   static const _banglaKey = 'is_bangla';
   static const _darkModeKey = 'dark_mode';
+  static const _themeModeKey = 'theme_mode';
   static const _lastPublicIpKey = 'last_public_ip_v1';
   static const _publicIpFirstSeenKey = 'public_ip_first_seen_v1';
   static const _publicIpCountKey = 'public_ip_observation_count_v1';
@@ -27,19 +29,26 @@ class StorageService {
     final prefs = await SharedPreferences.getInstance();
     return AppPreferences(
       isBangla: prefs.getBool(_banglaKey) ?? false,
-      darkMode: prefs.getBool(_darkModeKey) ?? true,
+      themeMode: switch (prefs.getString(_themeModeKey)) {
+        'system' => ThemeMode.system,
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ =>
+          prefs.getBool(_darkModeKey) == false
+              ? ThemeMode.light
+              : ThemeMode.dark,
+      },
     );
   }
 
-  Future<void> savePreferences({
-    required bool isBangla,
-    required bool darkMode,
-  }) async {
+  Future<void> saveLanguage(bool isBangla) async {
     final prefs = await SharedPreferences.getInstance();
-    await Future.wait([
-      prefs.setBool(_banglaKey, isBangla),
-      prefs.setBool(_darkModeKey, darkMode),
-    ]);
+    await prefs.setBool(_banglaKey, isBangla);
+  }
+
+  Future<void> saveThemeMode(ThemeMode themeMode) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_themeModeKey, themeMode.name);
   }
 
   Future<List<SpeedTestResult>> loadHistory() async {

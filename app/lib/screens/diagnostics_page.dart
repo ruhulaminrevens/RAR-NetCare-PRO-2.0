@@ -11,6 +11,7 @@ class DiagnosticsPage extends StatefulWidget {
     required this.snapshot,
     required this.loading,
     required this.onSaveAndRun,
+    this.onOpenAndroidNetwork,
     super.key,
   });
 
@@ -19,6 +20,7 @@ class DiagnosticsPage extends StatefulWidget {
   final NetworkSnapshot? snapshot;
   final bool loading;
   final Future<void> Function(NetworkProfile profile) onSaveAndRun;
+  final VoidCallback? onOpenAndroidNetwork;
 
   @override
   State<DiagnosticsPage> createState() => _DiagnosticsPageState();
@@ -122,6 +124,19 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
         const SizedBox(height: 6),
         Text(strings.t('profileHint')),
         const SizedBox(height: 18),
+        if (widget.onOpenAndroidNetwork != null) ...[
+          SectionCard(
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.signal_wifi_4_bar),
+              title: Text(strings.t('androidNetwork')),
+              subtitle: Text(strings.t('androidNetworkSummary')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: widget.onOpenAndroidNetwork,
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
         SectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
