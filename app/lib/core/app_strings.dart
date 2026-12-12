@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৪.০', 'Version 0.4.0'],
+    'version': ['সংস্করণ ০.৫.০', 'Version 0.5.0'],
     'monitor': ['মনিটর', 'Monitor'],
     'monitorDescription': [
       'এই পেজ খোলা থাকলে প্রতি ১৫ সেকেন্ডে সার্ভারের সাড়া মাপবে।',

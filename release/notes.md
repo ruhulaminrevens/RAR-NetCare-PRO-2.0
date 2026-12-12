@@ -1,7 +1,14 @@
-## RAR NetCare PRO 0.4.0
+## Network diagnostics and appearance
 
-- Restores the full NetCare workspace on Windows and Android with Overview, Diagnostics, local test History, foreground Monitor and bilingual Settings.
-- Restores public IP/ISP information, network snapshot, Tailscale detection, connection health and the Quick, Balanced and Deep presets.
-- Keeps one-click public internet testing on both platforms and the Windows setup executable. Custom HTTPS and Local demo are in Settings.
-- Adds measured HTTP jitter to the PRO report and keeps idle and loaded latency. Test scores remain blank for incomplete results and local demos.
-- Windows installer remains unsigned. Android QA builds use the QA package and signing key when no production key is configured.
+- On Android, open **Diagnostics → Android network** to see Wi-Fi signal, channel, negotiated link rates, and available gateway and DNS details.
+- Nearby Wi-Fi shows access points by band, overlapping channels, per-channel counts, and the age of cached scan results.
+- Mobile Data shows available LTE and 5G signal and cell details, SIM information, and the phone's active internet route. The speed-test shortcut opens the existing measurement screen.
+- Settings adds **Auto** appearance alongside Dark and Light. Existing appearance preferences are retained.
+- Windows packaging supplies the ZIP extraction tool needed by Flutter on the runner.
+
+## Downloads
+
+- **Windows x64 setup** installs the desktop app. The **Windows x64 ZIP** is the portable package. The installer is unsigned.
+- Install the APK on Android. An asset named **android-qa.apk** uses the QA application ID and a debug signing certificate. Test Wi-Fi scanning, permissions, and SIM readings on your device.
+- The **Linux x64 endpoint ZIP** is for self-hosting the speed-test server.
+- Use **SHA256SUMS.txt** to verify downloads.
