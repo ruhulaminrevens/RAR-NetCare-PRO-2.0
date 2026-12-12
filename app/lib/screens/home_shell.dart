@@ -8,6 +8,7 @@ import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 import '../services/network_diagnostic_service.dart';
 import '../services/storage_service.dart';
+import '../services/update_controller.dart';
 import 'android_network_page.dart';
 import 'diagnostics_page.dart';
 import 'history_page.dart';
@@ -25,6 +26,7 @@ class HomeShell extends StatefulWidget {
     required this.onLanguageChanged,
     required this.onThemeModeChanged,
     this.diagnostics,
+    this.updates,
     super.key,
   });
 
@@ -34,6 +36,7 @@ class HomeShell extends StatefulWidget {
   final ValueChanged<bool> onLanguageChanged;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final NetworkDiagnosticService? diagnostics;
+  final UpdateController? updates;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -44,6 +47,7 @@ class _HomeShellState extends State<HomeShell> {
   Target _target = Target.startup();
   int _selectedIndex = 0;
   bool _loadingNetwork = true;
+  String? _dismissedUpdate;
   NetworkSnapshot? _snapshot;
   NetworkProfile _profile = const NetworkProfile();
   List<SpeedTestResult> _history = const [];
@@ -162,6 +166,7 @@ class _HomeShellState extends State<HomeShell> {
         themeMode: widget.themeMode,
         onLanguageChanged: widget.onLanguageChanged,
         onThemeModeChanged: widget.onThemeModeChanged,
+        updates: widget.updates,
       ),
     ];
     final wide = MediaQuery.sizeOf(context).width >= 920;
@@ -187,6 +192,32 @@ class _HomeShellState extends State<HomeShell> {
         label: strings.t('settings'),
       ),
     ];
+
+    final updates = widget.updates;
+    final content = wide
+        ? Row(
+            children: [
+              NavigationRail(
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: (value) =>
+                    setState(() => _selectedIndex = value),
+                labelType: NavigationRailLabelType.all,
+                destinations: destinations
+                    .map(
+                      (item) => NavigationRailDestination(
+                        icon: item.icon,
+                        label: Text(item.label),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: IndexedStack(index: _selectedIndex, children: pages),
+              ),
+            ],
+          )
+        : IndexedStack(index: _selectedIndex, children: pages);
 
     return Scaffold(
       appBar: AppBar(
@@ -215,30 +246,37 @@ class _HomeShellState extends State<HomeShell> {
           const SizedBox(width: 10),
         ],
       ),
-      body: wide
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: (value) =>
-                      setState(() => _selectedIndex = value),
-                  labelType: NavigationRailLabelType.all,
-                  destinations: destinations
-                      .map(
-                        (item) => NavigationRailDestination(
-                          icon: item.icon,
-                          label: Text(item.label),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: IndexedStack(index: _selectedIndex, children: pages),
-                ),
-              ],
-            )
-          : IndexedStack(index: _selectedIndex, children: pages),
+      body: Column(
+        children: [
+          if (updates != null && _selectedIndex != 4)
+            ListenableBuilder(
+              listenable: updates,
+              builder: (context, child) {
+                final version = updates.available?.version.toString();
+                if (version == null || version == _dismissedUpdate) {
+                  return const SizedBox.shrink();
+                }
+                return MaterialBanner(
+                  leading: const Icon(Icons.system_update_outlined),
+                  content: Text('${strings.t('updateAvailable')} · v$version'),
+                  actions: [
+                    TextButton(
+                      onPressed: () => setState(() => _selectedIndex = 4),
+                      child: Text(strings.t('viewUpdate')),
+                    ),
+                    IconButton(
+                      tooltip: strings.t('dismissUpdate'),
+                      onPressed: () =>
+                          setState(() => _dismissedUpdate = version),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                );
+              },
+            ),
+          Expanded(child: content),
+        ],
+      ),
       bottomNavigationBar: wide
           ? null
           : NavigationBar(

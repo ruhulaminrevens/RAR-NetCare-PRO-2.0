@@ -22,6 +22,7 @@ class StorageService {
   static const _banglaKey = 'is_bangla';
   static const _darkModeKey = 'dark_mode';
   static const _themeModeKey = 'theme_mode';
+  static const _autoUpdateKey = 'auto_release_check';
   static const _lastPublicIpKey = 'last_public_ip_v1';
   static const _publicIpFirstSeenKey = 'public_ip_first_seen_v1';
   static const _publicIpCountKey = 'public_ip_observation_count_v1';
@@ -51,6 +52,18 @@ class StorageService {
   Future<void> saveThemeMode(ThemeMode themeMode) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_themeModeKey, themeMode.name);
+  }
+
+  Future<bool> loadAutoUpdateCheck() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_autoUpdateKey) ?? true;
+  }
+
+  Future<void> saveAutoUpdateCheck(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!await prefs.setBool(_autoUpdateKey, enabled)) {
+      throw StateError('Could not save automatic update preference');
+    }
   }
 
   Future<List<SpeedTestResult>> loadHistory() async {
