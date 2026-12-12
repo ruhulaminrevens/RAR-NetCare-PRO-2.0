@@ -49,6 +49,13 @@ jobs:
         with:
           go-version: '1.26.x'
           cache: false
+      - name: Ensure Flutter SDK archive can be extracted
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null; then
+            choco install unzip --version=6.0.0.20250209 --yes --no-progress
+          fi
+          unzip -v >/dev/null
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
