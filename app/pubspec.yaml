@@ -11,7 +11,7 @@ dependencies:
   connectivity_plus: ^7.0.0
   network_info_plus: ^6.1.4
   shared_preferences: ^2.3.3
-  package_info_plus: ^10.2.2
+  package_info_plus: 9.0.1
   url_launcher: ^6.3.3
   flutter:
     sdk: flutter
