@@ -30,12 +30,18 @@ def android():
         f'    <uses-permission android:name="android.permission.{permission}" />'
         for permission in permissions
     ]
+    declarations.extend([
+        '    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
+        '    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
+        '    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />',
+        '    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+    ])
     current = (ROOT / manifest).read_text(encoding="utf-8")
     missing = [declaration for declaration in declarations if declaration not in current]
     if missing:
         edit(manifest, "    <application", "\n".join([*missing, "    <application"]))
     kotlin = ROOT / "android/app/src/main/kotlin/com/ruhulaminrevens/netcare_pro"
-    for filename in ("MainActivity.kt", "RadioDiagnostics.kt"):
+    for filename in ("MainActivity.kt", "RadioDiagnostics.kt", "LocalDiscovery.kt"):
         shutil.copyfile(ROOT / "tool/android" / filename, kotlin / filename)
     edit(manifest, 'android:label="netcare_pro"', 'android:label="RAR NetCare PRO"')
     edit(

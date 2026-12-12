@@ -10,6 +10,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val diagnostics by lazy { RadioDiagnostics(this) }
+    private val discovery by lazy { LocalDiscovery(this) }
     private var permissionRequest: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -20,6 +21,21 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "snapshot" -> result.success(diagnostics.snapshot())
+                "monitorSample" -> result.success(diagnostics.monitorSample())
+                "scanDevices" -> discovery.start(call.argument<Boolean>("bluetooth") == true) {
+                    result.success(it)
+                }
+                "stopDeviceScan" -> {
+                    discovery.finish()
+                    result.success(null)
+                }
+                "requestBluetooth" -> {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        requestAccess(result, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+                    } else {
+                        requestAccess(result, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+                    }
+                }
                 "nearby" -> diagnostics.nearby(call.argument<Boolean>("refresh") == true) {
                     result.success(it)
                 }
@@ -74,6 +90,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onDestroy() {
         diagnostics.finishScan(false)
+        discovery.finish()
         permissionRequest?.success(null)
         permissionRequest = null
         super.onDestroy()

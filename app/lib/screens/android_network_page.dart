@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection' show IterableExtensions;
 
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
 import '../widgets/netcare_widgets.dart';
+import '../widgets/reading_trend.dart';
 
 typedef _Fields = Map<String, Object?>;
 
@@ -32,6 +34,16 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
   bool _scanBusy = false;
   bool _error = false;
   String _band = 'all';
+  Timer? _signalTimer;
+  Timer? _signalEnd;
+  bool _readingSignal = false;
+  final _wifiTrend = <double?>[];
+  final _cellTrend = <double?>[];
+  String? _wifiIdentity;
+  String? _cellIdentity;
+  bool _bluetooth = false;
+  bool _discovering = false;
+  _Fields? _deviceScan;
 
   String t(String key) => widget.strings.t(key);
 
@@ -44,13 +56,21 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
 
   @override
   void dispose() {
+    _signalTimer?.cancel();
+    _signalEnd?.cancel();
+    if (_discovering) unawaited(_stopDevices());
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
+    if (state == AppLifecycleState.resumed) {
+      _refresh();
+    } else {
+      _stopSignalSample();
+      if (_discovering) unawaited(_stopDevices());
+    }
   }
 
   Future<_Fields> _read(String method, [Object? arguments]) async {
@@ -108,11 +128,182 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     ).showSnackBar(SnackBar(content: Text(t('androidDiagnosticsUnavailable'))));
   }
 
+  Future<void> _stopDevices() async {
+    try {
+      await _channel.invokeMethod<void>('stopDeviceScan');
+    } on Exception {
+      // The scan also stops when the Android host is destroyed.
+    }
+  }
+
+  Future<void> _scanDevices() async {
+    if (_discovering) return;
+    setState(() {
+      _discovering = true;
+      _deviceScan = null;
+    });
+    try {
+      final scan = await _read('scanDevices', {
+        'bluetooth': _bluetooth,
+      }).timeout(const Duration(seconds: 12));
+      if (mounted) setState(() => _deviceScan = scan);
+    } on Exception {
+      if (mounted) setState(() => _deviceScan = {'state': 'deviceScanFailed'});
+      await _stopDevices();
+    } finally {
+      if (mounted) setState(() => _discovering = false);
+    }
+  }
+
+  Widget _devicesPage() {
+    final entries = _list(_deviceScan?['entries']);
+    final state = _deviceScan?['state'] as String?;
+    return _page(const PageStorageKey('androidDevices'), [
+      _section(t('deviceDiscovery'), [
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final mode in [false, true])
+              ChoiceChip(
+                label: Text(t(mode ? 'bluetoothDevices' : 'localServices')),
+                selected: mode == _bluetooth,
+                onSelected: _discovering
+                    ? null
+                    : (_) => setState(() {
+                        _bluetooth = mode;
+                        _deviceScan = null;
+                      }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(t(_bluetooth ? 'bleDiscoveryHint' : 'lanDiscoveryHint')),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          onPressed: _discovering ? _stopDevices : _scanDevices,
+          icon: Icon(_discovering ? Icons.stop : Icons.search),
+          label: Text(t(_discovering ? 'stopMonitor' : 'findDevices')),
+        ),
+        if (_discovering) const LinearProgressIndicator(),
+        if (state == 'devicePermissionRequired')
+          _permissionPrompt(
+            description: 'blePermissionPurpose',
+            label: 'allowDeviceDiscovery',
+            request: 'requestBluetooth',
+          )
+        else if (state != null)
+          Text(
+            t(
+              state == 'devicesFinished' && entries.isEmpty
+                  ? 'noDiscoveredDevices'
+                  : state,
+            ),
+          ),
+        for (final entry in entries)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(entry['name'] as String? ?? t('unknown')),
+            subtitle: Text(entry['detail'] as String? ?? ''),
+            trailing: entry['rssi'] == null
+                ? null
+                : Text('${entry['rssi']} dBm'),
+          ),
+      ]),
+    ]);
+  }
+
   _Fields _map(Object? value) =>
       value is Map ? Map<String, Object?>.from(value) : {};
 
   List<_Fields> _list(Object? value) =>
       value is List ? value.whereType<Map>().map(_map).toList() : [];
+
+  _Fields _servingCell(List<_Fields> cells) =>
+      cells.where((cell) => cell['primary'] == true).firstOrNull ??
+      cells.where((cell) => cell['registered'] == true).firstOrNull ??
+      {};
+
+  void _startSignalSample() {
+    setState(() {
+      _wifiTrend.clear();
+      _cellTrend.clear();
+      _wifiIdentity = null;
+      _cellIdentity = null;
+      _signalTimer = Timer.periodic(
+        const Duration(seconds: 5),
+        (_) => _captureSignal(),
+      );
+      _signalEnd = Timer(const Duration(seconds: 60), _stopSignalSample);
+    });
+    unawaited(_captureSignal());
+  }
+
+  void _stopSignalSample() {
+    if (_signalTimer == null) return;
+    _signalTimer?.cancel();
+    _signalEnd?.cancel();
+    setState(() => _signalTimer = null);
+  }
+
+  Future<void> _captureSignal() async {
+    if (_runningCaptureUnavailable) return;
+    final session = _signalTimer;
+    _readingSignal = true;
+    try {
+      final update = await _read('snapshot')
+          .timeout(const Duration(seconds: 4));
+      if (!mounted || _signalTimer != session) return;
+      final wifi = _map(update['wifi']);
+      final wifiId = wifi.isEmpty
+          ? null
+          : "${wifi['ssid']}:${wifi['frequency']}";
+      final cell = _servingCell(_list(update['cells']));
+      final cellId = cell.isEmpty
+          ? null
+          : "${cell['radio']}:${cell['cellId']}:${cell['pci']}:${cell['channel']}";
+      setState(() {
+        _snapshot = update;
+        if (wifiId != _wifiIdentity) _wifiTrend.clear();
+        if (cellId != _cellIdentity) _cellTrend.clear();
+        _wifiIdentity = wifiId;
+        _cellIdentity = cellId;
+        _wifiTrend.add((wifi['rssi'] as num?)?.toDouble());
+        _cellTrend.add((cell['rsrp'] as num?)?.toDouble());
+      });
+    } on Exception {
+      if (mounted && _signalTimer == session) setState(() => _error = true);
+    } finally {
+      _readingSignal = false;
+    }
+  }
+
+  bool get _runningCaptureUnavailable =>
+      _readingSignal || _busy || _signalTimer == null;
+
+  Widget _signalHistory(
+    List<double?> values,
+    String metric,
+  ) => _section(t('signalHistory'), [
+    Text(
+      '${t(metric)} · ${values.whereType<double>().length} ${t('signalSamples')}',
+    ),
+    ReadingTrend(
+      values: List.unmodifiable(values),
+      label: t(metric),
+      height: 58,
+    ),
+    Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: OutlinedButton(
+        onPressed: _signalTimer != null
+            ? _stopSignalSample
+            : _startSignalSample,
+        child: Text(
+          t(_signalTimer == null ? 'sampleSignal' : 'stopSignalSample'),
+        ),
+      ),
+    ),
+  ]);
 
   String _display(Object? value, [String unit = '']) {
     if (value == null) return t('notReported');
@@ -241,6 +432,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
           Text(t('wifiLinkRateHint')),
         ],
       ]),
+      if (wifi.isNotEmpty) _signalHistory(_wifiTrend, 'signalStrength'),
       if (internet['transport'] == 'wifi')
         _section(t('networkDetails'), [
           _row('localIp', internet['addresses']),
@@ -304,6 +496,17 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
             ],
           ),
           const SizedBox(height: 6),
+          if (currentChannel != null) ...[
+            _row(
+              'sameChannel',
+              filtered.where((ap) => ap['role'] == 'sameChannel').length,
+            ),
+            if (scan?['widthKnown'] == true)
+              _row(
+                'overlap',
+                filtered.where((ap) => ap['role'] == 'overlap').length,
+              ),
+          ],
           if (filtered.isEmpty) Text(t('noneInBand')),
           if (filtered.isNotEmpty) _channelHealth(filtered),
           for (final ap in filtered)
@@ -383,9 +586,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     final phone = _map(_snapshot?['phone']);
     final internet = _map(_snapshot?['internet']);
     final cells = _list(_snapshot?['cells']);
-    final primary = cells.where((entry) => entry['primary'] == true);
-    final registered = cells.where((entry) => entry['registered'] == true);
-    final cell = primary.firstOrNull ?? registered.firstOrNull ?? {};
+    final cell = _servingCell(cells);
     final subscriptions = _list(phone['subscriptions']);
     final locationPrompt = _locationPrompt();
     final hasRadio = _snapshot?['hasRadio'] == true;
@@ -426,6 +627,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
             _row('sampleAge', _seconds(cell['ageMs']), ' s'),
           ],
         ]),
+      if (cell.isNotEmpty) _signalHistory(_cellTrend, 'rsrp'),
       if (cell.isNotEmpty || cells.isNotEmpty)
         _section(t('cellDetails'), [
           if (cell.isNotEmpty) ...[
@@ -485,7 +687,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
+    length: 4,
     child: Scaffold(
       appBar: AppBar(
         title: Text(t('androidNetwork')),
@@ -502,6 +704,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
             Tab(text: t('wifi')),
             Tab(text: t('nearbyNetworks')),
             Tab(text: t('mobileData')),
+            Tab(text: t('deviceDiscovery')),
           ],
         ),
       ),
@@ -516,7 +719,12 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
           if (_snapshot != null)
             Expanded(
               child: TabBarView(
-                children: [_wifiPage(), _nearbyPage(), _mobilePage()],
+                children: [
+                  _wifiPage(),
+                  _nearbyPage(),
+                  _mobilePage(),
+                  _devicesPage(),
+                ],
               ),
             ),
         ],

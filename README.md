@@ -158,13 +158,30 @@ on the device. Link rates and Android bandwidth estimates have their own
 labels. NetCare's measured speed tests remain in Overview and History.
 **Settings → Appearance** supports Dark, Light and Auto.
 
+### Full Check, Live latency, and route diagnostics
+
+Open **Full Check** from Overview, or open **Monitor**. Start the three-minute
+check, or stop early to save the completed rounds. The latest report stays on
+this device and can be copied. Continuous Live latency samples the selected
+targets while Monitor is visible. Timings identify the probe method. The
+Android monitor checks the active route before and after a sampling round and
+discards that round's latency if the route changes.
+
+On Android, **Diagnostics → Android network** adds a 60-second signal
+recording for the current Wi-Fi and serving cellular observations. **Devices**
+can look for advertised Wi-Fi services and nearby Bluetooth LE advertisements.
+Counts refer to the scan results. **Diagnostics → Route and CDN diagnostics**
+offers an on-demand ICMP route trace on Windows and where Android supports the
+IPv4 ping command, plus DNS addresses and TCP latency to sample provider
+domains. DNS and latency describe routing observations. Cache locations need
+additional evidence.
+
 ### Remaining feature scope
 
 | Area | Planned behavior |
 | --- | --- |
-| Full check and live latency | Timed, stoppable collection with Wi-Fi, router, DNS, internet and exposed device metrics. Save a local report, label the probe methods and let the user preview disclosures before sharing. |
-| Wi-Fi and nearby devices | Signal history and camera view, supported Wi-Fi calling status, user-initiated local device and Bluetooth discovery, and a channel conflict view using observed frequencies. Distance and airtime require their own credible measurement sources. |
-| Mobile data | Per-SIM and technology-specific details when Android exposes them, signal history, network troubleshooting and cellular-bound tests. Tower distance needs a verified tower location source. |
-| Tracker | User-started connection metadata and app usage, single-target route diagnostics, and CDN estimates using DNS, ASN and latency. App tracking needs a local VPN implementation and Android consent. |
+| Wi-Fi and nearby devices | Signal camera, Wi-Fi calling status on supported devices, and a more detailed channel conflict view. Distance and airtime require their own credible measurement sources. |
+| Mobile data | Dedicated per-SIM and technology-specific views and cellular-bound speed tests. Tower distance needs a verified tower location source. |
+| Tracker | User-started per-app connection metadata and usage, plus ASN enrichment for CDN observations. App tracking needs a local VPN implementation and Android consent. |
 | ISP directory and support | Map and list with nearby coverage, plan filters, ratings and comparison. Verified complaints, report history, status notifications and an ISP support portal need provider enrollment and a backend. Share a diagnostic report after explicit approval. Any remote router assistance should use a supported ISP workflow with a time-limited, revocable customer approval. |
 | Accounts and technician jobs | Google and verified email sign-in, customer and technician roles, provider/admin access, jobs, applications, offers, hires and notifications. A backend is needed for identity, access control, moderation and delivery. |

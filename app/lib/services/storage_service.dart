@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/ip_intelligence.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
+import 'network_check_service.dart';
 
 class AppPreferences {
   const AppPreferences({required this.isBangla, required this.themeMode});
@@ -16,6 +17,7 @@ class AppPreferences {
 
 class StorageService {
   static const _historyKey = 'speed_test_history_v1';
+  static const _networkCheckKey = 'latest_network_check_v1';
   static const _profileKey = 'network_profile_v1';
   static const _banglaKey = 'is_bangla';
   static const _darkModeKey = 'dark_mode';
@@ -82,6 +84,30 @@ class StorageService {
   Future<void> clearHistory() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_historyKey);
+  }
+
+  Future<NetworkCheckReport?> loadNetworkCheck() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_networkCheckKey);
+    if (raw == null) return null;
+    try {
+      return NetworkCheckReport.fromJson(
+        jsonDecode(raw) as Map<String, Object?>,
+      );
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+
+  Future<void> saveNetworkCheck(NetworkCheckReport report) async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = await prefs.setString(
+      _networkCheckKey,
+      jsonEncode(report.toJson()),
+    );
+    if (!saved) throw StateError('Could not save network check');
   }
 
   Future<NetworkProfile> loadProfile() async {

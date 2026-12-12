@@ -1,10 +1,10 @@
-## Network diagnostics and appearance
+## Full Check and network diagnostics
 
-- On Android, open **Diagnostics → Android network** to see Wi-Fi signal, channel, negotiated link rates, and available gateway and DNS details.
-- Nearby Wi-Fi shows access points by band, overlapping channels, per-channel counts, and the age of cached scan results.
-- Mobile Data shows available LTE and 5G signal and cell details, SIM information, and the phone's active internet route. The speed-test shortcut opens the existing measurement screen.
-- Settings adds **Auto** appearance alongside Dark and Light. Existing appearance preferences are retained.
-- Windows packaging supplies the ZIP extraction tool needed by Flutter on the runner.
+- **Overview → Full Check** collects up to three minutes of gateway, DNS, internet and available Wi-Fi readings. Stop early to save the completed rounds. Copy the latest report from Monitor.
+- **Monitor** charts selectable latency targets and shows the probe method. On Android it records the active route and excludes latency samples from rounds where the route changes.
+- **Android network** adds 60-second Wi-Fi and serving-cell signal charts, nearby channel conflict counts, Wi-Fi service discovery and Bluetooth LE discovery.
+- **Route and CDN diagnostics** adds a bounded route trace on Windows and supported Android IPv4 routes, plus DNS and TCP checks against sample provider domains.
+- ISP accounts, complaints, coverage listings, technician hiring and in-app router assistance are listed separately in the project roadmap.
 
 ## Downloads
 

@@ -17,6 +17,7 @@ class SpeedPage extends StatefulWidget {
     required this.loadingNetwork,
     required this.onRefreshNetwork,
     required this.onResult,
+    this.onOpenFullCheck,
     super.key,
   });
 
@@ -26,6 +27,7 @@ class SpeedPage extends StatefulWidget {
   final bool loadingNetwork;
   final Future<void> Function() onRefreshNetwork;
   final Future<void> Function(SpeedTestResult result) onResult;
+  final VoidCallback? onOpenFullCheck;
 
   @override
   State<SpeedPage> createState() => _SpeedPageState();
@@ -122,6 +124,15 @@ class _SpeedPageState extends State<SpeedPage> {
                 ? 'Wi-Fi, mobile data ও LAN-এর বাস্তব speed, IP এবং connection health দেখুন'
                 : 'Measure real Wi-Fi, mobile-data, and LAN speed, IP, and connection health',
           ),
+          if (widget.onOpenFullCheck != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: widget.onOpenFullCheck,
+                icon: const Icon(Icons.fact_check_outlined),
+                label: Text(strings.t('fullCheck')),
+              ),
+            ),
           const SizedBox(height: 18),
           LayoutBuilder(
             builder: (context, constraints) {

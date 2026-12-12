@@ -1,9 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:netcare_pro/core/app_strings.dart';
 import 'package:netcare_pro/measurement.dart';
 import 'package:netcare_pro/models/network_profile.dart';
 import 'package:netcare_pro/screens/home_shell.dart';
+import 'package:netcare_pro/screens/monitor_page.dart';
+import 'package:netcare_pro/services/network_check_service.dart';
+import 'package:netcare_pro/services/route_diagnostics_service.dart';
 import 'package:netcare_pro/services/network_diagnostic_service.dart';
 import 'package:netcare_pro/services/storage_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,7 +26,76 @@ class TestDiagnostics extends NetworkDiagnosticService {
       );
 }
 
+class TestNetworkCheck extends NetworkCheckService {
+  int rounds = 0;
+
+  @override
+  Future<CheckSample?> sample({
+    required Set<CheckTarget> targets,
+    required NetworkSnapshot? snapshot,
+  }) async {
+    rounds++;
+    return CheckSample(
+      time: DateTime.utc(2026),
+      route: 'wifi',
+      latency: {CheckTarget.gateway: 6, CheckTarget.dns: null},
+      wifiRssi: -51,
+    );
+  }
+}
+
 void main() {
+  test('Route trace accepts one hostname or IP only', () {
+    expect(RouteDiagnosticsService.validDestination('example.com'), isTrue);
+    expect(RouteDiagnosticsService.validDestination('2001:db8::1'), isTrue);
+    expect(
+      RouteDiagnosticsService.validDestination('https://example.com'),
+      isFalse,
+    );
+    expect(RouteDiagnosticsService.validDestination('-w 1'), isFalse);
+    expect(
+      RouteDiagnosticsService.validDestination('1.1.1.1; hostname'),
+      isFalse,
+    );
+  });
+
+  testWidgets('Full Check saves an early partial report and keeps failures', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = StorageService();
+    final service = TestNetworkCheck();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MonitorPage(
+            strings: const AppStrings(false),
+            active: true,
+            snapshot: null,
+            storage: storage,
+            service: service,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start 3-minute check'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 9));
+    expect(service.rounds, 2);
+    await tester.tap(find.text('Stop and save report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Report saved on this device.'), findsOneWidget);
+    final report = (await storage.loadNetworkCheck())!;
+    expect(report.samples, hasLength(2));
+    expect(report.routes, {'wifi'});
+    expect(report.samples.first.latency[CheckTarget.gateway], 6);
+    expect(report.samples.first.latency.containsKey(CheckTarget.dns), isTrue);
+    expect(report.samples.first.latency[CheckTarget.dns], isNull);
+    await tester.pump(const Duration(seconds: 15));
+    expect(service.rounds, 2);
+  });
+
   test('theme restores the previous setting and persists Auto', () async {
     SharedPreferences.setMockInitialValues({'dark_mode': false});
     final storage = StorageService();

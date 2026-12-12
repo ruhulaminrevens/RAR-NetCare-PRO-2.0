@@ -12,6 +12,7 @@ import 'android_network_page.dart';
 import 'diagnostics_page.dart';
 import 'history_page.dart';
 import 'monitor_page.dart';
+import 'route_diagnostics_page.dart';
 import 'endpoint_dialog.dart';
 import 'settings_page.dart';
 import 'speed_page.dart';
@@ -118,6 +119,7 @@ class _HomeShellState extends State<HomeShell> {
         loadingNetwork: _loadingNetwork,
         onRefreshNetwork: _refreshNetwork,
         onResult: _onResult,
+        onOpenFullCheck: () => setState(() => _selectedIndex = 3),
       ),
       DiagnosticsPage(
         strings: strings,
@@ -125,6 +127,11 @@ class _HomeShellState extends State<HomeShell> {
         snapshot: _snapshot,
         loading: _loadingNetwork,
         onSaveAndRun: _onProfileSaved,
+        onOpenRouteDiagnostics: () => Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (_) => RouteDiagnosticsPage(strings: strings),
+          ),
+        ),
         onOpenAndroidNetwork:
             !kIsWeb && defaultTargetPlatform == TargetPlatform.android
             ? () => Navigator.of(context).push<void>(
@@ -145,6 +152,7 @@ class _HomeShellState extends State<HomeShell> {
         strings: strings,
         active: _selectedIndex == 3,
         snapshot: _snapshot,
+        storage: widget.storage,
       ),
       SettingsPage(
         strings: strings,
