@@ -189,30 +189,58 @@ jobs:
           NETCARE_ANDROID_STORE_PASSWORD: ${{ secrets.NETCARE_ANDROID_STORE_PASSWORD }}
           NETCARE_ANDROID_KEY_ALIAS: ${{ secrets.NETCARE_ANDROID_KEY_ALIAS }}
           NETCARE_ANDROID_KEY_PASSWORD: ${{ secrets.NETCARE_ANDROID_KEY_PASSWORD }}
+          NETCARE_QA_KEYSTORE_B64: ${{ secrets.NETCARE_ANDROID_QA_KEYSTORE_B64 }}
+          NETCARE_QA_STORE_PASSWORD: ${{ secrets.NETCARE_ANDROID_QA_STORE_PASSWORD }}
+          NETCARE_QA_KEY_ALIAS: ${{ secrets.NETCARE_ANDROID_QA_KEY_ALIAS }}
+          NETCARE_QA_KEY_PASSWORD: ${{ secrets.NETCARE_ANDROID_QA_KEY_PASSWORD }}
         run: |
           version="$(cat ../VERSION)"
           variant=qa
           mkdir -p ../dist
-          if [[ "$GITHUB_EVENT_NAME" != "pull_request" && -n "$NETCARE_KEYSTORE_B64" ]]; then
+          signing_key=
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+            if [[ -n "$NETCARE_KEYSTORE_B64" ]]; then
+              signing_key="$NETCARE_KEYSTORE_B64"
+              variant=release
+            elif [[ -n "$NETCARE_QA_KEYSTORE_B64" ]]; then
+              signing_key="$NETCARE_QA_KEYSTORE_B64"
+              export NETCARE_ANDROID_FORCE_QA=1
+              export NETCARE_ANDROID_STORE_PASSWORD="$NETCARE_QA_STORE_PASSWORD"
+              export NETCARE_ANDROID_KEY_ALIAS="$NETCARE_QA_KEY_ALIAS"
+              export NETCARE_ANDROID_KEY_PASSWORD="$NETCARE_QA_KEY_PASSWORD"
+            fi
+          fi
+          if [[ -n "$signing_key" ]]; then
             : "${NETCARE_ANDROID_STORE_PASSWORD:?Missing signing store password}"
             : "${NETCARE_ANDROID_KEY_ALIAS:?Missing signing key alias}"
             : "${NETCARE_ANDROID_KEY_PASSWORD:?Missing signing key password}"
             export NETCARE_ANDROID_KEYSTORE="$RUNNER_TEMP/netcare-signing.jks"
             umask 077
-            printf '%s' "$NETCARE_KEYSTORE_B64" | base64 --decode > "$NETCARE_ANDROID_KEYSTORE"
+            printf '%s' "$signing_key" | base64 --decode > "$NETCARE_ANDROID_KEYSTORE"
             trap 'rm -f "$NETCARE_ANDROID_KEYSTORE"' EXIT
-            variant=release
           fi
           flutter build apk --release
           apk="build/app/outputs/flutter-apk/app-release.apk"
           signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
-          "$signer" verify --verbose --print-certs "$apk"
+          "$signer" verify --verbose --print-certs "$apk" > "$RUNNER_TEMP/netcare-android-signing.txt"
+          cat "$RUNNER_TEMP/netcare-android-signing.txt"
           aapt="$(dirname "$signer")/aapt"
           application_id="com.ruhulaminrevens.netcare_pro"
           if [[ "$variant" == qa ]]; then application_id="$application_id.qa"; fi
           "$aapt" dump badging "$apk" > "$RUNNER_TEMP/netcare-apk-badging.txt"
           grep -F "package: name='$application_id'" "$RUNNER_TEMP/netcare-apk-badging.txt"
-          cp "$apk" "../dist/RAR-NetCare-PRO-${version}-android-${variant}.apk"
+          grep -F "versionName='$version'" "$RUNNER_TEMP/netcare-apk-badging.txt"
+          apk_name="RAR-NetCare-PRO-${version}-android-${variant}.apk"
+          cp "$apk" "../dist/$apk_name"
+          fingerprint="$(
+            sed -nE 's/^.*certificate SHA-256 digest: ([0-9a-fA-F]{64})[[:space:]]*$/\1/p' "$RUNNER_TEMP/netcare-android-signing.txt" |
+              tr 'A-F' 'a-f' |
+              sort -u
+          )"
+          [[ "$fingerprint" =~ ^[a-f0-9]{64}$ ]]
+          metadata="../dist/RAR-NetCare-PRO-${version}-android-signing.json"
+          format='{"version":"%s","package":"%s","apk":"%s","certificateSha256":"%s"}\n'
+          printf "$format" "$version" "$application_id" "$apk_name" "$fingerprint" > "$metadata"
           if [[ "$variant" == release ]]; then
             flutter build appbundle --release
             cp build/app/outputs/bundle/release/app-release.aab "../dist/RAR-NetCare-PRO-${version}-android-release.aab"

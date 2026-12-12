@@ -174,7 +174,49 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৬.০', 'Version 0.6.0'],
+    'version': ['সংস্করণ ০.৭.০', 'Version 0.7.0'],
+    'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
+    'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
+    'autoUpdateCheck': [
+      'অ্যাপ খুললে আপডেট চেক করুন',
+      'Check automatically when opening the app',
+    ],
+    'checkUpdates': ['আপডেট চেক করুন', 'Check for updates'],
+    'checkingUpdates': ['আপডেট চেক হচ্ছে…', 'Checking for updates…'],
+    'appUpToDate': [
+      'এই প্ল্যাটফর্মের জন্য নতুন সংস্করণ পাওয়া যায়নি।',
+      'You have the newest build available for this platform.',
+    ],
+    'updateAvailable': ['নতুন আপডেট এসেছে', 'Update available'],
+    'updateCheckFailed': [
+      'আপডেট চেক করা যায়নি। আবার চেষ্টা করুন।',
+      'Could not check for updates. Try again.',
+    ],
+    'updateUnsupported': [
+      'এই বিল্ডে GitHub আপডেট পাওয়া যায় না।',
+      'GitHub updates are unavailable for this build.',
+    ],
+    'updatePrerelease': ['প্রিভিউ রিলিজ', 'Prerelease'],
+    'updateSigningMismatch': [
+      'এই APK-এর সাইনিং বর্তমান অ্যাপের সাথে মেলে না। রিলিজের বিস্তারিত দেখুন।',
+      'This APK uses a different signing certificate. View the release details.',
+    ],
+    'updateSigningUnknown': [
+      'APK-এর সাইনিং মিল যাচাই করা যায়নি। রিলিজের বিস্তারিত দেখুন।',
+      'APK signing compatibility could not be verified. View the release details.',
+    ],
+    'updatePreferenceFailed': [
+      'আপডেট পছন্দ সংরক্ষণ করা যায়নি।',
+      'Could not save the update preference.',
+    ],
+    'updateOpenFailed': [
+      'ডাউনলোড বা রিলিজ লিংক খোলা যায়নি।',
+      'Could not open the download or release link.',
+    ],
+    'downloadUpdate': ['আপডেট ডাউনলোড', 'Download update'],
+    'releaseDetails': ['রিলিজের বিস্তারিত', 'Release details'],
+    'viewUpdate': ['দেখুন', 'View'],
+    'dismissUpdate': ['বন্ধ করুন', 'Dismiss'],
     'monitor': ['মনিটর', 'Monitor'],
     'fullCheck': ['Full Check', 'Full Check'],
     'fullCheckDescription': [

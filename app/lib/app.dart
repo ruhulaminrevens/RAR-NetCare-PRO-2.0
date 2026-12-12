@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_shell.dart';
 import 'services/storage_service.dart';
+import 'services/update_controller.dart';
 
 class NetCareApp extends StatefulWidget {
   const NetCareApp({super.key});
@@ -10,15 +13,30 @@ class NetCareApp extends StatefulWidget {
   State<NetCareApp> createState() => _NetCareAppState();
 }
 
-class _NetCareAppState extends State<NetCareApp> {
+class _NetCareAppState extends State<NetCareApp> with WidgetsBindingObserver {
   final StorageService _storage = StorageService();
+  late final UpdateController _updates = UpdateController(_storage);
   bool _isBangla = false;
   ThemeMode _themeMode = ThemeMode.dark;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _restorePreferences();
+    unawaited(_updates.initialize());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _updates.resumed();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _updates.dispose();
+    super.dispose();
   }
 
   Future<void> _restorePreferences() async {
@@ -67,6 +85,7 @@ class _NetCareAppState extends State<NetCareApp> {
         themeMode: _themeMode,
         onLanguageChanged: _setLanguage,
         onThemeModeChanged: _setThemeMode,
+        updates: _updates,
       ),
     );
   }

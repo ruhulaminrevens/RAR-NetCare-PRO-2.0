@@ -76,7 +76,9 @@ def android():
         encoding="utf-8",
     )
     gradle = "android/app/build.gradle.kts"
-    edit(gradle, "android {", '''val releaseStore = System.getenv("NETCARE_ANDROID_KEYSTORE")
+    store_line = 'val releaseStore = System.getenv("NETCARE_ANDROID_KEYSTORE")'
+    if store_line not in (ROOT / gradle).read_text(encoding="utf-8"):
+        edit(gradle, "android {", '''val releaseStore = System.getenv("NETCARE_ANDROID_KEYSTORE")
 android {
     signingConfigs {
         if (!releaseStore.isNullOrBlank()) {
@@ -90,14 +92,22 @@ android {
     }''')
     edit(
         gradle,
-        'signingConfig = signingConfigs.getByName("debug")',
-        '''if (releaseStore.isNullOrBlank()) {
+        store_line,
+        store_line + '\nval qaBuild = releaseStore.isNullOrBlank() || System.getenv("NETCARE_ANDROID_FORCE_QA") == "1"',
+    )
+    old_signing = '''if (releaseStore.isNullOrBlank()) {
                 applicationIdSuffix = ".qa"
                 signingConfig = signingConfigs.getByName("debug")
             } else {
                 signingConfig = signingConfigs.getByName("netcareRelease")
-            }''',
-    )
+            }'''
+    new_signing = '''if (qaBuild) applicationIdSuffix = ".qa"
+            signingConfig = signingConfigs.getByName(
+                if (releaseStore.isNullOrBlank()) "debug" else "netcareRelease"
+            )'''
+    source = (ROOT / gradle).read_text(encoding="utf-8")
+    edit(gradle, old_signing if old_signing in source else
+         'signingConfig = signingConfigs.getByName("debug")', new_signing)
 
 
 def windows():

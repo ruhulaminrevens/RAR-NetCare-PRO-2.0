@@ -140,6 +140,28 @@ before building a new version.
 The Android QA package is intended for device verification through
 sideloading. Publishing on Google Play is a separate step.
 
+### App updates
+
+Windows and Android check the public GitHub release feed on startup by
+default. When the app returns to the foreground, it checks again if the
+previous check was at least fifteen minutes ago. In **Settings → App updates**,
+use **Check for updates** at any time or adjust automatic checks.
+
+The updater matches the installed build's platform and Android package.
+It opens trusted GitHub downloads or release details in the browser. The
+Windows installer and Android system installer handle installation.
+Android downloads are offered as an in-place update when the published
+certificate fingerprint matches the installed app. The release page remains
+available if signing compatibility is unknown or differs.
+
+For repeatable updates to the separate QA package, configure a persistent QA
+keystore in GitHub Actions. Use **NETCARE_ANDROID_QA_KEYSTORE_B64**,
+**NETCARE_ANDROID_QA_STORE_PASSWORD**, **NETCARE_ANDROID_QA_KEY_ALIAS** and
+**NETCARE_ANDROID_QA_KEY_PASSWORD**. The existing production signing
+configuration takes precedence. Pull-request packages continue using debug
+signing. QA packages produced with a different certificate require Android's
+normal signing-compatible migration or a separately planned fresh install.
+
 ### Android network diagnostics
 
 Open **Diagnostics → Android network**. **Wi-Fi** displays radio signal,

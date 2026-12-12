@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
 import '../measurement.dart';
+import '../services/release_update_service.dart';
+import '../services/update_controller.dart';
 import '../widgets/netcare_widgets.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -13,6 +15,7 @@ class SettingsPage extends StatelessWidget {
     required this.themeMode,
     required this.onLanguageChanged,
     required this.onThemeModeChanged,
+    this.updates,
     super.key,
   });
 
@@ -23,6 +26,7 @@ class SettingsPage extends StatelessWidget {
   final ThemeMode themeMode;
   final ValueChanged<bool> onLanguageChanged;
   final ValueChanged<ThemeMode> onThemeModeChanged;
+  final UpdateController? updates;
 
   @override
   Widget build(BuildContext context) {
@@ -57,6 +61,10 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        if (updates case final updater?) ...[
+          _UpdatesCard(strings: strings, updates: updater),
+          const SizedBox(height: 16),
+        ],
         SectionCard(
           child: Column(
             children: [
@@ -124,4 +132,107 @@ class SettingsPage extends StatelessWidget {
       ],
     );
   }
+}
+
+class _UpdatesCard extends StatelessWidget {
+  const _UpdatesCard({required this.strings, required this.updates});
+
+  final AppStrings strings;
+  final UpdateController updates;
+
+  void _showError(BuildContext context, String key) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.t(key))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: updates,
+    builder: (context, child) {
+      final offered = updates.available;
+      final installed = updates.installed;
+      final status = switch (updates.status) {
+        UpdateStatus.checking => 'checkingUpdates',
+        UpdateStatus.current => 'appUpToDate',
+        UpdateStatus.available => null,
+        UpdateStatus.failed => 'updateCheckFailed',
+        UpdateStatus.unsupported => 'updateUnsupported',
+        UpdateStatus.idle => null,
+      };
+      return SectionCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              strings.t('appUpdates'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (installed != null)
+              Text('${strings.t('installedVersion')} · v${installed.version}'),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(strings.t('autoUpdateCheck')),
+              value: updates.auto,
+              onChanged: !updates.canEditPreference
+                  ? null
+                  : (enabled) async {
+                      if (!await updates.setAutomatic(enabled)) {
+                        _showError(context, 'updatePreferenceFailed');
+                      }
+                    },
+            ),
+            if (status != null) Text(strings.t(status)),
+            if (offered != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                [
+                  strings.t('updateAvailable'),
+                  'v${offered.version}',
+                  if (offered.prerelease) strings.t('updatePrerelease'),
+                ].join(' · '),
+              ),
+              if (offered.signing == SigningCompatibility.different)
+                Text(strings.t('updateSigningMismatch')),
+              if (offered.signing == SigningCompatibility.unknown)
+                Text(strings.t('updateSigningUnknown')),
+            ],
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: updates.status == UpdateStatus.checking
+                      ? null
+                      : updates.check,
+                  icon: const Icon(Icons.refresh),
+                  label: Text(strings.t('checkUpdates')),
+                ),
+                if (offered != null && offered.canDownloadUpdate)
+                  FilledButton(
+                    onPressed: () async {
+                      if (!await updates.open(offered, download: true)) {
+                        _showError(context, 'updateOpenFailed');
+                      }
+                    },
+                    child: Text(strings.t('downloadUpdate')),
+                  ),
+                if (offered != null)
+                  TextButton(
+                    onPressed: () async {
+                      if (!await updates.open(offered, download: false)) {
+                        _showError(context, 'updateOpenFailed');
+                      }
+                    },
+                    child: Text(strings.t('releaseDetails')),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

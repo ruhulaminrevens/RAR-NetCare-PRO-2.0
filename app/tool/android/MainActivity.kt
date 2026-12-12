@@ -2,11 +2,13 @@ package com.ruhulaminrevens.netcare_pro
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.security.MessageDigest
 
 class MainActivity : FlutterActivity() {
     private val diagnostics by lazy { RadioDiagnostics(this) }
@@ -22,6 +24,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "snapshot" -> result.success(diagnostics.snapshot())
                 "monitorSample" -> result.success(diagnostics.monitorSample())
+                "installedSigningFingerprint" -> result.success(installedSigningFingerprint())
                 "scanDevices" -> discovery.start(call.argument<Boolean>("bluetooth") == true) {
                     result.success(it)
                 }
@@ -62,6 +65,20 @@ class MainActivity : FlutterActivity() {
             }
         }
     }
+
+    @Suppress("DEPRECATION")
+    private fun installedSigningFingerprint(): String? = runCatching {
+        val signatures = if (Build.VERSION.SDK_INT >= 28) {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                .signingInfo?.apkContentsSigners
+        } else {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES).signatures
+        }
+        signatures?.singleOrNull()?.let { signature ->
+            MessageDigest.getInstance("SHA-256").digest(signature.toByteArray())
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+        }
+    }.getOrNull()
 
     private fun openSettings(action: String, result: MethodChannel.Result) {
         result.success(runCatching { startActivity(Intent(action)) }.isSuccess)
