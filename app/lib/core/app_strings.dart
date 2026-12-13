@@ -553,5 +553,64 @@ class AppStrings {
     ],
     'backHome': ['ফিরে যান', 'Back'],
     'connectionFacts': ['এই connection', 'This connection'],
+    'levelExcellent': ['চমৎকার', 'Excellent'],
+    'levelGood': ['ভালো', 'Good'],
+    'levelFair': ['মাঝারি', 'Fair'],
+    'levelWeak': ['দুর্বল', 'Weak'],
+    'goodFor': ['এই signal-এ যা চলবে', 'Ready for'],
+    'useBrowsing': ['Browsing', 'Browsing'],
+    'useCalls': ['Video call', 'Video calls'],
+    'useHdVideo': ['HD video', 'HD video'],
+    'useGaming': ['Online gaming', 'Online gaming'],
+    'use4k': ['4K streaming', '4K streaming'],
+    'routerDistance': [
+      'Router থেকে আনুমানিক দূরত্ব',
+      'Rough distance to router',
+    ],
+    'routerDistanceHint': [
+      'Signal strength থেকে হিসাব করা। দেয়াল, দরজা আর মানুষ থাকলে আসল দূরত্ব কম-বেশি হতে পারে।',
+      'Worked out from signal strength. Walls, doors and people change the real distance.',
+    ],
+    'towerDistance': ['Tower থেকে আনুমানিক দূরত্ব', 'Rough distance to tower'],
+    'towerDistanceHint': [
+      '4G timing advance থেকে হিসাব করা, প্রতি ধাপে প্রায় ৭৮ মিটার। এটা আনুমানিক।',
+      'Worked out from 4G timing advance, about 78 m per step. Treat it as an estimate.',
+    ],
+    'problemWeakWifi': ['Wi-Fi signal দুর্বল', 'Weak Wi-Fi signal'],
+    'fixWeakWifi': [
+      'Router-এর কাছে যান, বা router উঁচু আর খোলা জায়গায় রাখুন। বড় বাসায় একটা mesh বা extender সাহায্য করে।',
+      'Move closer to the router, or put it somewhere high and open. A mesh unit or extender helps in a large home.',
+    ],
+    'problemOn24': ['2.4 GHz-এ যুক্ত আছেন', 'Connected on 2.4 GHz'],
+    'fixOn24': [
+      'Signal ভালো থাকায় router-এর 5 GHz network-এ গেলে সাধারণত speed বাড়ে আর ভিড় কমে।',
+      'Your signal is strong, so the router\'s 5 GHz network will usually be faster and less crowded.',
+    ],
+    'problemLowLinkRate': [
+      'Signal ভালো, কিন্তু link rate কম',
+      'Strong signal but a slow link',
+    ],
+    'fixLowLinkRate': [
+      'Router restart করে দেখুন, আর আশেপাশের network-এর সাথে channel মিলছে কিনা Nearby-তে দেখুন।',
+      'Try restarting the router, and check Nearby for networks on the same channel.',
+    ],
+    'problemWeakCell': ['Mobile signal দুর্বল', 'Weak mobile signal'],
+    'fixWeakCell': [
+      'জানালার কাছে বা বাইরে যান। ঘরের ভেতরে Wi-Fi calling থাকলে চালু রাখুন।',
+      'Move near a window or outside. Indoors, turn on Wi-Fi calling if your operator offers it.',
+    ],
+    'problemInterference': [
+      'Tower-এর signal-এ গোলমাল বেশি',
+      'Noisy signal from the tower',
+    ],
+    'fixInterference': [
+      'একটু জায়গা বদলে দেখুন। Airplane mode একবার চালু-বন্ধ করলে phone অন্য cell-এ যেতে পারে।',
+      'Try moving a little. Turning airplane mode on and off can move the phone to another cell.',
+    ],
+    'problemBusyCell': ['Tower ব্যস্ত মনে হচ্ছে', 'The tower looks busy'],
+    'fixBusyCell': [
+      'ভিড়ের সময় speed কমে যেতে পারে। কাছে ভালো Wi-Fi থাকলে সেটা ব্যবহার করুন।',
+      'Speeds can drop at busy times. Use good Wi-Fi nearby if you have it.',
+    ],
   };
 }

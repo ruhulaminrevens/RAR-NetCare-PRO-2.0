@@ -176,6 +176,10 @@ void main() {
       await tester.tap(navItem(1));
       await tester.pumpAndSettle();
       expect(find.text('-51 dBm'), findsOneWidget);
+      expect(find.text('Excellent'), findsOneWidget);
+      expect(find.text('Rough distance to router'), findsOneWidget);
+      expect(find.text('1.5–1.7 m'), findsOneWidget);
+      expect(find.text('4K streaming'), findsOneWidget);
       expect(calls, ['snapshot']);
 
       await tester.tap(navItem(2));

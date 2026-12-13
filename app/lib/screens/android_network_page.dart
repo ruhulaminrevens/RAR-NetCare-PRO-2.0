@@ -5,8 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
+import '../core/signal_insights.dart';
+import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
 import '../widgets/reading_trend.dart';
+import '../widgets/signal_hero.dart';
 
 typedef _Fields = Map<String, Object?>;
 
@@ -328,6 +331,16 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
 
   String? _label(Object? key) => key is String ? t(key) : null;
 
+  int? _int(Object? value) => value is num ? value.round() : null;
+
+  String _radioName(String radio) => switch (radio) {
+    'NR' => '5G',
+    'LTE' => '4G',
+    'WCDMA' || 'TDSCDMA' => '3G',
+    'GSM' || 'CDMA' => '2G',
+    _ => radio,
+  };
+
   Widget _row(String label, Object? value, [String unit = '']) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 7),
     child: Row(
@@ -424,7 +437,28 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     final channel = _wifiChannel(frequency);
     final band = _wifiBand(frequency);
     final locationPrompt = _locationPrompt();
+    final rssi = _int(wifi['rssi']);
+    final insight = WifiInsight.of(
+      rssi: rssi,
+      linkMbps: _int(wifi['phy']),
+      frequencyMhz: frequency,
+    );
     return _page(const PageStorageKey('androidWifi'), [
+      if (wifi.isNotEmpty)
+        SignalHeroCard(
+          t: t,
+          accent: NcAccent.wifi,
+          icon: Icons.wifi_rounded,
+          title: (wifi['ssid'] as String?) ?? t('wifi'),
+          level: insight.level,
+          reading: rssi,
+          unit: 'dBm',
+          distanceLabel: t('routerDistance'),
+          distance: insight.distance,
+          distanceHint: t('routerDistanceHint'),
+          useCases: insight.useCases,
+          problems: insight.problems,
+        ),
       _section(t('wifiLink'), [
         if (wifi.isEmpty)
           Text(
@@ -601,7 +635,35 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     final subscriptions = _list(phone['subscriptions']);
     final locationPrompt = _locationPrompt();
     final hasRadio = _snapshot?['hasRadio'] == true;
+    final rsrp = _int(cell['rsrp']);
+    final insight = CellInsight.of(
+      radio: cell['radio'] as String?,
+      rsrp: rsrp,
+      rsrq: _int(cell['rsrq']),
+      sinr: _int(cell['sinr']),
+      timingAdvance: _int(cell['timingAdvance']),
+    );
     return _page(const PageStorageKey('androidMobile'), [
+      if (hasRadio && cell.isNotEmpty)
+        SignalHeroCard(
+          t: t,
+          accent: NcAccent.home,
+          icon: Icons.cell_tower_rounded,
+          title: [
+            (phone['carrier'] as String?) ?? t('mobileData'),
+            if (cell['radio'] is String) _radioName(cell['radio'] as String),
+          ].join(' · '),
+          level: insight.level,
+          reading: rsrp,
+          unit: 'dBm RSRP',
+          distanceLabel: t('towerDistance'),
+          distance: insight.towerDistance,
+          distanceHint: t('towerDistanceHint'),
+          problems: insight.problems,
+          footer: subscriptions.length > 1
+              ? SimCards(t: t, sims: subscriptions)
+              : null,
+        ),
       _section((phone['carrier'] as String?) ?? t('mobileData'), [
         if (!hasRadio) Text(t('noCellRadio')),
         if (hasRadio && _snapshot?['phonePermission'] != true)
