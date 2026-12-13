@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../core/route_insights.dart';
+
 class ProviderEndpoint {
   const ProviderEndpoint(this.name, this.host);
   final String name;
@@ -175,6 +177,63 @@ class RouteDiagnosticsService {
       return output.join('\n');
     } finally {
       if (identical(_process, process)) _process = null;
+    }
+  }
+}
+
+/// Looks up who runs an address with ipwho.is, a free service that needs no
+/// key. Only public addresses the user chose to check are sent.
+class IpOwnerLookup {
+  IpOwnerLookup({HttpClient Function()? client})
+    : _client = client ?? HttpClient.new;
+
+  final HttpClient Function() _client;
+  final _cache = <String, IpOwner?>{};
+
+  Future<Map<String, IpOwner?>> lookupAll(Iterable<String> addresses) async {
+    final unique = addresses.toSet().take(16).toList();
+    final results = await Future.wait(unique.map(lookup));
+    return {for (var i = 0; i < unique.length; i++) unique[i]: results[i]};
+  }
+
+  Future<IpOwner?> lookup(String address) async {
+    if (_cache.containsKey(address)) return _cache[address];
+    if (hopZone(address) != HopZone.internet) return null;
+    final client = _client()
+      ..connectionTimeout = const Duration(seconds: 6)
+      ..userAgent = 'RAR-NetCare';
+    try {
+      final request = await client
+          .getUrl(Uri.https('ipwho.is', '/$address'))
+          .timeout(const Duration(seconds: 6));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(
+        const Duration(seconds: 6),
+      );
+      final body = await utf8.decoder.bind(response).join();
+      if (response.statusCode != 200) return null;
+      final json = jsonDecode(body);
+      if (json is! Map || json['success'] == false) return null;
+      final connection = json['connection'] is Map
+          ? json['connection'] as Map
+          : const {};
+      String? text(Object? value) {
+        final result = value?.toString().trim();
+        return result == null || result.isEmpty ? null : result;
+      }
+
+      final asn = connection['asn'];
+      final owner = IpOwner(
+        asn: asn is num ? asn.toInt() : int.tryParse('$asn'),
+        organization: text(connection['org']) ?? text(connection['isp']),
+        countryCode: text(json['country_code']),
+        city: text(json['city']),
+      );
+      return _cache[address] = owner;
+    } on Exception {
+      return null;
+    } finally {
+      client.close(force: true);
     }
   }
 }
