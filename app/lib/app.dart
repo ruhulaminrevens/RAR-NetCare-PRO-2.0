@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'design/nc_theme.dart';
 import 'screens/home_shell.dart';
 import 'services/storage_service.dart';
 import 'services/update_controller.dart';
@@ -60,25 +61,12 @@ class _NetCareAppState extends State<NetCareApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF31D6C4);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'RAR NetCare PRO',
       themeMode: _themeMode,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: seed),
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF2F6F8),
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seed,
-          brightness: Brightness.dark,
-          surface: const Color(0xFF0D1B2A),
-        ),
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFF07111F),
-      ),
+      theme: buildNetCareTheme(Brightness.light),
+      darkTheme: buildNetCareTheme(Brightness.dark),
       home: HomeShell(
         storage: _storage,
         isBangla: _isBangla,

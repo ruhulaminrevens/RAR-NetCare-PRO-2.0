@@ -10,15 +10,26 @@ import '../widgets/reading_trend.dart';
 
 typedef _Fields = Map<String, Object?>;
 
+/// The parts of the Android network page.
+enum AndroidNetworkSection { wifi, nearby, mobile, devices }
+
 class AndroidNetworkPage extends StatefulWidget {
   const AndroidNetworkPage({
     required this.strings,
     required this.onOpenSpeedTest,
+    this.sections = AndroidNetworkSection.values,
+    this.embedded = false,
     super.key,
   });
 
   final AppStrings strings;
   final VoidCallback onOpenSpeedTest;
+
+  /// Which sections to show, in order.
+  final List<AndroidNetworkSection> sections;
+
+  /// Leaves out the page's own app bar, for use inside a tab of the shell.
+  final bool embedded;
 
   @override
   State<AndroidNetworkPage> createState() => _AndroidNetworkPageState();
@@ -352,7 +363,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
 
   Widget _page(PageStorageKey<String> key, List<Widget> children) => ListView(
     key: key,
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
     children: children,
   );
 
@@ -685,52 +696,97 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     ]);
   }
 
-  @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 4,
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(t('androidNetwork')),
-        actions: [
-          IconButton(
-            onPressed: _busy ? null : () => _refresh(),
-            tooltip: t('refresh'),
-            icon: const Icon(Icons.refresh),
+  String _sectionLabel(AndroidNetworkSection section) => switch (section) {
+    AndroidNetworkSection.wifi => t('wifi'),
+    AndroidNetworkSection.nearby => t('nearbyNetworks'),
+    AndroidNetworkSection.mobile => t('mobileData'),
+    AndroidNetworkSection.devices => t('deviceDiscovery'),
+  };
+
+  Widget _sectionPage(AndroidNetworkSection section) => switch (section) {
+    AndroidNetworkSection.wifi => _wifiPage(),
+    AndroidNetworkSection.nearby => _nearbyPage(),
+    AndroidNetworkSection.mobile => _mobilePage(),
+    AndroidNetworkSection.devices => _devicesPage(),
+  };
+
+  Widget _body() {
+    final sections = widget.sections;
+    return Column(
+      children: [
+        if (_busy) const LinearProgressIndicator(minHeight: 2),
+        if (_error)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(t('androidDiagnosticsUnavailable')),
           ),
-        ],
-        bottom: TabBar(
-          isScrollable: true,
-          tabs: [
-            Tab(text: t('wifi')),
-            Tab(text: t('nearbyNetworks')),
-            Tab(text: t('mobileData')),
-            Tab(text: t('deviceDiscovery')),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          if (_busy) const LinearProgressIndicator(minHeight: 2),
-          if (_error)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(t('androidDiagnosticsUnavailable')),
-            ),
-          if (_snapshot != null)
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _wifiPage(),
-                  _nearbyPage(),
-                  _mobilePage(),
-                  _devicesPage(),
-                ],
-              ),
-            ),
-        ],
-      ),
-    ),
+        if (_snapshot != null)
+          Expanded(
+            child: sections.length == 1
+                ? _sectionPage(sections.single)
+                : TabBarView(
+                    children: [for (final s in sections) _sectionPage(s)],
+                  ),
+          ),
+      ],
+    );
+  }
+
+  Widget _refreshButton() => IconButton(
+    onPressed: _busy ? null : () => _refresh(),
+    tooltip: t('refresh'),
+    icon: const Icon(Icons.refresh),
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = widget.sections;
+    final tabs = sections.length > 1
+        ? TabBar(
+            isScrollable: true,
+            tabs: [for (final s in sections) Tab(text: _sectionLabel(s))],
+          )
+        : null;
+    final Widget page;
+    if (widget.embedded) {
+      page = Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child:
+                      tabs ??
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          _sectionLabel(sections.single),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                ),
+                _refreshButton(),
+              ],
+            ),
+          ),
+          Expanded(child: _body()),
+        ],
+      );
+    } else {
+      page = Scaffold(
+        appBar: AppBar(
+          title: Text(t('androidNetwork')),
+          actions: [_refreshButton()],
+          bottom: tabs,
+        ),
+        body: _body(),
+      );
+    }
+    return tabs == null
+        ? page
+        : DefaultTabController(length: sections.length, child: page);
+  }
 }
 
 String? _mbps(Object? value) =>

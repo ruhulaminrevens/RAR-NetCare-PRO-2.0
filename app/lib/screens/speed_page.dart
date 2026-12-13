@@ -2,11 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_strings.dart';
+import '../core/network_labels.dart';
 import '../measurement.dart';
 import '../models/ip_intelligence.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 import '../services/speed_test_service.dart';
+import '../design/nc_components.dart';
 import '../widgets/netcare_widgets.dart';
 
 class SpeedPage extends StatefulWidget {
@@ -18,6 +20,7 @@ class SpeedPage extends StatefulWidget {
     required this.onRefreshNetwork,
     required this.onResult,
     this.onOpenFullCheck,
+    this.hero,
     super.key,
   });
 
@@ -28,6 +31,9 @@ class SpeedPage extends StatefulWidget {
   final Future<void> Function() onRefreshNetwork;
   final Future<void> Function(SpeedTestResult result) onResult;
   final VoidCallback? onOpenFullCheck;
+
+  /// Shown above the speed test, for the Home tab's live summary.
+  final Widget? hero;
 
   @override
   State<SpeedPage> createState() => _SpeedPageState();
@@ -65,7 +71,7 @@ class _SpeedPageState extends State<SpeedPage> {
         localIp: snapshot?.activeLocalIp ?? snapshot?.wifiIp,
         gateway: snapshot?.gateway,
         publicInfo: snapshot?.publicInfo,
-        connectionType: _connectionLabel(widget.strings, snapshot),
+        connectionType: connectionLabel(widget.strings, snapshot),
         ipAccessType: snapshot?.ipAccessType.name,
         ipStability: snapshot?.ipStability.name,
         onStage: (stage) {
@@ -113,27 +119,35 @@ class _SpeedPageState extends State<SpeedPage> {
     return RefreshIndicator(
       onRefresh: widget.onRefreshNetwork,
       child: ListView(
-        padding: EdgeInsets.symmetric(
-          horizontal: MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-          vertical: 20,
+        padding: EdgeInsets.fromLTRB(
+          MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
+          20,
+          MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
+          120,
         ),
         children: [
-          _PageHeading(
-            title: strings.t('speedTest'),
-            subtitle: strings.isBangla
-                ? 'Wi-Fi, mobile data ও LAN-এর বাস্তব speed, IP এবং connection health দেখুন'
-                : 'Measure real Wi-Fi, mobile-data, and LAN speed, IP, and connection health',
+          if (widget.hero != null) ...[widget.hero!, const SizedBox(height: 6)],
+          NcSectionLabel(
+            strings.t('speedTest'),
+            trailing: widget.onOpenFullCheck == null
+                ? null
+                : TextButton.icon(
+                    onPressed: widget.onOpenFullCheck,
+                    icon: const Icon(Icons.fact_check_outlined, size: 18),
+                    label: Text(strings.t('fullCheck')),
+                  ),
           ),
-          if (widget.onOpenFullCheck != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: widget.onOpenFullCheck,
-                icon: const Icon(Icons.fact_check_outlined),
-                label: Text(strings.t('fullCheck')),
+          if (widget.hero == null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 4),
+              child: Text(
+                strings.isBangla
+                    ? 'Wi-Fi, mobile data ও LAN-এর বাস্তব speed, IP এবং connection health দেখুন'
+                    : 'Measure real Wi-Fi, mobile-data, and LAN speed, IP, and connection health',
+                style: Theme.of(context).textTheme.bodyMedium,
               ),
             ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
           LayoutBuilder(
             builder: (context, constraints) {
               final wide = constraints.maxWidth >= 780;
@@ -261,29 +275,6 @@ class _SpeedPageState extends State<SpeedPage> {
           const SizedBox(height: 28),
         ],
       ),
-    );
-  }
-}
-
-class _PageHeading extends StatelessWidget {
-  const _PageHeading({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -.5),
-        ),
-        const SizedBox(height: 5),
-        Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
-      ],
     );
   }
 }
@@ -428,11 +419,11 @@ class _IpIntelligenceCard extends StatelessWidget {
           _InfoRow(label: strings.t('timezone'), value: info?.timezone ?? '—'),
           _InfoRow(
             label: strings.t('ipAccess'),
-            value: _ipAccessLabel(strings, snapshot?.ipAccessType),
+            value: ipAccessLabel(strings, snapshot?.ipAccessType),
           ),
           _InfoRow(
             label: strings.t('ipStability'),
-            value: _ipStabilityLabel(strings, snapshot),
+            value: ipStabilityLabel(strings, snapshot),
             last: true,
           ),
           const SizedBox(height: 10),
@@ -633,7 +624,7 @@ class _NetworkSnapshotCard extends StatelessWidget {
                 positive: snapshot?.internetAvailable == true,
               ),
               StatusPill(
-                label: _connectionLabel(strings, snapshot),
+                label: connectionLabel(strings, snapshot),
                 positive:
                     snapshot?.connectionKinds.any(
                       (kind) => kind != ConnectionKind.none,
@@ -746,55 +737,6 @@ class _InfoRow extends StatelessWidget {
       ),
     );
   }
-}
-
-String _connectionLabel(AppStrings strings, NetworkSnapshot? snapshot) {
-  final kinds = snapshot?.connectionKinds ?? const <ConnectionKind>[];
-  final labels = <String>[];
-  for (final kind in kinds) {
-    final label = switch (kind) {
-      ConnectionKind.wifi => strings.t('wifi'),
-      ConnectionKind.mobile => strings.t('mobileData'),
-      ConnectionKind.ethernet => strings.t('ethernet'),
-      ConnectionKind.vpn => strings.t('vpn'),
-      ConnectionKind.bluetooth => 'Bluetooth',
-      ConnectionKind.other => strings.t('otherConnection'),
-      ConnectionKind.none => strings.t('noConnection'),
-    };
-    if (!labels.contains(label)) labels.add(label);
-  }
-  return labels.isEmpty ? strings.t('unknown') : labels.join(' + ');
-}
-
-String _ipAccessLabel(AppStrings strings, IpAccessType? type) {
-  return switch (type) {
-    IpAccessType.directPublic => strings.t('directPublic'),
-    IpAccessType.publicAtRouter => strings.t('publicAtRouter'),
-    IpAccessType.cgnatConfirmed => strings.t('cgnatConfirmed'),
-    IpAccessType.sharedLikely => strings.t('sharedLikely'),
-    IpAccessType.upstreamNatOrVpn => strings.t('upstreamNatOrVpn'),
-    IpAccessType.natUnverified => strings.t('natUnverified'),
-    _ => strings.t('unknown'),
-  };
-}
-
-String _ipStabilityLabel(AppStrings strings, NetworkSnapshot? snapshot) {
-  final observation = snapshot?.ipObservation;
-  final count = observation?.observationCount;
-  if (snapshot?.isMobile == true) {
-    final base = observation?.everChanged == true
-        ? strings.t('mobileCarrierChanged')
-        : strings.t('mobileCarrierStatus');
-    return count != null && count > 1 ? '$base ($count checks)' : base;
-  }
-  final type = snapshot?.ipStability;
-  final base = switch (type) {
-    IpStability.firstObservation => strings.t('firstObservation'),
-    IpStability.stableObserved => strings.t('stableObserved'),
-    IpStability.dynamicDetected => strings.t('dynamicDetected'),
-    _ => strings.t('unknown'),
-  };
-  return count != null && count > 1 ? '$base ($count checks)' : base;
 }
 
 String _healthGradeLabel(AppStrings strings, SpeedTestResult result) {

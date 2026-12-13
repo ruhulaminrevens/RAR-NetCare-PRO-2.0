@@ -1,22 +1,28 @@
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
+import '../design/nc_components.dart';
+import '../design/nc_tokens.dart';
 import '../measurement.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
+import '../services/network_check_service.dart';
 import '../services/network_diagnostic_service.dart';
 import '../services/storage_service.dart';
 import '../services/update_controller.dart';
-import 'android_network_page.dart';
-import 'diagnostics_page.dart';
-import 'history_page.dart';
-import 'monitor_page.dart';
-import 'route_diagnostics_page.dart';
+import '../widgets/home_hero.dart';
 import 'endpoint_dialog.dart';
+import 'history_page.dart';
+import 'isp_page.dart';
+import 'nearby_page.dart';
 import 'settings_page.dart';
+import 'signal_page.dart';
 import 'speed_page.dart';
+import 'tracker_page.dart';
+
+/// Pages the shell can show. The first five have a place in the navigation;
+/// History and Settings open from the top bar.
+enum ShellPage { home, signal, nearby, tracker, isp, history, settings }
 
 class HomeShell extends StatefulWidget {
   const HomeShell({
@@ -26,6 +32,7 @@ class HomeShell extends StatefulWidget {
     required this.onLanguageChanged,
     required this.onThemeModeChanged,
     this.diagnostics,
+    this.checkService,
     this.updates,
     super.key,
   });
@@ -36,6 +43,7 @@ class HomeShell extends StatefulWidget {
   final ValueChanged<bool> onLanguageChanged;
   final ValueChanged<ThemeMode> onThemeModeChanged;
   final NetworkDiagnosticService? diagnostics;
+  final NetworkCheckService? checkService;
   final UpdateController? updates;
 
   @override
@@ -44,18 +52,35 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   late final _diagnostics = widget.diagnostics ?? NetworkDiagnosticService();
+  final _trackerSection = ValueNotifier<int>(0);
+  final _visited = <ShellPage>{ShellPage.home};
   Target _target = Target.startup();
-  int _selectedIndex = 0;
+  ShellPage _page = ShellPage.home;
+  ShellPage _lastMain = ShellPage.home;
   bool _loadingNetwork = true;
   String? _dismissedUpdate;
   NetworkSnapshot? _snapshot;
   NetworkProfile _profile = const NetworkProfile();
   List<SpeedTestResult> _history = const [];
 
+  static const _mainPages = [
+    ShellPage.home,
+    ShellPage.signal,
+    ShellPage.nearby,
+    ShellPage.tracker,
+    ShellPage.isp,
+  ];
+
   @override
   void initState() {
     super.initState();
     _loadAll();
+  }
+
+  @override
+  void dispose() {
+    _trackerSection.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAll() async {
@@ -112,53 +137,105 @@ class _HomeShellState extends State<HomeShell> {
     if (mounted && updated != null) setState(() => _target = updated);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final strings = AppStrings(widget.isBangla);
-    final pages = [
-      SpeedPage(
+  void _open(ShellPage page) {
+    setState(() {
+      _page = page;
+      _visited.add(page);
+      if (_mainPages.contains(page)) _lastMain = page;
+    });
+  }
+
+  void _openTracker(int section) {
+    _trackerSection.value = section;
+    _open(ShellPage.tracker);
+  }
+
+  NcAccent get _accent => switch (_page) {
+    ShellPage.signal => NcAccent.wifi,
+    ShellPage.nearby => NcAccent.nearby,
+    ShellPage.tracker => NcAccent.tracker,
+    ShellPage.isp => NcAccent.isp,
+    _ => NcAccent.home,
+  };
+
+  Widget _build(ShellPage page, AppStrings strings) {
+    if (!_visited.contains(page)) return const SizedBox.shrink();
+    void openHome() => _open(ShellPage.home);
+    return switch (page) {
+      ShellPage.home => SpeedPage(
         strings: strings,
         target: _target,
         snapshot: _snapshot,
         loadingNetwork: _loadingNetwork,
         onRefreshNetwork: _refreshNetwork,
         onResult: _onResult,
-        onOpenFullCheck: () => setState(() => _selectedIndex = 3),
-      ),
-      DiagnosticsPage(
-        strings: strings,
-        profile: _profile,
-        snapshot: _snapshot,
-        loading: _loadingNetwork,
-        onSaveAndRun: _onProfileSaved,
-        onOpenRouteDiagnostics: () => Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            builder: (_) => RouteDiagnosticsPage(strings: strings),
-          ),
+        onOpenFullCheck: () => _openTracker(0),
+        hero: HomeHero(
+          strings: strings,
+          snapshot: _snapshot,
+          loading: _loadingNetwork,
+          onRefresh: _refreshNetwork,
+          shortcuts: [
+            HomeShortcut(
+              label: strings.t('navSignal'),
+              icon: Icons.network_wifi_rounded,
+              accent: NcAccent.wifi,
+              onTap: () => _open(ShellPage.signal),
+            ),
+            HomeShortcut(
+              label: strings.t('navNearby'),
+              icon: Icons.wifi_find_rounded,
+              accent: NcAccent.nearby,
+              onTap: () => _open(ShellPage.nearby),
+            ),
+            HomeShortcut(
+              label: strings.t('liveLatency'),
+              icon: Icons.monitor_heart_rounded,
+              accent: NcAccent.tracker,
+              onTap: () => _openTracker(0),
+            ),
+            HomeShortcut(
+              label: strings.t('navIsp'),
+              icon: Icons.business_rounded,
+              accent: NcAccent.isp,
+              onTap: () => _open(ShellPage.isp),
+            ),
+          ],
         ),
-        onOpenAndroidNetwork:
-            !kIsWeb && defaultTargetPlatform == TargetPlatform.android
-            ? () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (routeContext) => AndroidNetworkPage(
-                    strings: strings,
-                    onOpenSpeedTest: () {
-                      Navigator.of(routeContext).pop();
-                      setState(() => _selectedIndex = 0);
-                    },
-                  ),
-                ),
-              )
-            : null,
       ),
-      HistoryPage(strings: strings, history: _history, onClear: _clearHistory),
-      MonitorPage(
+      ShellPage.signal => SignalPage(
         strings: strings,
-        active: _selectedIndex == 3,
         snapshot: _snapshot,
-        storage: widget.storage,
+        onOpenSpeedTest: openHome,
       ),
-      SettingsPage(
+      ShellPage.nearby => NearbyPage(
+        strings: strings,
+        onOpenSpeedTest: openHome,
+      ),
+      ShellPage.tracker => TrackerPage(
+        strings: strings,
+        active: _page == ShellPage.tracker,
+        section: _trackerSection,
+        snapshot: _snapshot,
+        loadingNetwork: _loadingNetwork,
+        profile: _profile,
+        storage: widget.storage,
+        onSaveProfile: _onProfileSaved,
+        checkService: widget.checkService,
+      ),
+      ShellPage.isp => IspPage(
+        strings: strings,
+        snapshot: _snapshot,
+        history: _history,
+        loading: _loadingNetwork,
+        onRefresh: _refreshNetwork,
+      ),
+      ShellPage.history => HistoryPage(
+        strings: strings,
+        history: _history,
+        onClear: _clearHistory,
+      ),
+      ShellPage.settings => SettingsPage(
         strings: strings,
         target: _target,
         onChooseEndpoint: () => _chooseEndpoint(strings),
@@ -168,123 +245,162 @@ class _HomeShellState extends State<HomeShell> {
         onThemeModeChanged: widget.onThemeModeChanged,
         updates: widget.updates,
       ),
-    ];
-    final wide = MediaQuery.sizeOf(context).width >= 920;
-    final destinations = [
-      NavigationDestination(
-        icon: const Icon(Icons.speed_rounded),
-        label: strings.t('overview'),
-      ),
-      NavigationDestination(
-        icon: const Icon(Icons.hub_outlined),
-        label: strings.t('diagnostics'),
-      ),
-      NavigationDestination(
-        icon: const Icon(Icons.history_rounded),
-        label: strings.t('history'),
-      ),
-      NavigationDestination(
-        icon: const Icon(Icons.monitor_heart_outlined),
-        label: strings.t('monitor'),
-      ),
-      NavigationDestination(
-        icon: const Icon(Icons.settings_outlined),
-        label: strings.t('settings'),
-      ),
-    ];
+    };
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings(widget.isBangla);
+    final wide = MediaQuery.sizeOf(context).width >= 920;
+    final items = [
+      NcNavItem(
+        icon: Icons.speed_outlined,
+        selectedIcon: Icons.speed_rounded,
+        label: strings.t('navHome'),
+        accent: NcAccent.home,
+      ),
+      NcNavItem(
+        icon: Icons.network_wifi_outlined,
+        selectedIcon: Icons.network_wifi_rounded,
+        label: strings.t('navSignal'),
+        accent: NcAccent.wifi,
+      ),
+      NcNavItem(
+        icon: Icons.wifi_find_outlined,
+        selectedIcon: Icons.wifi_find_rounded,
+        label: strings.t('navNearby'),
+        accent: NcAccent.nearby,
+      ),
+      NcNavItem(
+        icon: Icons.alt_route_outlined,
+        selectedIcon: Icons.alt_route_rounded,
+        label: strings.t('navTracker'),
+        accent: NcAccent.tracker,
+      ),
+      NcNavItem(
+        icon: Icons.business_outlined,
+        selectedIcon: Icons.business_rounded,
+        label: strings.t('navIsp'),
+        accent: NcAccent.isp,
+      ),
+    ];
+    final nav = NcNavBar(
+      items: items,
+      selectedIndex: _mainPages.indexOf(_page),
+      onSelected: (index) => _open(_mainPages[index]),
+      vertical: wide,
+    );
+    final stack = IndexedStack(
+      index: _page.index,
+      children: [for (final page in ShellPage.values) _build(page, strings)],
+    );
     final updates = widget.updates;
-    final content = wide
-        ? Row(
-            children: [
-              NavigationRail(
-                selectedIndex: _selectedIndex,
-                onDestinationSelected: (value) =>
-                    setState(() => _selectedIndex = value),
-                labelType: NavigationRailLabelType.all,
-                destinations: destinations
-                    .map(
-                      (item) => NavigationRailDestination(
-                        icon: item.icon,
-                        label: Text(item.label),
-                      ),
-                    )
-                    .toList(),
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: IndexedStack(index: _selectedIndex, children: pages),
-              ),
-            ],
-          )
-        : IndexedStack(index: _selectedIndex, children: pages);
+    final mainPage = _mainPages.contains(_page);
 
     return Scaffold(
+      extendBody: true,
       appBar: AppBar(
-        titleSpacing: wide ? 28 : 16,
-        title: const Row(
+        titleSpacing: mainPage ? (wide ? 28 : 16) : 0,
+        leading: mainPage
+            ? null
+            : IconButton(
+                tooltip: strings.t('backHome'),
+                onPressed: () => _open(_lastMain),
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.monitor_heart_rounded, color: Color(0xFF31D6C4)),
-            SizedBox(width: 10),
+            if (mainPage) ...[
+              const NcIconBadge(
+                icon: Icons.monitor_heart_rounded,
+                accent: NcAccent.home,
+                size: 32,
+              ),
+              const SizedBox(width: 10),
+            ],
             Flexible(
               child: Text(
-                'RAR NetCare PRO',
+                switch (_page) {
+                  ShellPage.history => strings.t('history'),
+                  ShellPage.settings => strings.t('settings'),
+                  _ => 'RAR NetCare PRO',
+                },
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),
           ],
         ),
         actions: [
-          TextButton.icon(
-            onPressed: () => widget.onLanguageChanged(!widget.isBangla),
-            icon: const Icon(Icons.translate_rounded),
-            label: Text(widget.isBangla ? 'EN' : 'বাংলা'),
+          IconButton(
+            tooltip: strings.t('history'),
+            isSelected: _page == ShellPage.history,
+            onPressed: () => _open(ShellPage.history),
+            icon: const Icon(Icons.history_rounded),
           ),
-          const SizedBox(width: 10),
+          IconButton(
+            tooltip: strings.t('settings'),
+            isSelected: _page == ShellPage.settings,
+            onPressed: () => _open(ShellPage.settings),
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings_rounded),
+          ),
+          TextButton(
+            onPressed: () => widget.onLanguageChanged(!widget.isBangla),
+            child: Text(widget.isBangla ? 'EN' : 'বাংলা'),
+          ),
+          const SizedBox(width: 8),
         ],
       ),
-      body: Column(
-        children: [
-          if (updates != null && _selectedIndex != 4)
-            ListenableBuilder(
-              listenable: updates,
-              builder: (context, child) {
-                final version = updates.available?.version.toString();
-                if (version == null || version == _dismissedUpdate) {
-                  return const SizedBox.shrink();
-                }
-                return MaterialBanner(
-                  leading: const Icon(Icons.system_update_outlined),
-                  content: Text('${strings.t('updateAvailable')} · v$version'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => setState(() => _selectedIndex = 4),
-                      child: Text(strings.t('viewUpdate')),
+      body: NcBackdrop(
+        accent: _accent,
+        child: Column(
+          children: [
+            if (updates != null && _page != ShellPage.settings)
+              ListenableBuilder(
+                listenable: updates,
+                builder: (context, child) {
+                  final version = updates.available?.version.toString();
+                  if (version == null || version == _dismissedUpdate) {
+                    return const SizedBox.shrink();
+                  }
+                  return MaterialBanner(
+                    leading: const Icon(Icons.system_update_outlined),
+                    content: Text(
+                      '${strings.t('updateAvailable')} · v$version',
                     ),
-                    IconButton(
-                      tooltip: strings.t('dismissUpdate'),
-                      onPressed: () =>
-                          setState(() => _dismissedUpdate = version),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                );
-              },
+                    actions: [
+                      TextButton(
+                        onPressed: () => _open(ShellPage.settings),
+                        child: Text(strings.t('viewUpdate')),
+                      ),
+                      IconButton(
+                        tooltip: strings.t('dismissUpdate'),
+                        onPressed: () =>
+                            setState(() => _dismissedUpdate = version),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            Expanded(
+              child: wide
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        nav,
+                        Expanded(child: stack),
+                      ],
+                    )
+                  : stack,
             ),
-          Expanded(child: content),
-        ],
+          ],
+        ),
       ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (value) =>
-                  setState(() => _selectedIndex = value),
-              destinations: destinations,
-            ),
+      bottomNavigationBar: wide ? null : nav,
     );
   }
 }
