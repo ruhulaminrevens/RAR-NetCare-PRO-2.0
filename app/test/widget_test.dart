@@ -193,6 +193,18 @@ void main() {
       await tester.tap(find.text('Scan now'));
       await tester.pumpAndSettle();
       expect(find.textContaining('cached scan'), findsOneWidget);
+      expect(find.text('Channel map · 5 GHz'), findsOneWidget);
+      expect(find.text('Your channel is a good pick'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('Same channel · Sample age 93 s'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('androidNearby')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(
         find.textContaining('Same channel · Sample age 93 s'),
         findsOneWidget,

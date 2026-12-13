@@ -5,9 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
+import '../core/channel_planner.dart';
 import '../core/signal_insights.dart';
+import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
+import '../widgets/channel_map.dart';
 import '../widgets/reading_trend.dart';
 import '../widgets/signal_hero.dart';
 
@@ -434,8 +437,8 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     final wifi = _map(_snapshot?['wifi']);
     final internet = _map(_snapshot?['internet']);
     final frequency = wifi['frequency'] as int?;
-    final channel = _wifiChannel(frequency);
-    final band = _wifiBand(frequency);
+    final channel = wifiChannel(frequency);
+    final band = wifiBand(frequency);
     final locationPrompt = _locationPrompt();
     final rssi = _int(wifi['rssi']);
     final insight = WifiInsight.of(
@@ -494,10 +497,10 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     final filtered = networks
         .where(
           (entry) =>
-              _band == 'all' || _wifiBand(entry['frequency'] as int?) == _band,
+              _band == 'all' || wifiBand(entry['frequency'] as int?) == _band,
         )
         .toList();
-    final currentChannel = _wifiChannel(scan?['frequency'] as int?);
+    final currentChannel = wifiChannel(scan?['frequency'] as int?);
     final wifiOn = _snapshot?['wifiOn'] == true;
     return _page(const PageStorageKey('androidNearby'), [
       _section(t('nearbyNetworks'), [
@@ -527,6 +530,8 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
           ],
         ],
       ]),
+      if (wifiOn && locationPrompt == null && networks.isNotEmpty)
+        _channelPlan(networks, scan?['frequency'] as int?),
       if (wifiOn && locationPrompt == null && networks.isNotEmpty)
         _section(t('accessPoints'), [
           Wrap(
@@ -566,9 +571,9 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
               ),
               subtitle: Text(
                 [
-                  if (_wifiChannel(ap['frequency'] as int?) case final channel?)
+                  if (wifiChannel(ap['frequency'] as int?) case final channel?)
                     '${t('wifiChannel')} $channel',
-                  if (_wifiBand(ap['frequency'] as int?) case final band?) band,
+                  if (wifiBand(ap['frequency'] as int?) case final band?) band,
                   if (_label(ap['role']) case final role?) role,
                   '${t('sampleAge')} ${ap['ageSeconds']} s',
                 ].join(' · '),
@@ -581,11 +586,104 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     ]);
   }
 
+  Widget _channelPlan(List<_Fields> networks, int? connectedFrequency) {
+    final connectedBand = wifiBand(connectedFrequency);
+    final band = _band != 'all' ? _band : connectedBand ?? '2.4 GHz';
+    final signals = [
+      for (final ap in networks)
+        if (wifiBand(ap['frequency'] as int?) == band)
+          if (wifiChannel(ap['frequency'] as int?) case final channel?)
+            if (ap['rssi'] case final num rssi)
+              ChannelSignal(
+                channel: channel,
+                rssi: rssi.round(),
+                label: ap['ssid'] as String?,
+                connected: ap['role'] == 'connected',
+              ),
+    ];
+    final currentChannel = connectedBand == band
+        ? wifiChannel(connectedFrequency)
+        : null;
+    final advice = planChannels(band, signals, currentChannel: currentChannel);
+    String fill(String key, Map<String, Object> values) => values.entries.fold(
+      t(key),
+      (text, entry) => text.replaceAll('{${entry.key}}', '${entry.value}'),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: NcCard(
+        accent: NcAccent.nearby.color,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const NcIconBadge(
+                  icon: Icons.ssid_chart_rounded,
+                  accent: NcAccent.nearby,
+                ),
+                const SizedBox(width: NcSpace.md),
+                Expanded(
+                  child: Text(
+                    '${t('channelMap')} · $band',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: NcSpace.md),
+            if (signals.isEmpty)
+              Text(t('noneInBand'))
+            else ...[
+              ChannelMap(
+                band: band,
+                signals: signals,
+                bestChannel: advice?.best.channel,
+                hiddenLabel: t('hiddenNetwork'),
+                bestLabel: t('bestChannelShort'),
+              ),
+              Text(
+                t('channelMapHint'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+            if (advice != null) ...[
+              const SizedBox(height: NcSpace.md),
+              _ChannelTip(
+                good: advice.current != null && !advice.shouldMove,
+                title: advice.shouldMove
+                    ? fill('channelTipMove', {'best': advice.best.channel})
+                    : advice.current != null
+                    ? t('channelTipStay')
+                    : fill('channelTipQuietest', {
+                        'band': band,
+                        'best': advice.best.channel,
+                      }),
+                body: advice.shouldMove
+                    ? fill('channelTipMoveBody', {
+                        'current': advice.current!.channel,
+                        'currentCount': advice.current!.networks,
+                        'best': advice.best.channel,
+                        'bestCount': advice.best.networks,
+                      })
+                    : advice.current != null
+                    ? fill('channelTipStayBody', {
+                        'current': advice.current!.channel,
+                      })
+                    : t('channelTipQuietestBody'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _channelHealth(List<_Fields> networks) {
     final counts = <int, int>{};
     for (final network in networks) {
       final frequency = network['frequency'] as int?;
-      if (_wifiChannel(frequency) == null) continue;
+      if (wifiChannel(frequency) == null) continue;
       counts.update(frequency!, (count) => count + 1, ifAbsent: () => 1);
     }
     final byCount = counts.entries.toList()
@@ -595,6 +693,9 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
       });
     if (byCount.isEmpty) return const SizedBox.shrink();
     return ExpansionTile(
+      // Its own storage key, so its open state doesn't clash with the
+      // list's scroll position in the same page storage slot.
+      key: const PageStorageKey('channelHealth'),
       tilePadding: EdgeInsets.zero,
       title: Text(t('channelHealth')),
       children: [
@@ -607,14 +708,14 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
               children: [
                 Expanded(
                   child: Text(
-                    "${_wifiBand(entry.key)} · ${t('wifiChannel')} ${_wifiChannel(entry.key)}",
+                    "${wifiBand(entry.key)} · ${t('wifiChannel')} ${wifiChannel(entry.key)}",
                   ),
                 ),
                 Expanded(
                   child: LinearProgressIndicator(
                     value: entry.value / byCount.first.value,
                     semanticsLabel:
-                        "${t('wifiChannel')} ${_wifiChannel(entry.key)}",
+                        "${t('wifiChannel')} ${wifiChannel(entry.key)}",
                     semanticsValue: '${entry.value}',
                   ),
                 ),
@@ -857,29 +958,56 @@ String? _mbps(Object? value) =>
 int? _seconds(Object? milliseconds) =>
     milliseconds is int ? milliseconds ~/ 1000 : null;
 
-String? _wifiBand(int? mhz) {
-  if (mhz == null) return null;
-  if (mhz >= 2400 && mhz <= 2500) return '2.4 GHz';
-  if (mhz >= 4900 && mhz < 5925) return '5 GHz';
-  if (mhz >= 5925 && mhz <= 7125) return '6 GHz';
-  return null;
-}
+class _ChannelTip extends StatelessWidget {
+  const _ChannelTip({
+    required this.good,
+    required this.title,
+    required this.body,
+  });
 
-int? _wifiChannel(int? mhz) {
-  if (mhz == null) return null;
-  if (mhz == 2484) return 14;
-  if (mhz == 5935) return 2;
-  if (mhz >= 2412 && mhz <= 2472 && (mhz - 2407) % 5 == 0) {
-    return (mhz - 2407) ~/ 5;
+  final bool good;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = good ? NcPalette.good : NcPalette.amber;
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: const BorderRadius.all(NcRadius.md),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(NcSpace.md),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              good ? Icons.verified_rounded : Icons.swap_horiz_rounded,
+              color: color,
+              size: 20,
+            ),
+            const SizedBox(width: NcSpace.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(body, style: theme.textTheme.bodyMedium),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
-  if (mhz >= 4910 && mhz <= 4980 && mhz % 5 == 0) {
-    return (mhz - 4000) ~/ 5;
-  }
-  if (mhz >= 5005 && mhz < 5925 && mhz % 5 == 0) {
-    return (mhz - 5000) ~/ 5;
-  }
-  if (mhz >= 5955 && mhz <= 7115 && mhz % 5 == 0) {
-    return (mhz - 5950) ~/ 5;
-  }
-  return null;
 }
