@@ -1094,5 +1094,26 @@ class AppStrings {
       'এই device-এ কোনো Wi-Fi adapter পাওয়া যায়নি।',
       'No Wi-Fi adapter was found on this device.',
     ],
+    'liveMeter': ['লাইভ স্পিড মিটার', 'Live speed meter'],
+    'liveMeterNotification': [
+      'Notification panel-এ দেখান',
+      'Show in the notification panel',
+    ],
+    'liveMeterNotificationBody': [
+      'Active status, download, upload আর আজকের মোট data সবসময় notification-এ থাকবে।',
+      'Active status, download, upload and today\'s total data stay in your notifications.',
+    ],
+    'liveMeterBlocked': [
+      'এই app-এর notification বন্ধ আছে, তাই meter দেখা যাচ্ছে না।',
+      'Notifications are off for this app, so the meter can\'t show.',
+    ],
+    'liveMeterAllow': ['Notification চালু করুন', 'Turn on notifications'],
+    'liveToday': ['আজ মোট', 'Today total'],
+    'liveDown': ['ডাউনলোড', 'Download'],
+    'liveUp': ['আপলোড', 'Upload'],
+    'liveMeterNote': [
+      'Meter চালু থাকার সময়ের data গোনা হয়, প্রতিদিন রাত ১২টায় নতুন করে শুরু হয়। Notification থেকেও বন্ধ করতে পারবেন।',
+      'Data is counted while the meter is on and starts again at midnight. You can also turn it off from the notification.',
+    ],
   };
 }

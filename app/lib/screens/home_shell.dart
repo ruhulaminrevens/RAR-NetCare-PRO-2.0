@@ -7,6 +7,7 @@ import '../measurement.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 import '../services/network_check_service.dart';
+import '../services/live_meter.dart';
 import '../services/network_diagnostic_service.dart';
 import '../services/storage_service.dart';
 import '../services/update_controller.dart';
@@ -52,6 +53,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   late final _diagnostics = widget.diagnostics ?? NetworkDiagnosticService();
+  final _liveMeter = LiveMeter();
   final _trackerSection = ValueNotifier<int>(0);
   final _visited = <ShellPage>{ShellPage.home};
   Target _target = Target.startup();
@@ -257,6 +259,7 @@ class _HomeShellState extends State<HomeShell> {
         onLanguageChanged: widget.onLanguageChanged,
         onThemeModeChanged: widget.onThemeModeChanged,
         updates: widget.updates,
+        liveMeter: _liveMeter,
       ),
     };
   }

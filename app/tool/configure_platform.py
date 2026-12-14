@@ -25,6 +25,8 @@ def android():
     permissions = (
         "INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE",
         "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "READ_PHONE_STATE",
+        "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED",
     )
     declarations = [
         f'    <uses-permission android:name="android.permission.{permission}" />'
@@ -41,9 +43,25 @@ def android():
     if missing:
         edit(manifest, "    <application", "\n".join([*missing, "    <application"]))
     kotlin = ROOT / "android/app/src/main/kotlin/com/ruhulaminrevens/netcare_pro"
-    for filename in ("MainActivity.kt", "RadioDiagnostics.kt", "LocalDiscovery.kt"):
+    for filename in ("MainActivity.kt", "RadioDiagnostics.kt", "LocalDiscovery.kt", "LiveMeterService.kt"):
         shutil.copyfile(ROOT / "tool/android" / filename, kotlin / filename)
     edit(manifest, 'android:label="netcare_pro"', 'android:label="RAR NetCare PRO"')
+    # The live speed meter: an ongoing notification the user turns on in Settings.
+    edit(manifest, "    </application>", """        <service
+            android:name=".LiveMeterService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Live network speed and daily data meter that the user turns on in Settings" />
+        </service>
+        <receiver android:name=".LiveMeterBoot" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>""")
     edit(
         manifest,
         'android:icon="@mipmap/ic_launcher"',
@@ -71,6 +89,18 @@ def android():
     <path android:strokeColor="#69EACA" android:strokeWidth="5"
         android:strokeLineCap="round" android:strokeLineJoin="round"
         android:pathData="M24,54h12l8,-18l13,34l10,-22l6,6h11" />
+</vector>
+""",
+        encoding="utf-8",
+    )
+    # A one-colour status bar icon for the meter, used before the first speed reading.
+    (resources / "drawable/netcare_meter.xml").write_text(
+        """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M3,12h3l2,-5l3.5,10l2.5,-6l1.5,1.5h5.5" />
 </vector>
 """,
         encoding="utf-8",

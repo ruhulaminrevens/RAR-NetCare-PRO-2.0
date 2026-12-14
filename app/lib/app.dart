@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/nc_theme.dart';
 import 'screens/home_shell.dart';
+import 'services/live_meter.dart';
 import 'services/storage_service.dart';
 import 'services/update_controller.dart';
 
@@ -47,11 +48,13 @@ class _NetCareAppState extends State<NetCareApp> with WidgetsBindingObserver {
       _isBangla = preferences.isBangla;
       _themeMode = preferences.themeMode;
     });
+    unawaited(LiveMeter().setLanguage(preferences.isBangla));
   }
 
   Future<void> _setLanguage(bool value) async {
     setState(() => _isBangla = value);
     await _storage.saveLanguage(value);
+    await LiveMeter().setLanguage(value);
   }
 
   Future<void> _setThemeMode(ThemeMode value) async {
