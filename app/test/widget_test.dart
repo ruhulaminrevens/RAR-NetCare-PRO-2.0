@@ -196,7 +196,7 @@ void main() {
       expect(find.text('Channel map · 5 GHz'), findsOneWidget);
       expect(find.text('Your channel is a good pick'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.textContaining('Same channel · Sample age 93 s'),
+        find.text('Test access point'),
         200,
         scrollable: find
             .descendant(
@@ -205,10 +205,10 @@ void main() {
             )
             .first,
       );
-      expect(
-        find.textContaining('Same channel · Sample age 93 s'),
-        findsOneWidget,
-      );
+      expect(find.text('Test access point'), findsOneWidget);
+      expect(find.text('Scanned 93 s ago'), findsOneWidget);
+      expect(find.text('5 GHz · 1'), findsOneWidget);
+      expect(find.text('Ch 36'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

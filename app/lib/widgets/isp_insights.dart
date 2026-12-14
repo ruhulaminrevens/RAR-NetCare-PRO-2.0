@@ -195,6 +195,7 @@ class _IspNotesCardState extends State<IspNotesCard> {
   @override
   void initState() {
     super.initState();
+    widget.storage.ispNotesRevision.addListener(_refresh);
     _load();
   }
 
@@ -206,6 +207,7 @@ class _IspNotesCardState extends State<IspNotesCard> {
 
   @override
   void dispose() {
+    widget.storage.ispNotesRevision.removeListener(_refresh);
     _plan.dispose();
     _text.dispose();
     super.dispose();
@@ -225,9 +227,27 @@ class _IspNotesCardState extends State<IspNotesCard> {
     });
   }
 
-  Future<void> _save(IspNote note) async {
-    setState(() => _note = note);
-    await widget.storage.saveIspNote(widget.provider, note);
+  Future<void> _save(IspNote Function(IspNote note) update) async {
+    setState(() => _note = update(_note));
+    final saved = await widget.storage.updateIspNote(widget.provider, update);
+    if (mounted) setState(() => _note = saved);
+  }
+
+  /// Picks up changes another card saved, such as a price set while
+  /// comparing ISPs, without disturbing what is being typed here.
+  Future<void> _refresh() async {
+    final notes = await widget.storage.loadIspNotes();
+    if (!mounted) return;
+    final note = notes[widget.provider] ?? const IspNote();
+    setState(() {
+      if (note.planMbps != _note.planMbps &&
+          double.tryParse(_plan.text) != note.planMbps) {
+        _plan.text = note.planMbps == null
+            ? ''
+            : note.planMbps!.toStringAsFixed(note.planMbps! % 1 == 0 ? 0 : 1);
+      }
+      _note = note.copyWith(note: _text.text);
+    });
   }
 
   String get _report => buildIspReport(
@@ -288,11 +308,11 @@ class _IspNotesCardState extends State<IspNotesCard> {
                   visualDensity: VisualDensity.compact,
                   onPressed: !_loaded
                       ? null
-                      : () => _save(
-                          _note.copyWith(
-                            rating: () => _note.rating == star ? null : star,
-                          ),
-                        ),
+                      : () {
+                          // Decide once, so the toggle isn't applied twice.
+                          final rating = _note.rating == star ? null : star;
+                          _save((note) => note.copyWith(rating: () => rating));
+                        },
                   icon: Icon(
                     (_note.rating ?? 0) >= star
                         ? Icons.star_rounded
@@ -323,7 +343,7 @@ class _IspNotesCardState extends State<IspNotesCard> {
             onChanged: (value) {
               final plan = double.tryParse(value);
               _save(
-                _note.copyWith(
+                (note) => note.copyWith(
                   planMbps: () => plan == null || plan <= 0 ? null : plan,
                 ),
               );
@@ -342,7 +362,7 @@ class _IspNotesCardState extends State<IspNotesCard> {
               hintText: t('myNoteHint'),
               prefixIcon: const Icon(Icons.edit_note_rounded),
             ),
-            onChanged: (value) => _save(_note.copyWith(note: value)),
+            onChanged: (value) => _save((note) => note.copyWith(note: value)),
           ),
           if (share != null || steady != null) ...[
             const SizedBox(height: NcSpace.sm),

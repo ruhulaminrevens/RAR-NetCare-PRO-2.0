@@ -8,6 +8,7 @@ import '../design/nc_tokens.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 import '../services/storage_service.dart';
+import '../widgets/isp_compare.dart';
 import '../widgets/isp_insights.dart';
 import 'section_scaffold.dart';
 
@@ -42,9 +43,7 @@ class IspPage extends StatelessWidget {
       if (name == null || name.isEmpty) continue;
       groups.putIfAbsent(name, () => []).add(result);
     }
-    final mine = provider == null ? null : groups.remove(provider);
-    final others = groups.entries.toList()
-      ..sort((a, b) => b.value.length.compareTo(a.value.length));
+    final mine = provider == null ? null : groups[provider];
     final bestOverall = history
         .map((result) => result.downloadMbps ?? 0)
         .fold<double>(0, (best, value) => value > best ? value : best);
@@ -70,6 +69,13 @@ class IspPage extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(pad, NcSpace.sm, pad, 120),
               children: [
                 _ProviderCard(strings: strings, snapshot: snapshot),
+                NcSectionLabel(strings.t('ispCompareTitle')),
+                IspCompareCard(
+                  strings: strings,
+                  storage: storage,
+                  history: history,
+                  current: provider,
+                ),
                 NcSectionLabel(strings.t('ispYourRecord')),
                 _RecordCard(
                   strings: strings,
@@ -90,19 +96,6 @@ class IspPage extends StatelessWidget {
                     results: mine ?? const [],
                     storage: storage,
                   ),
-                ],
-                if (others.isNotEmpty) ...[
-                  NcSectionLabel(strings.t('ispOtherProviders')),
-                  for (final entry in others.take(6))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: NcSpace.md),
-                      child: _OtherProviderRow(
-                        name: entry.key,
-                        results: entry.value,
-                        scale: bestOverall,
-                        strings: strings,
-                      ),
-                    ),
                 ],
               ],
             ),
@@ -279,79 +272,6 @@ class _RecordCard extends StatelessWidget {
               height: 48,
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _OtherProviderRow extends StatelessWidget {
-  const _OtherProviderRow({
-    required this.name,
-    required this.results,
-    required this.scale,
-    required this.strings,
-  });
-
-  final String name;
-  final List<SpeedTestResult> results;
-  final double scale;
-  final AppStrings strings;
-
-  @override
-  Widget build(BuildContext context) {
-    final downloads = results
-        .map((result) => result.downloadMbps)
-        .whereType<double>()
-        .toList();
-    final average = downloads.isEmpty
-        ? 0.0
-        : downloads.reduce((a, b) => a + b) / downloads.length;
-    final share = scale <= 0 ? 0.0 : (average / scale).clamp(0.0, 1.0);
-    final theme = Theme.of(context);
-    return NcCard(
-      padding: const EdgeInsets.all(NcSpace.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              Text(
-                '${average.toStringAsFixed(1)} Mbps · ${results.length} ${strings.t('testsRun')}',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: context.ncMuted,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: NcSpace.sm),
-          ClipRRect(
-            borderRadius: const BorderRadius.all(NcRadius.pill),
-            child: Stack(
-              children: [
-                Container(height: 8, color: context.ncLine),
-                FractionallySizedBox(
-                  widthFactor: share,
-                  child: Container(
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [NcPalette.violet, NcPalette.magenta],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

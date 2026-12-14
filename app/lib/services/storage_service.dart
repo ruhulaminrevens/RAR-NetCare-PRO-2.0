@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show ThemeMode, ValueNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/isp_report.dart';
@@ -161,6 +161,25 @@ class StorageService {
     }
   }
 
+  /// Bumped whenever an ISP note is saved, so open cards can reload.
+  final ispNotesRevision = ValueNotifier<int>(0);
+
+  /// Applies [update] to the latest saved note for [provider] and saves it,
+  /// so two cards editing different fields don't overwrite each other.
+  Future<IspNote> updateIspNote(
+    String provider,
+    IspNote Function(IspNote note) update,
+  ) async {
+    final notes = await loadIspNotes();
+    final next = update(notes[provider] ?? const IspNote());
+    await saveIspNote(provider, next);
+    return next;
+  }
+
+  /// Removes the note for [provider].
+  Future<void> removeIspNote(String provider) =>
+      saveIspNote(provider, const IspNote());
+
   Future<void> saveIspNote(String provider, IspNote note) async {
     final prefs = await SharedPreferences.getInstance();
     final notes = Map<String, IspNote>.of(await loadIspNotes());
@@ -175,6 +194,7 @@ class StorageService {
         for (final entry in notes.entries) entry.key: entry.value.toJson(),
       }),
     );
+    ispNotesRevision.value++;
   }
 
   Future<IpObservation?> observePublicIp(
