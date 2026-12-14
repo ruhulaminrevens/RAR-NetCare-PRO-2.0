@@ -209,4 +209,70 @@ void main() {
       expect(updates.status, UpdateStatus.available);
     },
   );
+
+  test(
+    'when the API refuses, the releases feed finds the newest real file',
+    () async {
+      final probed = <String>[];
+      final service = ReleaseUpdateService(
+        read: (_) async => throw const ReleaseHttpException(403),
+        feed: () async => ['v0.9.2', 'v0.10.0', 'v0.11.0', 'beta', 'v0.6.0'],
+        probe: (url) async {
+          probed.add(url.pathSegments.last);
+          return !url.path.contains('0.11.0');
+        },
+      );
+      final update = await service.check(
+        const InstalledRelease(ReleaseVersion(0, 9, 1), UpdatePlatform.windows),
+      );
+      expect(update?.version.toString(), '0.10.0');
+      expect(
+        update?.download.toString(),
+        'https://github.com/$_project/releases/download/v0.10.0/'
+        'RAR-NetCare-PRO-0.10.0-windows-x64-setup.exe',
+      );
+      expect(update?.canDownloadUpdate, true);
+      expect(probed.first, 'RAR-NetCare-PRO-0.11.0-windows-x64-setup.exe');
+      expect(
+        await ReleaseUpdateService(
+          read: (_) async => throw const ReleaseHttpException(429),
+          feed: () async => ['v0.9.1'],
+          probe: (_) async => true,
+        ).check(
+          const InstalledRelease(
+            ReleaseVersion(0, 9, 1),
+            UpdatePlatform.windows,
+          ),
+        ),
+        isNull,
+      );
+      expect(const ReleaseHttpException(403).limited, true);
+      expect(const ReleaseHttpException(500).limited, false);
+    },
+  );
+
+  test('the feed keeps the Android signing check', () async {
+    final manifest = {
+      'version': '0.10.0',
+      'package': androidQaId,
+      'apk': 'RAR-NetCare-PRO-0.10.0-android-qa.apk',
+      'certificateSha256': _fingerprint,
+    };
+    final service = ReleaseUpdateService(
+      read: (url) async {
+        if (url.path.endsWith('.json')) return manifest;
+        throw const ReleaseHttpException(403);
+      },
+      feed: () async => ['v0.10.0'],
+      probe: (_) async => true,
+    );
+    final update = await service.check(
+      InstalledRelease(
+        const ReleaseVersion(0, 9, 1),
+        UpdatePlatform.androidQa,
+        androidFingerprint: _fingerprint,
+      ),
+    );
+    expect(update?.signing, SigningCompatibility.matching);
+  });
 }

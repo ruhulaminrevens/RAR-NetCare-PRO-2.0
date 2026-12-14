@@ -1,4 +1,10 @@
-## Updates through Google Play
+## Speed on the taskbar and a sturdier update check
+
+- **Windows:** the download ↓ and upload ↑ speed now show as text on the taskbar, just left of the show-hidden-icons arrow (^). Click it for the small panel, or right-click for the menu. It hides during full-screen videos and games, and Settings › Live speed meter can turn it off.
+- **Windows tray icon:** it no longer changes while you hold the mouse button, so you can drag it out of the hidden icons onto the taskbar.
+- **Update check:** it waits longer on slow connections and tries once more. When GitHub's API refuses (it allows 60 checks an hour for each internet address, which many homes can share), the app reads GitHub's public releases feed instead.
+
+## Earlier in 0.9.1: updates through Google Play
 
 - **Google Play copies** now update through Google Play itself. When a new version is on Play, the update screen opens when you start the app, and Settings has an **Update from Google Play** button. Turning off automatic update checks in Settings stops the screen from opening by itself.
 - Copies from Google Play no longer check GitHub for updates. Copies downloaded from GitHub, and the Windows app, check GitHub as before.
