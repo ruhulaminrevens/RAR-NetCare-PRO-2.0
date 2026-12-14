@@ -102,6 +102,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
 
   static const _onKey = 'tray_meter_on_v1';
   static const _closeKey = 'tray_close_to_tray_v1';
+  static const _stripKey = 'tray_taskbar_speed_v1';
   static const _dayKey = 'tray_usage_day_v1';
   static const _downKey = 'tray_usage_down_v1';
   static const _upKey = 'tray_usage_up_v1';
@@ -119,6 +120,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
   final counter = UsageCounter();
   bool enabled = true;
   bool _closeToTray = true;
+  bool _taskbarSpeed = true;
   bool panel = false;
   bool connected = false;
   String kind = '';
@@ -130,6 +132,9 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
   @override
   bool get closeToTray => _closeToTray;
 
+  @override
+  bool get taskbarSpeed => _taskbarSpeed;
+
   bool get running => _timer != null;
 
   Future<void> init({required bool bangla}) async {
@@ -140,6 +145,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
     final prefs = await _preferences();
     enabled = prefs.getBool(_onKey) ?? true;
     _closeToTray = prefs.getBool(_closeKey) ?? true;
+    _taskbarSpeed = prefs.getBool(_stripKey) ?? true;
     counter
       ..day = prefs.getString(_dayKey) ?? ''
       ..down = prefs.getInt(_downKey) ?? 0
@@ -181,9 +187,17 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
       'open': bangla ? 'NetCare PRO খুলুন' : 'Open NetCare PRO',
       'off': bangla ? 'Tray থেকে সরান' : 'Remove from tray',
       'quit': bangla ? 'বন্ধ করুন (Quit)' : 'Quit',
+      ...taskbarText,
     });
     notifyListeners();
   }
+
+  /// The two lines shown on the taskbar beside the show-hidden-icons arrow.
+  Map<String, Object?> get taskbarText => {
+    'strip': _taskbarSpeed,
+    'down': '↓ ${connected ? '${liveBytes(counter.downRate)}/s' : '–'}',
+    'up': '↑ ${connected ? '${liveBytes(counter.upRate)}/s' : '–'}',
+  };
 
   /// "Wi-Fi · Active" or "Offline", in the app's language.
   String get linkLabel {
@@ -274,6 +288,15 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
     _closeToTray = on;
     await (await _preferences()).setBool(_closeKey, on);
     await _call('closeToTray', {'on': on});
+    notifyListeners();
+  }
+
+  @override
+  Future<void> setTaskbarSpeed(bool on) async {
+    if (!supported) return;
+    _taskbarSpeed = on;
+    await (await _preferences()).setBool(_stripKey, on);
+    if (running) await _tick();
     notifyListeners();
   }
 

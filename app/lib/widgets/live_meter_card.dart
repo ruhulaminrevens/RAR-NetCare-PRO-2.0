@@ -108,6 +108,17 @@ class _LiveMeterCardState extends State<LiveMeterCard> {
           if (tray && enabled)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
+              title: Text(strings.t('taskbarSpeed')),
+              subtitle: Text(strings.t('taskbarSpeedBody')),
+              value: widget.meter.taskbarSpeed,
+              onChanged: (on) async {
+                await widget.meter.setTaskbarSpeed(on);
+                if (mounted) setState(() {});
+              },
+            ),
+          if (tray && enabled)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
               title: Text(strings.t('trayKeepRunning')),
               subtitle: Text(strings.t('trayKeepRunningBody')),
               value: widget.meter.closeToTray,

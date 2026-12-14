@@ -72,6 +72,11 @@ abstract interface class MeterControl {
   /// Desktop only: whether closing the window keeps the meter in the tray.
   bool get closeToTray;
   Future<void> setCloseToTray(bool on);
+
+  /// Desktop only: whether the speed also shows as text on the taskbar,
+  /// beside the show-hidden-icons arrow.
+  bool get taskbarSpeed;
+  Future<void> setTaskbarSpeed(bool on);
 }
 
 /// Talks to the Android side of the live speed meter.
@@ -162,4 +167,10 @@ class LiveMeter implements MeterControl {
 
   @override
   Future<void> setCloseToTray(bool on) async {}
+
+  @override
+  bool get taskbarSpeed => false;
+
+  @override
+  Future<void> setTaskbarSpeed(bool on) async {}
 }

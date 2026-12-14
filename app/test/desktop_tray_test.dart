@@ -90,6 +90,14 @@ void main() {
     expect(args['tip'], contains('RAR NetCare PRO'));
     expect(args['tip'], contains('Wi-Fi · Active'));
     expect(tray.linkLabel, 'Wi-Fi · Active');
+    expect(args['strip'], isTrue);
+    expect(args['down'], '↓ 3.00 MB/s');
+    expect(args['up'], '↑ 1.00 MB/s');
+
+    await tester.runAsync(() => tray.setTaskbarSpeed(false));
+    final off = calls.lastWhere((call) => call.method == 'update');
+    expect((off.arguments as Map)['strip'], isFalse);
+    expect(tray.taskbarSpeed, isFalse);
 
     await tester.runAsync(() => tray.turnOff());
     expect(tray.enabled, isFalse);
@@ -145,6 +153,7 @@ void main() {
     await tester.pump();
     expect(find.text('Show in the taskbar tray'), findsOneWidget);
     expect(find.text('Keep running in the tray when closed'), findsOneWidget);
+    expect(find.text('Show speed on the taskbar next to ^'), findsOneWidget);
     await tester.runAsync(() => tray.turnOff());
     await tester.pumpWidget(const SizedBox());
     tray.dispose();
