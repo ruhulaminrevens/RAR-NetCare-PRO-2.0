@@ -1,18 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
+import '../core/route_insights.dart';
 import '../services/route_diagnostics_service.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
+import '../widgets/route_timeline.dart';
 
 /// Which part of route diagnostics to show on its own, without the page's
 /// own app bar.
 enum RouteSection { trace, cdn }
 
 class RouteDiagnosticsPage extends StatefulWidget {
-  const RouteDiagnosticsPage({required this.strings, this.section, super.key});
+  const RouteDiagnosticsPage({
+    required this.strings,
+    this.section,
+    this.homeAsn,
+    this.homeCountry,
+    this.ownerLookup,
+    super.key,
+  });
   final AppStrings strings;
+
+  /// Your own network's AS number and country code, to place CDN servers.
+  final int? homeAsn;
+  final String? homeCountry;
+
+  /// Looks up who runs an address. Tests pass their own.
+  final IpOwnerLookup? ownerLookup;
 
   /// When set, shows only this section, for use inside another page.
   final RouteSection? section;
@@ -22,6 +38,10 @@ class RouteDiagnosticsPage extends StatefulWidget {
 
 class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
   final _service = RouteDiagnosticsService();
+  late final _owners = widget.ownerLookup ?? IpOwnerLookup();
+  Map<String, IpOwner?> _hopOwners = const {};
+  Map<String, IpOwner?> _providerOwners = const {};
+  bool _lookingUp = false;
   final _destination = TextEditingController();
   final _hops = <String>[];
   List<ProviderReading>? _providers;
@@ -56,6 +76,7 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
       _running = true;
       _traceError = null;
       _hops.clear();
+      _hopOwners = const {};
     });
     try {
       final result = await _service.trace(
@@ -80,13 +101,81 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
 
   Future<void> _checkProviders() async {
     if (_checking) return;
-    setState(() => _checking = true);
+    setState(() {
+      _checking = true;
+      _providerOwners = const {};
+    });
     final results = await _service.checkProviders();
     if (!mounted) return;
+    setState(() => _providers = results);
+    final owners = await _owners.lookupAll([
+      for (final reading in results)
+        if (reading.addresses.isNotEmpty) reading.addresses.first,
+    ]);
+    if (!mounted) return;
     setState(() {
-      _providers = results;
+      _providerOwners = owners;
       _checking = false;
     });
+  }
+
+  Future<void> _lookUpHops(List<TraceHop> hops) async {
+    setState(() => _lookingUp = true);
+    final owners = await _owners.lookupAll([
+      for (final hop in hops)
+        if (hopZone(hop.address) == HopZone.internet) hop.address!,
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _hopOwners = owners;
+      _lookingUp = false;
+    });
+  }
+
+  String _fill(String key, Map<String, Object> values) => values.entries.fold(
+    t(key),
+    (text, entry) => text.replaceAll('{${entry.key}}', '${entry.value}'),
+  );
+
+  Widget _traceSummary(List<TraceHop> hops) {
+    final answered = hops.where((hop) => hop.ms != null).toList();
+    final jump = biggestJump(hops);
+    final reached = answered.isEmpty ? null : answered.last;
+    final silent = hops.where((hop) => hop.address == null).length;
+    return Padding(
+      padding: const EdgeInsets.only(top: NcSpace.md),
+      child: NcGrid(
+        minWidth: 130,
+        children: [
+          NcStat(
+            label: t('hops'),
+            value: '${hops.length}',
+            caption: silent == 0
+                ? null
+                : _fill('silentHops', {'count': silent}),
+            icon: Icons.route_rounded,
+          ),
+          NcStat(
+            label: t('lastReply'),
+            value: reached?.ms == null
+                ? '–'
+                : reached!.ms!.toStringAsFixed(reached.ms! < 10 ? 1 : 0),
+            unit: 'ms',
+            tone: NcTone.latency(reached?.ms, good: 40, fair: 120),
+            icon: Icons.timer_outlined,
+          ),
+          NcStat(
+            label: t('delayJump'),
+            value: jump == null ? t('none') : _fill('atHop', {'hop': jump.hop}),
+            caption: jump == null
+                ? t('noDelayJump')
+                : '+${jump.added.toStringAsFixed(0)} ms',
+            tone: jump == null ? NcTone.good : NcTone.fair,
+            icon: Icons.trending_up_rounded,
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _traceView() => ListView(
@@ -113,16 +202,102 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
             ),
             if (_running) const LinearProgressIndicator(),
             if (_traceError != null) Text(t(_traceError!)),
-            for (final hop in _hops)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: SelectableText(hop),
-              ),
           ],
         ),
       ),
+      ..._traceResult(),
     ],
   );
+
+  List<Widget> _traceResult() {
+    final hops = parseTrace(_hops);
+    if (hops.isEmpty) {
+      return [
+        for (final hop in _hops)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: SelectableText(hop),
+          ),
+      ];
+    }
+    final canLookUp =
+        !_running &&
+        _hopOwners.isEmpty &&
+        hops.any((hop) => hopZone(hop.address) == HopZone.internet);
+    return [
+      if (!_running) _traceSummary(hops),
+      const SizedBox(height: NcSpace.md),
+      NcCard(
+        accent: NcAccent.tracker.color,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NcSectionLabel(t('routePath')),
+            const SizedBox(height: NcSpace.sm),
+            RouteTimeline(
+              t: t,
+              hops: hops,
+              owners: _hopOwners,
+              running: _running,
+            ),
+            if (canLookUp) ...[
+              const SizedBox(height: NcSpace.md),
+              OutlinedButton.icon(
+                onPressed: _lookingUp ? null : () => _lookUpHops(hops),
+                icon: const Icon(Icons.travel_explore_rounded),
+                label: Text(t(_lookingUp ? 'checking' : 'lookUpHopOwners')),
+              ),
+              const SizedBox(height: NcSpace.xs),
+              Text(
+                t('lookUpHopOwnersHint'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ],
+        ),
+      ),
+    ];
+  }
+
+  Widget _placeSummary(List<ProviderReading> readings) {
+    final places = [
+      for (final reading in readings)
+        serverPlace(
+          owner: reading.addresses.isEmpty
+              ? null
+              : _providerOwners[reading.addresses.first],
+          homeAsn: widget.homeAsn,
+          homeCountry: widget.homeCountry,
+        ),
+    ];
+    int count(ServerPlace place) => places.where((p) => p == place).length;
+    return Padding(
+      padding: const EdgeInsets.only(top: NcSpace.md),
+      child: NcGrid(
+        minWidth: 110,
+        children: [
+          NcStat(
+            label: t('placeInsideIsp'),
+            value: '${count(ServerPlace.insideIsp)}',
+            tone: NcTone.good,
+            icon: Icons.home_work_rounded,
+          ),
+          NcStat(
+            label: t('placeInCountry'),
+            value: '${count(ServerPlace.inCountry)}',
+            tone: NcTone.good,
+            icon: Icons.flag_rounded,
+          ),
+          NcStat(
+            label: t('placeAbroad'),
+            value: '${count(ServerPlace.abroad)}',
+            tone: count(ServerPlace.abroad) == 0 ? NcTone.good : NcTone.fair,
+            icon: Icons.public_rounded,
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _cdnView() => ListView(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
@@ -140,8 +315,23 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
           ],
         ),
       ),
+      if (_providers case final readings? when _providerOwners.isNotEmpty)
+        _placeSummary(readings),
       for (final reading in _providers ?? const <ProviderReading>[])
-        _ProviderTile(reading: reading, strings: widget.strings),
+        _ProviderTile(
+          reading: reading,
+          strings: widget.strings,
+          owner: reading.addresses.isEmpty
+              ? null
+              : _providerOwners[reading.addresses.first],
+          place: serverPlace(
+            owner: reading.addresses.isEmpty
+                ? null
+                : _providerOwners[reading.addresses.first],
+            homeAsn: widget.homeAsn,
+            homeCountry: widget.homeCountry,
+          ),
+        ),
     ],
   );
 
@@ -170,10 +360,17 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
 }
 
 class _ProviderTile extends StatelessWidget {
-  const _ProviderTile({required this.reading, required this.strings});
+  const _ProviderTile({
+    required this.reading,
+    required this.strings,
+    required this.owner,
+    required this.place,
+  });
 
   final ProviderReading reading;
   final AppStrings strings;
+  final IpOwner? owner;
+  final ServerPlace place;
 
   @override
   Widget build(BuildContext context) {
@@ -204,6 +401,38 @@ class _ProviderTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  if (place != ServerPlace.unknown || owner != null) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: NcSpace.xs,
+                      runSpacing: NcSpace.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (place != ServerPlace.unknown)
+                          NcTag(
+                            switch (place) {
+                              ServerPlace.insideIsp => strings.t(
+                                'placeInsideIsp',
+                              ),
+                              ServerPlace.inCountry => strings.t(
+                                'placeInCountry',
+                              ),
+                              _ =>
+                                '${strings.t('placeAbroad')}'
+                                    '${owner?.countryCode == null ? '' : ' · ${owner!.countryCode}'}',
+                            },
+                            color: place == ServerPlace.abroad
+                                ? NcPalette.amber
+                                : NcPalette.good,
+                          ),
+                        if (owner?.organization case final organization?)
+                          Text(
+                            organization,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

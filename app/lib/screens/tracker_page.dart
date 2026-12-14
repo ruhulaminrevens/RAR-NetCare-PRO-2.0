@@ -97,6 +97,8 @@ class _TrackerPageState extends State<TrackerPage> {
                     () => RouteDiagnosticsPage(
                       strings: strings,
                       section: RouteSection.trace,
+                      homeAsn: widget.snapshot?.publicInfo?.asn,
+                      homeCountry: widget.snapshot?.publicInfo?.countryCode,
                     ),
                   ),
                   lazy(
@@ -104,6 +106,8 @@ class _TrackerPageState extends State<TrackerPage> {
                     () => RouteDiagnosticsPage(
                       strings: strings,
                       section: RouteSection.cdn,
+                      homeAsn: widget.snapshot?.publicInfo?.asn,
+                      homeCountry: widget.snapshot?.publicInfo?.countryCode,
                     ),
                   ),
                   lazy(
