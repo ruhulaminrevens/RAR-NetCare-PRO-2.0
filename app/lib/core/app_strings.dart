@@ -612,5 +612,32 @@ class AppStrings {
       'ভিড়ের সময় speed কমে যেতে পারে। কাছে ভালো Wi-Fi থাকলে সেটা ব্যবহার করুন।',
       'Speeds can drop at busy times. Use good Wi-Fi nearby if you have it.',
     ],
+    'channelMap': ['Channel map', 'Channel map'],
+    'channelMapHint': [
+      'প্রতিটা ঢেউ একটা কাছের network; যত উঁচু, signal তত শক্ত। আপনার network সবুজ-নীল রঙে। নাম দেখতে ঢেউয়ে tap করুন।',
+      'Each hump is a nearby network; taller means a stronger signal. Yours is in teal. Tap a hump to see its name.',
+    ],
+    'bestChannelShort': ['সেরা', 'Best'],
+    'channelTipMove': [
+      'Channel {best}-এ ভিড় কম',
+      'Channel {best} looks less crowded',
+    ],
+    'channelTipMoveBody': [
+      'আপনার network channel {current}-এ, পাশে {currentCount}টা network। Channel {best}-এ আছে {bestCount}টা। Router-এর settings page থেকে channel বদলানো যায়।',
+      'Your network is on channel {current} with {currentCount} networks nearby. Channel {best} has {bestCount}. You can change the channel on your router\'s settings page.',
+    ],
+    'channelTipStay': ['আপনার channel ঠিক আছে', 'Your channel is a good pick'],
+    'channelTipStayBody': [
+      'এখানে channel {current}-এর চেয়ে স্পষ্টভাবে ফাঁকা কোনো channel নেই।',
+      'No channel here is clearly quieter than channel {current}.',
+    ],
+    'channelTipQuietest': [
+      '{band}-এ সবচেয়ে ফাঁকা: channel {best}',
+      'Quietest on {band}: channel {best}',
+    ],
+    'channelTipQuietestBody': [
+      'আপনার router এই band ব্যবহার করলে এই channel-এ সবচেয়ে কম network আছে। কোন channel দেওয়া যাবে, তা router আর দেশের নিয়মের ওপর নির্ভর করে।',
+      'If your router uses this band, this channel has the fewest neighbours. Which channels you can pick depends on your router and country.',
+    ],
   };
 }
