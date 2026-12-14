@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৯.০', 'Version 0.9.0'],
+    'version': ['সংস্করণ ০.৯.১', 'Version 0.9.1'],
     'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
     'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
     'autoUpdateCheck': [
@@ -1167,5 +1167,17 @@ class AppStrings {
       'For safety, sign out and sign in again, then delete.',
     ],
     'cancel': ['বাতিল', 'Cancel'],
+    'updatePlayAvailable': [
+      'Google Play-এ নতুন version এসেছে',
+      'A new version is on Google Play',
+    ],
+    'updateFromPlay': [
+      'Play Store থেকে update করুন',
+      'Update from Google Play',
+    ],
+    'updatePlayFailed': [
+      'Google Play update খুলতে পারেনি। Play Store থেকে update করুন।',
+      'Couldn\'t open the Google Play update. Update from the Play Store.',
+    ],
   };
 }

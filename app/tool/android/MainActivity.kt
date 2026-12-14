@@ -14,6 +14,7 @@ class MainActivity : FlutterActivity() {
     private val diagnostics by lazy { RadioDiagnostics(this) }
     private val discovery by lazy { LocalDiscovery(this) }
     private val google by lazy { GoogleAccount(this) }
+    private val playUpdate by lazy { PlayUpdate(this) }
     private var permissionRequest: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -62,6 +63,17 @@ class MainActivity : FlutterActivity() {
                     else Settings.ACTION_WIRELESS_SETTINGS,
                     result,
                 )
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "netcare/play_update",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "fromPlay" -> result.success(playUpdate.installedFromPlay())
+                "check" -> playUpdate.check { result.success(it) }
+                "start" -> playUpdate.start { result.success(it) }
                 else -> result.notImplemented()
             }
         }

@@ -1,4 +1,9 @@
-## Live speed meter and an optional account
+## Updates through Google Play
+
+- **Google Play copies** now update through Google Play itself. When a new version is on Play, the update screen opens when you start the app, and Settings has an **Update from Google Play** button. Turning off automatic update checks in Settings stops the screen from opening by itself.
+- Copies from Google Play no longer check GitHub for updates. Copies downloaded from GitHub, and the Windows app, check GitHub as before.
+
+## Earlier in 0.9.0: live speed meter and an optional account
 
 - **Live speed meter on Android:** turn it on in Settings and the notification panel shows your download and upload speed, whether you are online, and how much data you used today. The status bar shows the current speed. Turn it off from Settings or from the notification. Android 13 and newer ask to allow notifications first.
 - **Live speed meter on Windows:** the app puts a speed icon in the taskbar's hidden icons (^). Click it for a small panel with download, upload, connection status and today's total. Closing the window can keep the meter running in the tray; you can switch that off in Settings.

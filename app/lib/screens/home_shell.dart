@@ -383,14 +383,18 @@ class _HomeShellState extends State<HomeShell> {
               ListenableBuilder(
                 listenable: updates,
                 builder: (context, child) {
-                  final version = updates.available?.version.toString();
+                  final version =
+                      updates.available?.version.toString() ??
+                      (updates.playUpdateReady ? 'play' : null);
                   if (version == null || version == _dismissedUpdate) {
                     return const SizedBox.shrink();
                   }
                   return MaterialBanner(
                     leading: const Icon(Icons.system_update_outlined),
                     content: Text(
-                      '${strings.t('updateAvailable')} · v$version',
+                      version == 'play'
+                          ? strings.t('updatePlayAvailable')
+                          : '${strings.t('updateAvailable')} · v$version',
                     ),
                     actions: [
                       TextButton(
