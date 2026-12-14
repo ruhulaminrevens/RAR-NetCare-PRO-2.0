@@ -1115,5 +1115,23 @@ class AppStrings {
       'Meter চালু থাকার সময়ের data গোনা হয়, প্রতিদিন রাত ১২টায় নতুন করে শুরু হয়। Notification থেকেও বন্ধ করতে পারবেন।',
       'Data is counted while the meter is on and starts again at midnight. You can also turn it off from the notification.',
     ],
+    'liveMeterTray': ['Taskbar tray-এ দেখান', 'Show in the taskbar tray'],
+    'liveMeterTrayBody': [
+      'Show hidden icons (^)-এ NetCare icon live speed দেখাবে। Click করলে active status, download, upload আর আজকের মোট data-র panel খুলবে।',
+      'The NetCare icon under show hidden icons (^) shows live speed. Click it for a panel with active status, download, upload and today\'s total data.',
+    ],
+    'trayKeepRunning': [
+      'Window বন্ধ করলেও tray-এ চালু থাকুক',
+      'Keep running in the tray when closed',
+    ],
+    'trayKeepRunningBody': [
+      'পুরোপুরি বন্ধ করতে tray icon-এ right-click করে Quit চাপুন।',
+      'To quit completely, right-click the tray icon and choose Quit.',
+    ],
+    'liveMeterTrayNote': [
+      'এই PC-তে app চালু থাকার সময়ের data গোনা হয়, প্রতিদিন রাত ১২টায় নতুন করে শুরু হয়।',
+      'Data is counted on this PC while the app runs and starts again at midnight.',
+    ],
+    'trayOpenApp': ['পুরো app খুলুন', 'Open the full app'],
   };
 }

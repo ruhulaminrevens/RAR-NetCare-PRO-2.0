@@ -32,7 +32,7 @@ class SettingsPage extends StatelessWidget {
   final UpdateController? updates;
 
   /// The live speed meter; its card shows only where the device supports it.
-  final LiveMeter? liveMeter;
+  final MeterControl? liveMeter;
 
   @override
   Widget build(BuildContext context) {

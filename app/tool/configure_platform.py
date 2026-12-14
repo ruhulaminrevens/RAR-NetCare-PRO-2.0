@@ -148,6 +148,7 @@ def windows():
         "windows/runner/win32_window.cpp",
         "    case WM_ACTIVATE:\n",
         "    case WM_GETMINMAXINFO: {\n"
+        "      if (NetcareTrayPanelMode()) break;\n"
         "      auto info = reinterpret_cast<MINMAXINFO*>(lparam);\n"
         "      const double scale = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;\n"
         "      info->ptMinTrackSize.x = Scale(420, scale);\n"
@@ -157,6 +158,27 @@ def windows():
         "\n"
         "    case WM_ACTIVATE:\n",
     )
+    edit("windows/runner/win32_window.cpp", '#include "resource.h"\n',
+         '#include "resource.h"\n\nbool NetcareTrayPanelMode();\n')
+    # The live speed meter in the notification area (show hidden icons).
+    for filename in ("netcare_tray.h", "netcare_tray.cpp"):
+        shutil.copyfile(ROOT / "tool/windows" / filename, ROOT / "windows/runner" / filename)
+    edit("windows/runner/CMakeLists.txt", '  "flutter_window.cpp"\n',
+         '  "flutter_window.cpp"\n  "netcare_tray.cpp"\n')
+    window = "windows/runner/flutter_window.cpp"
+    edit(window, '#include "flutter/generated_plugin_registrant.h"\n',
+         '#include "flutter/generated_plugin_registrant.h"\n#include "netcare_tray.h"\n')
+    edit(window, "  SetChildContent(flutter_controller_->view()->GetNativeWindow());\n",
+         "  SetChildContent(flutter_controller_->view()->GetNativeWindow());\n"
+         "  NetcareTrayAttach(flutter_controller_->engine(), GetHandle());\n")
+    edit(window, "void FlutterWindow::OnDestroy() {\n",
+         "void FlutterWindow::OnDestroy() {\n  NetcareTrayDetach();\n")
+    edit(window, "  switch (message) {\n    case WM_FONTCHANGE:",
+         "  if (std::optional<LRESULT> tray =\n"
+         "          NetcareTrayHandle(hwnd, message, wparam, lparam)) {\n"
+         "    return *tray;\n"
+         "  }\n\n"
+         "  switch (message) {\n    case WM_FONTCHANGE:")
     # Encode a small PNG-backed ICO using the same colors and signal as the Android icon.
     points = [(14, 32), (21, 32), (26, 21), (34, 42), (40, 28), (44, 32), (50, 32)]
 

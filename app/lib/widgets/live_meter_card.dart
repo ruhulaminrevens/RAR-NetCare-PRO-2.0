@@ -19,7 +19,7 @@ class LiveMeterCard extends StatefulWidget {
 
   final AppStrings strings;
   final bool isBangla;
-  final LiveMeter meter;
+  final MeterControl meter;
 
   @override
   State<LiveMeterCard> createState() => _LiveMeterCardState();
@@ -68,6 +68,7 @@ class _LiveMeterCardState extends State<LiveMeterCard> {
     final usage = _usage;
     final enabled = usage?.enabled ?? false;
     final blocked = enabled && usage?.notificationsAllowed == false;
+    final tray = widget.meter.place == LiveMeterPlace.tray;
     return NcCard(
       padding: const EdgeInsets.all(18),
       accent: NcAccent.home.color,
@@ -93,11 +94,28 @@ class _LiveMeterCardState extends State<LiveMeterCard> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: Text(strings.t('liveMeterNotification')),
-            subtitle: Text(strings.t('liveMeterNotificationBody')),
+            title: Text(
+              strings.t(tray ? 'liveMeterTray' : 'liveMeterNotification'),
+            ),
+            subtitle: Text(
+              strings.t(
+                tray ? 'liveMeterTrayBody' : 'liveMeterNotificationBody',
+              ),
+            ),
             value: enabled,
             onChanged: _busy || usage == null ? null : _toggle,
           ),
+          if (tray && enabled)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(strings.t('trayKeepRunning')),
+              subtitle: Text(strings.t('trayKeepRunningBody')),
+              value: widget.meter.closeToTray,
+              onChanged: (on) async {
+                await widget.meter.setCloseToTray(on);
+                if (mounted) setState(() {});
+              },
+            ),
           if (blocked) ...[
             Text(
               strings.t('liveMeterBlocked'),
@@ -138,7 +156,7 @@ class _LiveMeterCardState extends State<LiveMeterCard> {
             ),
             const SizedBox(height: NcSpace.sm),
             Text(
-              strings.t('liveMeterNote'),
+              strings.t(tray ? 'liveMeterTrayNote' : 'liveMeterNote'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],

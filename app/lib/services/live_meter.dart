@@ -7,6 +7,9 @@ enum LiveMeterPlace {
   /// An ongoing notification in the phone's notification panel (Android).
   notification,
 
+  /// An icon and a small panel in the Windows notification area.
+  tray,
+
   /// Not available on this device yet.
   none,
 }
@@ -57,20 +60,37 @@ String liveBytes(num value) {
   return '${amount.toStringAsFixed(digits)} ${units[unit]}';
 }
 
-/// Talks to the device side of the live speed meter.
-class LiveMeter {
+/// What the Settings card needs from a live speed meter, on any device.
+abstract interface class MeterControl {
+  LiveMeterPlace get place;
+  bool get supported;
+  Future<LiveUsage?> status();
+  Future<LiveUsage?> turnOn({required bool bangla});
+  Future<LiveUsage?> turnOff();
+  Future<bool> openNotificationSettings();
+
+  /// Desktop only: whether closing the window keeps the meter in the tray.
+  bool get closeToTray;
+  Future<void> setCloseToTray(bool on);
+}
+
+/// Talks to the Android side of the live speed meter.
+class LiveMeter implements MeterControl {
   LiveMeter({MethodChannel? channel, LiveMeterPlace? place})
     : _channel = channel ?? const MethodChannel('netcare/live_meter'),
       place = place ?? _defaultPlace();
 
   final MethodChannel _channel;
+  @override
   final LiveMeterPlace place;
 
   static LiveMeterPlace _defaultPlace() =>
       Platform.isAndroid ? LiveMeterPlace.notification : LiveMeterPlace.none;
 
+  @override
   bool get supported => place != LiveMeterPlace.none;
 
+  @override
   Future<LiveUsage?> status() async {
     if (!supported) return null;
     try {
@@ -85,6 +105,7 @@ class LiveMeter {
 
   /// Asks for notification access where the phone needs it, then starts the
   /// meter. Returns the state afterwards.
+  @override
   Future<LiveUsage?> turnOn({required bool bangla}) async {
     if (!supported) return null;
     try {
@@ -98,6 +119,7 @@ class LiveMeter {
     return status();
   }
 
+  @override
   Future<LiveUsage?> turnOff() async {
     if (!supported) return null;
     try {
@@ -122,6 +144,7 @@ class LiveMeter {
     }
   }
 
+  @override
   Future<bool> openNotificationSettings() async {
     if (!supported) return false;
     try {
@@ -133,4 +156,10 @@ class LiveMeter {
       return false;
     }
   }
+
+  @override
+  bool get closeToTray => false;
+
+  @override
+  Future<void> setCloseToTray(bool on) async {}
 }
