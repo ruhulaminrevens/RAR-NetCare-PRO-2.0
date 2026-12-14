@@ -126,34 +126,50 @@ class IspSummary {
 
 /// The person's own notes on a provider, kept only on this device.
 class IspNote {
-  const IspNote({this.rating, this.planMbps, this.note = ''});
+  const IspNote({
+    this.rating,
+    this.planMbps,
+    this.monthlyPrice,
+    this.note = '',
+  });
 
   factory IspNote.fromJson(Map<String, dynamic> json) => IspNote(
     rating: (json['rating'] as num?)?.toInt(),
     planMbps: (json['planMbps'] as num?)?.toDouble(),
+    monthlyPrice: (json['monthlyPrice'] as num?)?.toDouble(),
     note: (json['note'] as String?) ?? '',
   );
 
   /// One to five stars, or null when not rated.
   final int? rating;
   final double? planMbps;
+
+  /// What the plan costs a month, in the user's own currency.
+  final double? monthlyPrice;
   final String note;
 
-  bool get isEmpty => rating == null && planMbps == null && note.isEmpty;
+  bool get isEmpty =>
+      rating == null &&
+      planMbps == null &&
+      monthlyPrice == null &&
+      note.isEmpty;
 
   IspNote copyWith({
     int? Function()? rating,
     double? Function()? planMbps,
+    double? Function()? monthlyPrice,
     String? note,
   }) => IspNote(
     rating: rating == null ? this.rating : rating(),
     planMbps: planMbps == null ? this.planMbps : planMbps(),
+    monthlyPrice: monthlyPrice == null ? this.monthlyPrice : monthlyPrice(),
     note: note ?? this.note,
   );
 
   Map<String, dynamic> toJson() => {
     if (rating != null) 'rating': rating,
     if (planMbps != null) 'planMbps': planMbps,
+    if (monthlyPrice != null) 'monthlyPrice': monthlyPrice,
     if (note.isNotEmpty) 'note': note,
   };
 

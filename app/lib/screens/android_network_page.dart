@@ -9,6 +9,7 @@ import '../core/channel_planner.dart';
 import '../core/signal_insights.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
+import '../widgets/access_point_list.dart';
 import '../widgets/netcare_widgets.dart';
 import '../widgets/channel_map.dart';
 import '../widgets/reading_trend.dart';
@@ -533,54 +534,27 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
       if (wifiOn && locationPrompt == null && networks.isNotEmpty)
         _channelPlan(networks, scan?['frequency'] as int?),
       if (wifiOn && locationPrompt == null && networks.isNotEmpty)
-        _section(t('accessPoints'), [
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final option in ['all', '2.4 GHz', '5 GHz', '6 GHz'])
-                ChoiceChip(
-                  label: Text(option == 'all' ? t('allBands') : option),
-                  selected: _band == option,
-                  onSelected: (_) => setState(() => _band = option),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: AccessPointList(
+            t: t,
+            band: _band,
+            onBand: (band) => setState(() => _band = band),
+            showSameChannel: currentChannel != null,
+            showOverlap: currentChannel != null && scan?['widthKnown'] == true,
+            insights: filtered.isEmpty ? null : _channelHealth(filtered),
+            points: [
+              for (final ap in networks)
+                AccessPoint(
+                  ssid: ap['ssid'] as String?,
+                  rssi: (ap['rssi'] as num?)?.round(),
+                  frequency: ap['frequency'] as int?,
+                  role: ap['role'] as String?,
+                  ageSeconds: (ap['ageSeconds'] as num?)?.round(),
                 ),
             ],
           ),
-          const SizedBox(height: 6),
-          if (currentChannel != null) ...[
-            _row(
-              'sameChannel',
-              filtered.where((ap) => ap['role'] == 'sameChannel').length,
-            ),
-            if (scan?['widthKnown'] == true)
-              _row(
-                'overlap',
-                filtered.where((ap) => ap['role'] == 'overlap').length,
-              ),
-          ],
-          if (filtered.isEmpty) Text(t('noneInBand')),
-          if (filtered.isNotEmpty) _channelHealth(filtered),
-          for (final ap in filtered)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                (ap['ssid'] as String?)?.isNotEmpty == true
-                    ? ap['ssid'] as String
-                    : t('hiddenNetwork'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(
-                [
-                  if (wifiChannel(ap['frequency'] as int?) case final channel?)
-                    '${t('wifiChannel')} $channel',
-                  if (wifiBand(ap['frequency'] as int?) case final band?) band,
-                  if (_label(ap['role']) case final role?) role,
-                  '${t('sampleAge')} ${ap['ageSeconds']} s',
-                ].join(' · '),
-              ),
-              trailing: Text(_display(ap['rssi'], ' dBm')),
-            ),
-        ])
+        )
       else if (wifiOn && locationPrompt == null && scan != null && !_scanBusy)
         Text(t('noAccessPoints')),
     ]);

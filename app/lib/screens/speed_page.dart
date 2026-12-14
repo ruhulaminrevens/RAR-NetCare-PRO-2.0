@@ -9,6 +9,7 @@ import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 import '../services/speed_test_service.dart';
 import '../design/nc_components.dart';
+import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
 
 class SpeedPage extends StatefulWidget {
@@ -288,19 +289,17 @@ class _ResultMetrics extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String speed(double? value) => value?.toStringAsFixed(1) ?? '—';
-    return GridView.count(
-      crossAxisCount: MediaQuery.sizeOf(context).width >= 470 ? 2 : 1,
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 2.55,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
+    // Two compact columns on phones, four in a row on wide screens, so the
+    // four results fit on one screen without empty space inside each card.
+    return NcGrid(
+      minWidth: 150,
       children: [
         MetricTile(
           label: strings.t('download'),
           value: speed(result?.downloadMbps),
           unit: strings.t('mbps'),
           icon: Icons.download_rounded,
+          tone: NcTone.throughput(result?.downloadMbps),
         ),
         MetricTile(
           label: strings.t('upload'),
@@ -308,6 +307,7 @@ class _ResultMetrics extends StatelessWidget {
           unit: strings.t('mbps'),
           icon: Icons.upload_rounded,
           color: const Color(0xFF35A7FF),
+          tone: NcTone.throughput(result?.uploadMbps),
         ),
         MetricTile(
           label: strings.t('latency'),
@@ -315,6 +315,7 @@ class _ResultMetrics extends StatelessWidget {
           unit: strings.t('ms'),
           icon: Icons.network_ping_rounded,
           color: const Color(0xFFFFC857),
+          tone: NcTone.latency(result?.pingMs),
         ),
         MetricTile(
           label: strings.t('jitter'),
@@ -322,6 +323,7 @@ class _ResultMetrics extends StatelessWidget {
           unit: strings.t('ms'),
           icon: Icons.show_chart_rounded,
           color: const Color(0xFFB892FF),
+          tone: NcTone.latency(result?.jitterMs, good: 10, fair: 30),
         ),
       ],
     );

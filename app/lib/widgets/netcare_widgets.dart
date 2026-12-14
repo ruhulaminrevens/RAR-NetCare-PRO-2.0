@@ -31,6 +31,7 @@ class MetricTile extends StatelessWidget {
     required this.unit,
     required this.icon,
     this.color = const Color(0xFF31D6C4),
+    this.tone = NcTone.neutral,
     super.key,
   });
 
@@ -40,54 +41,70 @@ class MetricTile extends StatelessWidget {
   final IconData icon;
   final Color color;
 
+  /// Colours the value when the reading is good, fair or poor.
+  final NcTone tone;
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return SectionCard(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
       accent: color,
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 36,
+            height: 36,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [color, Color.lerp(color, NcPalette.violet, .45)!],
               ),
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
                   color: color.withValues(alpha: .3),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
-            child: Icon(icon, color: Colors.white, size: 22),
+            child: Icon(icon, color: Colors.white, size: 19),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(label, style: Theme.of(context).textTheme.labelMedium),
-                const SizedBox(height: 3),
-                RichText(
-                  text: TextSpan(
-                    style: DefaultTextStyle.of(context).style,
-                    children: [
-                      TextSpan(
-                        text: value,
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      TextSpan(
-                        text: ' $unit',
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                    ],
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium,
+                ),
+                const SizedBox(height: 2),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: value,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: tone == NcTone.neutral ? null : tone.color,
+                          ),
+                        ),
+                        TextSpan(
+                          text: ' $unit',
+                          style: theme.textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
                   ),
                 ),
               ],
