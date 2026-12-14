@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৮.১', 'Version 0.8.1'],
+    'version': ['সংস্করণ ০.৮.২', 'Version 0.8.2'],
     'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
     'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
     'autoUpdateCheck': [
