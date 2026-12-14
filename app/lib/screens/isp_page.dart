@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
+import '../core/isp_report.dart';
 import '../core/network_labels.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
+import '../services/storage_service.dart';
+import '../widgets/isp_insights.dart';
 import 'section_scaffold.dart';
 
 /// The ISP tab: who provides this connection, what kind of IP it gives, and
@@ -17,6 +20,7 @@ class IspPage extends StatelessWidget {
     required this.history,
     required this.loading,
     required this.onRefresh,
+    required this.storage,
     super.key,
   });
 
@@ -25,6 +29,7 @@ class IspPage extends StatelessWidget {
   final List<SpeedTestResult> history;
   final bool loading;
   final Future<void> Function() onRefresh;
+  final StorageService storage;
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +76,21 @@ class IspPage extends StatelessWidget {
                   results: mine ?? const [],
                   scale: bestOverall,
                 ),
+                if (mine != null && mine.length > 1) ...[
+                  NcSectionLabel(strings.t('dayPartTitle')),
+                  DayPartCard(strings: strings, summary: IspSummary.of(mine)),
+                ],
+                if (provider != null) ...[
+                  NcSectionLabel(strings.t('ispMyNotes')),
+                  IspNotesCard(
+                    strings: strings,
+                    provider: provider,
+                    asn: info?.asn,
+                    location: info?.locationLabel,
+                    results: mine ?? const [],
+                    storage: storage,
+                  ),
+                ],
                 if (others.isNotEmpty) ...[
                   NcSectionLabel(strings.t('ispOtherProviders')),
                   for (final entry in others.take(6))

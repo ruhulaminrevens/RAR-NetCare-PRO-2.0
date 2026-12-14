@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/isp_report.dart';
 import '../models/ip_intelligence.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
@@ -27,6 +28,7 @@ class StorageService {
   static const _publicIpFirstSeenKey = 'public_ip_first_seen_v1';
   static const _publicIpCountKey = 'public_ip_observation_count_v1';
   static const _publicIpEverChangedKey = 'public_ip_ever_changed_v1';
+  static const _ispNotesKey = 'isp_notes_v1';
 
   Future<AppPreferences> loadPreferences() async {
     final prefs = await SharedPreferences.getInstance();
@@ -137,6 +139,42 @@ class StorageService {
   Future<void> saveProfile(NetworkProfile profile) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_profileKey, jsonEncode(profile.toJson()));
+  }
+
+  /// The person's own rating, plan speed and note for each provider, kept
+  /// only on this device.
+  Future<Map<String, IspNote>> loadIspNotes() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_ispNotesKey);
+    if (raw == null) return const {};
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      return {
+        for (final entry in decoded.entries)
+          if (entry.value is Map<String, dynamic>)
+            entry.key: IspNote.fromJson(entry.value as Map<String, dynamic>),
+      };
+    } on FormatException {
+      return const {};
+    } on TypeError {
+      return const {};
+    }
+  }
+
+  Future<void> saveIspNote(String provider, IspNote note) async {
+    final prefs = await SharedPreferences.getInstance();
+    final notes = Map<String, IspNote>.of(await loadIspNotes());
+    if (note.isEmpty) {
+      notes.remove(provider);
+    } else {
+      notes[provider] = note;
+    }
+    await prefs.setString(
+      _ispNotesKey,
+      jsonEncode({
+        for (final entry in notes.entries) entry.key: entry.value.toJson(),
+      }),
+    );
   }
 
   Future<IpObservation?> observePublicIp(
