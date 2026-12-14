@@ -20,9 +20,11 @@ class HistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-        vertical: 20,
+      padding: EdgeInsets.fromLTRB(
+        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
+        20,
+        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
+        120,
       ),
       children: [
         Row(

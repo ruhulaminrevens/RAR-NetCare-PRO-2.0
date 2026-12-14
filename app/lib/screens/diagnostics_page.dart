@@ -13,6 +13,7 @@ class DiagnosticsPage extends StatefulWidget {
     required this.onSaveAndRun,
     this.onOpenAndroidNetwork,
     this.onOpenRouteDiagnostics,
+    this.showHeading = true,
     super.key,
   });
 
@@ -23,6 +24,9 @@ class DiagnosticsPage extends StatefulWidget {
   final Future<void> Function(NetworkProfile profile) onSaveAndRun;
   final VoidCallback? onOpenAndroidNetwork;
   final VoidCallback? onOpenRouteDiagnostics;
+
+  /// Shows the page title; off when a parent page already shows one.
+  final bool showHeading;
 
   @override
   State<DiagnosticsPage> createState() => _DiagnosticsPageState();
@@ -113,17 +117,21 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   Widget build(BuildContext context) {
     final strings = widget.strings;
     return ListView(
-      padding: EdgeInsets.symmetric(
-        horizontal: MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-        vertical: 20,
+      padding: EdgeInsets.fromLTRB(
+        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
+        widget.showHeading ? 20 : 8,
+        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
+        120,
       ),
       children: [
-        Text(
-          strings.t('diagnostics'),
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 6),
+        if (widget.showHeading) ...[
+          Text(
+            strings.t('diagnostics'),
+            style: Theme.of(context).textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.w900),
+          ),
+          const SizedBox(height: 6),
+        ],
         Text(strings.t('profileHint')),
         const SizedBox(height: 18),
         if (widget.onOpenAndroidNetwork != null) ...[

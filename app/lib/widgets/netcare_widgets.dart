@@ -2,33 +2,26 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../design/nc_components.dart';
+import '../design/nc_tokens.dart';
+
 class SectionCard extends StatelessWidget {
   const SectionCard({
     required this.child,
     this.padding = const EdgeInsets.all(18),
+    this.accent,
     super.key,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
 
+  /// Optional colour for the card's top stripe.
+  final Color? accent;
+
   @override
-  Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: dark ? const Color(0xFF0D1B2A) : Colors.white,
-      elevation: dark ? 0 : 2,
-      shadowColor: const Color(0x200B2840),
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-        side: BorderSide(
-          color: dark ? const Color(0xFF1D3448) : const Color(0xFFDCE8EC),
-        ),
-      ),
-      child: Padding(padding: padding, child: child),
-    );
-  }
+  Widget build(BuildContext context) =>
+      NcCard(padding: padding, accent: accent, child: child);
 }
 
 class MetricTile extends StatelessWidget {
@@ -51,16 +44,28 @@ class MetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return SectionCard(
       padding: const EdgeInsets.all(15),
+      accent: color,
       child: Row(
         children: [
           Container(
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: color.withValues(alpha: .13),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [color, Color.lerp(color, NcPalette.violet, .45)!],
+              ),
               borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: .3),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-            child: Icon(icon, color: color),
+            child: Icon(icon, color: Colors.white, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -164,9 +169,8 @@ class SpeedGauge extends StatelessWidget {
       child: CustomPaint(
         painter: _GaugePainter(
           progress: running ? progress : _displayProgress(value ?? 0),
-          background: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF1B3043)
-              : const Color(0xFFDDE9ED),
+          background: context.ncLine,
+          running: running,
         ),
         child: Center(
           child: Padding(
@@ -203,10 +207,15 @@ class SpeedGauge extends StatelessWidget {
 }
 
 class _GaugePainter extends CustomPainter {
-  const _GaugePainter({required this.progress, required this.background});
+  const _GaugePainter({
+    required this.progress,
+    required this.background,
+    required this.running,
+  });
 
   final double progress;
   final Color background;
+  final bool running;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -221,24 +230,65 @@ class _GaugePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 18;
+    final shader = const LinearGradient(
+      colors: [
+        NcPalette.teal,
+        NcPalette.azure,
+        NcPalette.violet,
+        NcPalette.magenta,
+      ],
+    ).createShader(rect);
+    final glowPaint = Paint()
+      ..shader = shader
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 26
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10);
     final activePaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFF31D6C4), Color(0xFF35A7FF)],
-      ).createShader(rect)
+      ..shader = shader
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 18;
     canvas.drawArc(rect, start, sweep, false, basePaint);
-    canvas.drawArc(
-      rect,
-      start,
-      sweep * progress.clamp(0, 1),
-      false,
-      activePaint,
+
+    // Scale ticks just inside the track.
+    final tickPaint = Paint()
+      ..color = background
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final center = rect.center;
+    final inner = rect.width / 2 - 22;
+    for (var i = 0; i <= 10; i++) {
+      final angle = start + sweep * i / 10;
+      final length = i.isEven ? 8.0 : 4.0;
+      final direction = Offset(math.cos(angle), math.sin(angle));
+      canvas.drawLine(
+        center + direction * inner,
+        center + direction * (inner - length),
+        tickPaint,
+      );
+    }
+
+    final value = sweep * progress.clamp(0, 1);
+    if (progress > .02) {
+      canvas.drawArc(rect, start, value, false, glowPaint);
+    }
+    canvas.drawArc(rect, start, value, false, activePaint);
+
+    // Bright tip at the current value.
+    final tip = start + value;
+    final tipCenter =
+        center + Offset(math.cos(tip), math.sin(tip)) * (rect.width / 2);
+    canvas.drawCircle(
+      tipCenter,
+      running ? 7 : 6,
+      Paint()..color = Colors.white,
     );
   }
 
   @override
   bool shouldRepaint(covariant _GaugePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.background != background;
+      oldDelegate.progress != progress ||
+      oldDelegate.background != background ||
+      oldDelegate.running != running;
 }

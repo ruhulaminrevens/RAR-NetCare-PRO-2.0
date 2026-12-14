@@ -7,6 +7,7 @@ import '../core/app_strings.dart';
 import '../models/network_profile.dart';
 import '../services/network_check_service.dart';
 import '../services/storage_service.dart';
+import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
 import '../widgets/reading_trend.dart';
 
@@ -17,6 +18,7 @@ class MonitorPage extends StatefulWidget {
     required this.snapshot,
     required this.storage,
     this.service,
+    this.showHeading = true,
     super.key,
   });
 
@@ -25,6 +27,9 @@ class MonitorPage extends StatefulWidget {
   final NetworkSnapshot? snapshot;
   final StorageService storage;
   final NetworkCheckService? service;
+
+  /// Shows the page title; off when a parent page already shows one.
+  final bool showHeading;
 
   @override
   State<MonitorPage> createState() => _MonitorPageState();
@@ -329,10 +334,17 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
     final report = _report;
     final latest = _samples.isEmpty ? null : _samples.last;
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(
+        NcSpace.page(MediaQuery.sizeOf(context).width),
+        widget.showHeading ? 20 : 8,
+        NcSpace.page(MediaQuery.sizeOf(context).width),
+        120,
+      ),
       children: [
-        Text(t('monitor'), style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 18),
+        if (widget.showHeading) ...[
+          Text(t('monitor'), style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 18),
+        ],
         SectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

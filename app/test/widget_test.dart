@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,6 +44,16 @@ class TestNetworkCheck extends NetworkCheckService {
     );
   }
 }
+
+/// Keeps looping status animations still so pumpAndSettle can finish, the
+/// same way the app behaves when the user turns on reduced motion.
+void reduceMotion(WidgetTester tester) {
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+}
+
+Finder navItem(int index) => find.byKey(ValueKey('nc-nav-$index'));
 
 void main() {
   test('Route trace accepts one hostname or IP only', () {
@@ -111,6 +122,7 @@ void main() {
     'Android diagnostics requests permission on demand and shows scan age',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
+      reduceMotion(tester);
       const channel = MethodChannel('netcare/android_diagnostics');
       final messenger = tester.binding.defaultBinaryMessenger;
       final calls = <String>[];
@@ -160,19 +172,19 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Diagnostics').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Android network'));
+      expect(calls, isEmpty);
+      await tester.tap(navItem(1));
       await tester.pumpAndSettle();
       expect(find.text('-51 dBm'), findsOneWidget);
       expect(calls, ['snapshot']);
 
-      await tester.tap(find.text('Nearby Wi-Fi'));
+      await tester.tap(navItem(2));
       await tester.pumpAndSettle();
+      expect(calls, ['snapshot', 'snapshot']);
       expect(find.text('Scan now'), findsNothing);
       await tester.tap(find.text('Allow precise location'));
       await tester.pumpAndSettle();
-      expect(calls, ['snapshot', 'requestLocation', 'snapshot']);
+      expect(calls, ['snapshot', 'snapshot', 'requestLocation', 'snapshot']);
 
       await tester.tap(find.text('Scan now'));
       await tester.pumpAndSettle();
@@ -190,6 +202,8 @@ void main() {
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
+      reduceMotion(tester);
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       tester.view.physicalSize = Size(width, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -199,6 +213,7 @@ void main() {
           home: HomeShell(
             storage: StorageService(),
             diagnostics: TestDiagnostics(),
+            checkService: TestNetworkCheck(),
             isBangla: false,
             themeMode: ThemeMode.dark,
             onLanguageChanged: (_) {},
@@ -209,25 +224,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(Target.startup().isDemo, isFalse);
       expect(Target.startup().token, isEmpty);
+      expect(find.text("You're online"), findsOneWidget);
+      expect(find.text('Your internet path'), findsOneWidget);
       expect(find.text('Start test'), findsOneWidget);
       expect(find.text('Quick'), findsOneWidget);
       expect(find.text('Balanced'), findsOneWidget);
       expect(find.text('Deep'), findsOneWidget);
-      await tester.tap(find.text('Diagnostics').first);
+
+      await tester.tap(navItem(1));
       await tester.pumpAndSettle();
-      expect(find.text('Custom network profile'), findsOneWidget);
-      await tester.tap(find.text('History').first);
+      expect(find.text('This connection'), findsOneWidget);
+
+      await tester.tap(navItem(2));
       await tester.pumpAndSettle();
-      expect(find.text('No tests yet'), findsOneWidget);
-      await tester.tap(find.text('Monitor').first);
+      expect(
+        find.textContaining('nearby Wi-Fi scan runs in the Android app'),
+        findsOneWidget,
+      );
+
+      await tester.tap(navItem(3));
       await tester.pumpAndSettle();
       expect(find.text('Start monitor'), findsOneWidget);
-      await tester.tap(find.text('Settings').first);
+      await tester.ensureVisible(find.text('CDN'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('CDN'));
+      await tester.pumpAndSettle();
+      expect(find.text('Check provider endpoints'), findsOneWidget);
+      await tester.ensureVisible(find.text('My network'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('My network'));
+      await tester.pumpAndSettle();
+      expect(find.text('Custom network profile'), findsOneWidget);
+
+      await tester.tap(navItem(4));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("ISP isn't known yet"), findsOneWidget);
+      expect(find.textContaining('No speed tests on this ISP'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('History'));
+      await tester.pumpAndSettle();
+      expect(find.text('No tests yet'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining("ISP isn't known yet"), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Test server'));
       await tester.pumpAndSettle();
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(tester.takeException(), isNull);
+      debugDefaultTargetPlatformOverride = null;
     });
   }
 }

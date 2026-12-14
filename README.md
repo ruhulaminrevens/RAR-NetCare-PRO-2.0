@@ -93,8 +93,13 @@ credentials. For HTTPS, the client reads the bearer credential from
 
 ## Windows and Android dashboard
 
-The Flutter app in `app/` opens as a full workspace with Overview,
-Diagnostics, local History, foreground Monitor and bilingual Settings.
+The Flutter app in `app/` opens as a full workspace with five sections:
+**Home** (live connection status, the path from the provider to this device,
+and the speed test), **Signal**, **Nearby**, **Tracker** and **ISP**. Local
+History and bilingual Settings open from the top bar. Each section has its
+own accent colour from the shared design system in `app/lib/design/`
+(tokens, theme and components). Looping status animations stop when the
+device asks for reduced motion.
 Start Test uses an anonymous public Cloudflare endpoint by default on
 Windows and Android. Quick, Balanced and Deep transfer up to 2, 8 and
 16 MiB of combined payload, respectively. The test reports throughput,
@@ -164,7 +169,8 @@ normal signing-compatible migration or a separately planned fresh install.
 
 ### Android network diagnostics
 
-Open **Diagnostics → Android network**. **Wi-Fi** displays radio signal,
+Open **Signal** for **Wi-Fi**, **Mobile data** and **Devices**, and
+**Nearby** for the access-point scan. **Wi-Fi** displays radio signal,
 band, channel and negotiated link rates, plus gateway and DNS details when Wi-Fi
 is the active connection. **Nearby Wi-Fi** lists observed access points,
 filters by band, shows per-channel counts and marks same-channel or overlapping
@@ -177,23 +183,23 @@ Android requests precise location for Wi-Fi identifiers, nearby scans and
 cell observations, and phone permission for SIM and mobile-data status.
 The screen works with partial access and keeps its observations in memory
 on the device. Link rates and Android bandwidth estimates have their own
-labels. NetCare's measured speed tests remain in Overview and History.
+labels. NetCare's measured speed tests remain in Home and History.
 **Settings → Appearance** supports Dark, Light and Auto.
 
 ### Full Check, Live latency, and route diagnostics
 
-Open **Full Check** from Overview, or open **Monitor**. Start the three-minute
+Open **Full Check** from Home, or open **Tracker → Monitor**. Start the three-minute
 check, or stop early to save the completed rounds. The latest report stays on
 this device and can be copied. Continuous Live latency samples the selected
 targets while Monitor is visible. Timings identify the probe method. The
 Android monitor checks the active route before and after a sampling round and
 discards that round's latency if the route changes.
 
-On Android, **Diagnostics → Android network** adds a 60-second signal
+On Android, **Signal** adds a 60-second signal
 recording for the current Wi-Fi and serving cellular observations. **Devices**
 can look for advertised Wi-Fi services and nearby Bluetooth LE advertisements.
-Counts refer to the scan results. **Diagnostics → Route and CDN diagnostics**
-offers an on-demand ICMP route trace on Windows and where Android supports the
+Counts refer to the scan results. **Tracker → Route trace** and **CDN**
+offer an on-demand ICMP route trace on Windows and where Android supports the
 IPv4 ping command, plus DNS addresses and TCP latency to sample provider
 domains. DNS and latency describe routing observations. Cache locations need
 additional evidence.

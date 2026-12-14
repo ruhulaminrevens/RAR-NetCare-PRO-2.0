@@ -1,0 +1,154 @@
+import 'package:material_ui/material_ui.dart';
+
+/// NetCare PRO design tokens.
+///
+/// One source for colour, spacing, shape and motion so every screen reads as
+/// one product. Each top-level section owns an accent from [NcPalette] so the
+/// user can tell at a glance where they are.
+abstract final class NcPalette {
+  // Brand.
+  static const teal = Color(0xFF31D6C4);
+  static const azure = Color(0xFF35A7FF);
+  static const violet = Color(0xFF8B6CFF);
+  static const magenta = Color(0xFFF15BB5);
+  static const amber = Color(0xFFFFB547);
+  static const coral = Color(0xFFFF6B6B);
+  static const lime = Color(0xFF7BE38F);
+
+  // Surfaces.
+  static const night = Color(0xFF050B17);
+  static const nightSurface = Color(0xFF0B1626);
+  static const nightRaised = Color(0xFF112138);
+  static const nightLine = Color(0xFF1E3350);
+  static const day = Color(0xFFF2F6FB);
+  static const daySurface = Color(0xFFFFFFFF);
+  static const dayLine = Color(0xFFDDE6F0);
+
+  // Status.
+  static const good = Color(0xFF2BD47D);
+  static const fair = Color(0xFFFFB547);
+  static const poor = Color(0xFFFF5C6C);
+  static const idle = Color(0xFF8A9BB4);
+}
+
+/// Accent colours, one per top-level section.
+enum NcAccent {
+  home(NcPalette.teal, NcPalette.azure),
+  wifi(NcPalette.azure, NcPalette.violet),
+  nearby(NcPalette.violet, NcPalette.magenta),
+  tracker(NcPalette.amber, NcPalette.coral),
+  isp(NcPalette.magenta, NcPalette.violet);
+
+  const NcAccent(this.color, this.partner);
+
+  final Color color;
+  final Color partner;
+
+  LinearGradient get gradient => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [color, partner],
+  );
+}
+
+abstract final class NcGradients {
+  static const aurora = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [NcPalette.teal, NcPalette.azure, NcPalette.violet],
+  );
+
+  static const sunrise = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [NcPalette.amber, NcPalette.coral, NcPalette.magenta],
+  );
+
+  static const signal = LinearGradient(
+    colors: [NcPalette.poor, NcPalette.fair, NcPalette.good],
+  );
+}
+
+abstract final class NcSpace {
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 20.0;
+  static const xxl = 28.0;
+
+  /// Horizontal page padding that grows on wide windows.
+  static double page(double width) => width >= 1100
+      ? 36
+      : width >= 700
+      ? 28
+      : 16;
+}
+
+abstract final class NcRadius {
+  static const sm = Radius.circular(12);
+  static const md = Radius.circular(18);
+  static const lg = Radius.circular(24);
+  static const pill = Radius.circular(999);
+}
+
+abstract final class NcMotion {
+  static const quick = Duration(milliseconds: 160);
+  static const medium = Duration(milliseconds: 280);
+  static const slow = Duration(milliseconds: 520);
+  static const curve = Curves.easeOutCubic;
+}
+
+/// How good a reading is, mapped to a status colour.
+enum NcTone {
+  good(NcPalette.good),
+  fair(NcPalette.fair),
+  poor(NcPalette.poor),
+  neutral(NcPalette.idle);
+
+  const NcTone(this.color);
+
+  final Color color;
+
+  /// Latency: lower is better.
+  static NcTone latency(double? ms, {double good = 60, double fair = 150}) {
+    if (ms == null) return neutral;
+    if (ms <= good) return NcTone.good;
+    if (ms <= fair) return NcTone.fair;
+    return poor;
+  }
+
+  /// Wi-Fi RSSI in dBm: higher is better.
+  static NcTone wifiRssi(num? dbm) {
+    if (dbm == null) return neutral;
+    if (dbm >= -60) return NcTone.good;
+    if (dbm >= -72) return NcTone.fair;
+    return poor;
+  }
+
+  /// LTE/NR RSRP in dBm: higher is better.
+  static NcTone rsrp(num? dbm) {
+    if (dbm == null) return neutral;
+    if (dbm >= -95) return NcTone.good;
+    if (dbm >= -110) return NcTone.fair;
+    return poor;
+  }
+
+  /// Throughput in Mbps: higher is better.
+  static NcTone throughput(double? mbps) {
+    if (mbps == null) return neutral;
+    if (mbps >= 25) return NcTone.good;
+    if (mbps >= 8) return NcTone.fair;
+    return poor;
+  }
+}
+
+extension NcContext on BuildContext {
+  bool get ncDark => Theme.of(this).brightness == Brightness.dark;
+
+  Color get ncSurface => ncDark ? NcPalette.nightSurface : NcPalette.daySurface;
+
+  Color get ncLine => ncDark ? NcPalette.nightLine : NcPalette.dayLine;
+
+  Color get ncMuted => Theme.of(this).colorScheme.onSurfaceVariant;
+}

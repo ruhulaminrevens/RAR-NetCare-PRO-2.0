@@ -1,0 +1,1016 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'nc_tokens.dart';
+
+/// Shrinks slightly while pressed and gives a light haptic tick, so tappable
+/// surfaces feel physical.
+class NcPressable extends StatefulWidget {
+  const NcPressable({required this.child, this.onTap, super.key});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  State<NcPressable> createState() => _NcPressableState();
+}
+
+class _NcPressableState extends State<NcPressable> {
+  bool _down = false;
+
+  void _set(bool value) {
+    if (widget.onTap == null || _down == value) return;
+    setState(() => _down = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.onTap == null) return widget.child;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _set(true),
+      onTapCancel: () => _set(false),
+      onTapUp: (_) => _set(false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onTap!();
+      },
+      child: AnimatedScale(
+        scale: _down ? .975 : 1,
+        duration: NcMotion.quick,
+        curve: NcMotion.curve,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// The standard NetCare surface: rounded, outlined, with an optional accent
+/// stripe and glow.
+class NcCard extends StatelessWidget {
+  const NcCard({
+    required this.child,
+    this.padding = const EdgeInsets.all(NcSpace.lg + 2),
+    this.accent,
+    this.onTap,
+    this.highlight = false,
+    super.key,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? accent;
+  final VoidCallback? onTap;
+
+  /// Adds a soft accent glow, for the one card on a page that matters most.
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.ncDark;
+    final glow = highlight && accent != null;
+    final shape = RoundedRectangleBorder(
+      borderRadius: const BorderRadius.all(NcRadius.lg),
+      side: BorderSide(
+        color: glow
+            ? accent!.withValues(alpha: dark ? .55 : .45)
+            : context.ncLine,
+      ),
+    );
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(NcRadius.lg),
+        boxShadow: [
+          if (glow)
+            BoxShadow(
+              color: accent!.withValues(alpha: dark ? .22 : .18),
+              blurRadius: 28,
+              spreadRadius: -6,
+              offset: const Offset(0, 10),
+            )
+          else if (!dark)
+            const BoxShadow(
+              color: Color(0x0D0B2840),
+              blurRadius: 14,
+              offset: Offset(0, 3),
+            ),
+        ],
+      ),
+      child: Material(
+        color: context.ncSurface,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            if (accent != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: 3,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [accent!, accent!.withValues(alpha: 0)],
+                    ),
+                  ),
+                ),
+              ),
+            Padding(padding: padding, child: child),
+          ],
+        ),
+      ),
+    );
+    return NcPressable(onTap: onTap, child: card);
+  }
+}
+
+/// A rounded square holding an icon on an accent gradient.
+class NcIconBadge extends StatelessWidget {
+  const NcIconBadge({
+    required this.icon,
+    required this.accent,
+    this.size = 44,
+    super.key,
+  });
+
+  final IconData icon;
+  final NcAccent accent;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      gradient: accent.gradient,
+      borderRadius: BorderRadius.circular(size * .32),
+      boxShadow: [
+        BoxShadow(
+          color: accent.color.withValues(alpha: .35),
+          blurRadius: 14,
+          offset: const Offset(0, 5),
+        ),
+      ],
+    ),
+    child: Icon(icon, color: Colors.white, size: size * .52),
+  );
+}
+
+/// Page title with an accent badge.
+class NcPageHeader extends StatelessWidget {
+  const NcPageHeader({
+    required this.title,
+    required this.icon,
+    required this.accent,
+    this.subtitle,
+    this.trailing,
+    super.key,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData icon;
+  final NcAccent accent;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      NcIconBadge(icon: icon, accent: accent),
+      const SizedBox(width: NcSpace.md + 2),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: accent.gradient.createShader,
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -.6),
+              ),
+            ),
+            if (subtitle != null)
+              Text(
+                subtitle!,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: context.ncMuted),
+              ),
+          ],
+        ),
+      ),
+      ?trailing,
+    ],
+  );
+}
+
+/// Small heading above a group of cards.
+class NcSectionLabel extends StatelessWidget {
+  const NcSectionLabel(this.text, {this.trailing, super.key});
+
+  final String text;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, NcSpace.lg, 4, NcSpace.sm),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            text.toUpperCase(),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: context.ncMuted,
+              letterSpacing: 1.4,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// A dot that pulses while [active] is true.
+class NcPulseDot extends StatefulWidget {
+  const NcPulseDot({
+    required this.color,
+    this.active = false,
+    this.size = 9,
+    super.key,
+  });
+
+  final Color color;
+  final bool active;
+  final double size;
+
+  @override
+  State<NcPulseDot> createState() => _NcPulseDotState();
+}
+
+class _NcPulseDotState extends State<NcPulseDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  bool _shouldRun = false;
+
+  void _sync() {
+    final run =
+        widget.active &&
+        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (run == _shouldRun) return;
+    _shouldRun = run;
+    if (run) {
+      _controller.repeat();
+    } else {
+      _controller
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(NcPulseDot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final size = widget.size;
+    return SizedBox(
+      width: size * 2.4,
+      height: size * 2.4,
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) => Stack(
+          alignment: Alignment.center,
+          children: [
+            if (_shouldRun)
+              Container(
+                width: size * (1 + _controller.value * 1.4),
+                height: size * (1 + _controller.value * 1.4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: widget.color.withValues(
+                    alpha: .45 * (1 - _controller.value),
+                  ),
+                ),
+              ),
+            child!,
+          ],
+        ),
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: widget.color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A compact line chart for recent readings. Null values leave gaps.
+class NcSparkline extends StatelessWidget {
+  const NcSparkline({
+    required this.values,
+    required this.color,
+    this.height = 32,
+    this.width,
+    this.invert = false,
+    super.key,
+  });
+
+  final List<double?> values;
+  final Color color;
+  final double height;
+  final double? width;
+
+  /// Draw larger values lower, for latency where down is better.
+  final bool invert;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    height: height,
+    child: CustomPaint(painter: _SparklinePainter(values, color, invert)),
+  );
+}
+
+class _SparklinePainter extends CustomPainter {
+  _SparklinePainter(this.values, this.color, this.invert);
+
+  final List<double?> values;
+  final Color color;
+  final bool invert;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final readings = values.whereType<double>().toList();
+    if (readings.isEmpty || values.length < 2) {
+      final paint = Paint()
+        ..color = color.withValues(alpha: .3)
+        ..strokeWidth = 1.5;
+      final y = size.height / 2;
+      for (var x = 0.0; x < size.width; x += 6) {
+        canvas.drawLine(Offset(x, y), Offset(x + 3, y), paint);
+      }
+      return;
+    }
+    final low = readings.reduce(math.min);
+    final high = readings.reduce(math.max);
+    final span = (high - low).abs() < 1e-6 ? 1.0 : high - low;
+    final step = size.width / (values.length - 1);
+    Offset? point(int index) {
+      final value = values[index];
+      if (value == null) return null;
+      var ratio = (value - low) / span;
+      if (!invert) ratio = 1 - ratio;
+      return Offset(index * step, 2 + ratio * (size.height - 4));
+    }
+
+    final line = Path();
+    final fill = Path();
+    var open = false;
+    Offset? first;
+    Offset? last;
+    for (var index = 0; index < values.length; index++) {
+      final p = point(index);
+      if (p == null) {
+        open = false;
+        continue;
+      }
+      if (!open) {
+        line.moveTo(p.dx, p.dy);
+        open = true;
+      } else {
+        line.lineTo(p.dx, p.dy);
+      }
+      first ??= p;
+      last = p;
+    }
+    if (first != null && last != null) {
+      fill
+        ..addPath(line, Offset.zero)
+        ..lineTo(last.dx, size.height)
+        ..lineTo(first.dx, size.height)
+        ..close();
+      canvas.drawPath(
+        fill,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [color.withValues(alpha: .28), color.withValues(alpha: 0)],
+          ).createShader(Offset.zero & size),
+      );
+    }
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+    if (last != null) {
+      canvas.drawCircle(last, 3, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SparklinePainter old) =>
+      old.values != values || old.color != color || old.invert != invert;
+}
+
+/// Label over a large value, with an optional caption, coloured by [tone].
+class NcStat extends StatelessWidget {
+  const NcStat({
+    required this.label,
+    required this.value,
+    this.unit,
+    this.caption,
+    this.tone = NcTone.neutral,
+    this.icon,
+    super.key,
+  });
+
+  final String label;
+  final String value;
+  final String? unit;
+  final String? caption;
+  final NcTone tone;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final valueColor = tone == NcTone.neutral
+        ? theme.colorScheme.onSurface
+        : tone.color;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 15, color: context.ncMuted),
+              const SizedBox(width: 5),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: context.ncMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        AnimatedSwitcher(
+          duration: NcMotion.medium,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween(
+                begin: const Offset(0, .25),
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
+            ),
+          ),
+          child: Text.rich(
+            key: ValueKey('$value$unit'),
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: value,
+                  style:
+                      (value.length > 12
+                              ? theme.textTheme.titleSmall
+                              : theme.textTheme.titleLarge)
+                          ?.copyWith(
+                            color: valueColor,
+                            fontWeight: FontWeight.w900,
+                          ),
+                ),
+                if (unit != null)
+                  TextSpan(
+                    text: ' $unit',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: context.ncMuted,
+                    ),
+                  ),
+              ],
+            ),
+            maxLines: value.length > 12 ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (caption != null)
+          Text(
+            caption!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(color: context.ncMuted),
+          ),
+      ],
+    );
+  }
+}
+
+/// Lays out [children] in a grid that keeps each cell at least [minWidth].
+class NcGrid extends StatelessWidget {
+  const NcGrid({
+    required this.children,
+    this.minWidth = 150,
+    this.spacing = NcSpace.md,
+    super.key,
+  });
+
+  final List<Widget> children;
+  final double minWidth;
+  final double spacing;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = math.max(
+        1,
+        ((constraints.maxWidth + spacing) / (minWidth + spacing)).floor(),
+      );
+      final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+      return Wrap(
+        spacing: spacing,
+        runSpacing: spacing + 4,
+        children: [
+          for (final child in children) SizedBox(width: width, child: child),
+        ],
+      );
+    },
+  );
+}
+
+/// Four signal bars filled to [level] (0 to 4).
+class NcSignalBars extends StatelessWidget {
+  const NcSignalBars({
+    required this.level,
+    required this.color,
+    this.height = 22,
+    super.key,
+  });
+
+  final int level;
+  final Color color;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (var bar = 0; bar < 4; bar++)
+          AnimatedContainer(
+            duration: NcMotion.medium,
+            margin: const EdgeInsets.only(right: 3),
+            width: height / 4,
+            height: height * (bar + 1) / 4,
+            decoration: BoxDecoration(
+              color: bar < level ? color : context.ncLine,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// A small coloured label.
+class NcTag extends StatelessWidget {
+  const NcTag(this.text, {required this.color, super.key});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: .14),
+      borderRadius: const BorderRadius.all(NcRadius.pill),
+      border: Border.all(color: color.withValues(alpha: .4)),
+    ),
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: color,
+        fontWeight: FontWeight.w800,
+        letterSpacing: .4,
+      ),
+    ),
+  );
+}
+
+/// One stop on the path from the internet to this device.
+class NcPathNode {
+  const NcPathNode({
+    required this.icon,
+    required this.title,
+    this.detail,
+    this.metric,
+    this.tone = NcTone.neutral,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? detail;
+  final String? metric;
+  final NcTone tone;
+  final VoidCallback? onTap;
+}
+
+/// Shows the path from the provider to this device as linked nodes. The
+/// links animate while [live] is true.
+class NcPathStrip extends StatefulWidget {
+  const NcPathStrip({required this.nodes, this.live = false, super.key});
+
+  final List<NcPathNode> nodes;
+  final bool live;
+
+  @override
+  State<NcPathStrip> createState() => _NcPathStripState();
+}
+
+class _NcPathStripState extends State<NcPathStrip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _flow = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+
+  void _sync() {
+    final run =
+        widget.live && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+    if (run && !_flow.isAnimating) _flow.repeat();
+    if (!run && _flow.isAnimating) _flow.stop();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(NcPathStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    _flow.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[];
+    for (var index = 0; index < widget.nodes.length; index++) {
+      if (index > 0) {
+        children.add(
+          Expanded(
+            flex: 2,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 54),
+              child: AnimatedBuilder(
+                animation: _flow,
+                builder: (context, _) => CustomPaint(
+                  size: const Size.fromHeight(4),
+                  painter: _LinkPainter(_flow.value, context.ncLine),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      children.add(Expanded(flex: 5, child: _node(widget.nodes[index])));
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: children,
+    );
+  }
+
+  Widget _node(NcPathNode node) {
+    final theme = Theme.of(context);
+    return NcPressable(
+      onTap: node.onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: NcGradients.aurora,
+              boxShadow: [
+                BoxShadow(
+                  color: NcPalette.azure.withValues(alpha: .3),
+                  blurRadius: 14,
+                ),
+              ],
+            ),
+            child: Icon(node.icon, color: Colors.white, size: 22),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            node.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelLarge,
+          ),
+          Text(
+            node.detail ?? '—',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(color: context.ncMuted),
+          ),
+          Text(
+            node.metric ?? ' ',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: node.tone == NcTone.neutral
+                  ? context.ncMuted
+                  : node.tone.color,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LinkPainter extends CustomPainter {
+  _LinkPainter(this.phase, this.track);
+
+  final double phase;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    canvas.drawLine(
+      Offset(0, y),
+      Offset(size.width, y),
+      Paint()
+        ..color = track
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
+    );
+    const dash = 7.0;
+    const gap = 9.0;
+    final paint = Paint()
+      ..shader = NcGradients.aurora.createShader(Offset.zero & size)
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    for (
+      var x = -gap - dash + phase * (dash + gap);
+      x < size.width;
+      x += dash + gap
+    ) {
+      final start = math.max(0.0, x);
+      final end = math.min(size.width, x + dash);
+      if (end > start) canvas.drawLine(Offset(start, y), Offset(end, y), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LinkPainter old) =>
+      old.phase != phase || old.track != track;
+}
+
+/// Soft colour washes behind a page.
+class NcBackdrop extends StatelessWidget {
+  const NcBackdrop({required this.child, required this.accent, super.key});
+
+  final Widget child;
+  final NcAccent accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final strength = context.ncDark ? .16 : .10;
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-1, -1.1),
+                  radius: 1.1,
+                  colors: [
+                    accent.color.withValues(alpha: strength),
+                    accent.color.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(1.2, -.2),
+                  radius: .9,
+                  colors: [
+                    accent.partner.withValues(alpha: strength * .8),
+                    accent.partner.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+/// One destination in [NcNavBar].
+class NcNavItem {
+  const NcNavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.accent,
+  });
+
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+  final NcAccent accent;
+}
+
+/// Floating navigation: a bar at the bottom of narrow windows, or a rail at
+/// the side of wide ones. The selected item gets its section's gradient.
+class NcNavBar extends StatelessWidget {
+  const NcNavBar({
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+    this.vertical = false,
+    super.key,
+  });
+
+  final List<NcNavItem> items;
+
+  /// The selected item, or -1 when a page outside the bar is showing.
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final bool vertical;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.ncDark;
+    if (vertical) {
+      return Container(
+        width: 92,
+        margin: const EdgeInsets.fromLTRB(12, 4, 0, 16),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: dark ? NcPalette.nightSurface : Colors.white,
+          borderRadius: const BorderRadius.all(NcRadius.lg),
+          border: Border.all(color: context.ncLine),
+        ),
+        child: Column(
+          children: [
+            for (var index = 0; index < items.length; index++)
+              SizedBox(height: 76, child: _item(context, index)),
+          ],
+        ),
+      );
+    }
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+      child: Container(
+        height: 68,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: (dark ? NcPalette.nightRaised : Colors.white).withValues(
+            alpha: .96,
+          ),
+          borderRadius: const BorderRadius.all(NcRadius.pill),
+          border: Border.all(color: context.ncLine),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: dark ? .45 : .12),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var index = 0; index < items.length; index++)
+              Expanded(child: _item(context, index)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _item(BuildContext context, int index) {
+    final item = items[index];
+    final selected = index == selectedIndex;
+    final theme = Theme.of(context);
+    return Semantics(
+      key: ValueKey('nc-nav-$index'),
+      selected: selected,
+      button: true,
+      label: item.label,
+      child: NcPressable(
+        onTap: () => onSelected(index),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: NcMotion.medium,
+              curve: NcMotion.curve,
+              width: selected ? 52 : 36,
+              height: 30,
+              decoration: BoxDecoration(
+                gradient: selected ? item.accent.gradient : null,
+                borderRadius: const BorderRadius.all(NcRadius.pill),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: item.accent.color.withValues(alpha: .4),
+                          blurRadius: 12,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Icon(
+                selected ? item.selectedIcon : item.icon,
+                size: 20,
+                color: selected ? Colors.white : context.ncMuted,
+              ),
+            ),
+            const SizedBox(height: 4),
+            ExcludeSemantics(
+              child: Text(
+                item.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: selected ? item.accent.color : context.ncMuted,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
