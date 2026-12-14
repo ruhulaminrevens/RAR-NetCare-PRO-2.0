@@ -242,7 +242,7 @@ jobs:
           format='{"version":"%s","package":"%s","apk":"%s","certificateSha256":"%s"}\n'
           printf "$format" "$version" "$application_id" "$apk_name" "$fingerprint" > "$metadata"
           if [[ "$variant" == release ]]; then
-            flutter build appbundle --release
+            flutter build appbundle --release --dart-define=NETCARE_PLAY_STORE=true
             cp build/app/outputs/bundle/release/app-release.aab "../dist/RAR-NetCare-PRO-${version}-android-release.aab"
           fi
       - uses: actions/upload-artifact@v4

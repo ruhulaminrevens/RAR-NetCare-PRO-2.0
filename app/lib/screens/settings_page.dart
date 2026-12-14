@@ -210,6 +210,8 @@ class _UpdatesCard extends StatelessWidget {
                     },
             ),
             if (status != null) Text(strings.t(status)),
+            if (updates.viaPlay && updates.status == UpdateStatus.available)
+              Text(strings.t('updatePlayAvailable')),
             if (offered != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -236,6 +238,16 @@ class _UpdatesCard extends StatelessWidget {
                   icon: const Icon(Icons.refresh),
                   label: Text(strings.t('checkUpdates')),
                 ),
+                if (updates.playUpdateReady)
+                  FilledButton.icon(
+                    onPressed: () async {
+                      if (!await updates.updateFromPlay()) {
+                        _showError(context, 'updatePlayFailed');
+                      }
+                    },
+                    icon: const Icon(Icons.system_update_outlined),
+                    label: Text(strings.t('updateFromPlay')),
+                  ),
                 if (offered != null && offered.canDownloadUpdate)
                   FilledButton(
                     onPressed: () async {
