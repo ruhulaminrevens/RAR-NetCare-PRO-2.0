@@ -1,4 +1,11 @@
-## Fixes and a tidier layout on every screen
+## Live speed meter and an optional account
+
+- **Live speed meter on Android:** turn it on in Settings and the notification panel shows your download and upload speed, whether you are online, and how much data you used today. The status bar shows the current speed. Turn it off from Settings or from the notification. Android 13 and newer ask to allow notifications first.
+- **Live speed meter on Windows:** the app puts a speed icon in the taskbar's hidden icons (^). Click it for a small panel with download, upload, connection status and today's total. Closing the window can keep the meter running in the tray; you can switch that off in Settings.
+- **Optional account (Android):** sign in with Google to back up your speed test history and get it back on a new phone. IP addresses, router addresses, Wi-Fi names and device lists are never uploaded. **Delete account** in Settings removes the backup and the account at once.
+- Privacy policy and account deletion pages for the Play Store are in the `docs` folder.
+
+## Earlier in 0.8.3: fixes and a tidier layout on every screen
 
 - **Signal (Android):** the Router optimize card no longer shows a grey error box under it.
 - **Windows:** the window can't be made so narrow that text breaks one letter per line (it stops at 420 × 640).
