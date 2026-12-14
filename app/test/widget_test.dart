@@ -253,10 +253,7 @@ void main() {
 
       await tester.tap(navItem(2));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('nearby Wi-Fi scan runs in the Android app'),
-        findsOneWidget,
-      );
+      expect(find.text('Nearby Wi-Fi'), findsWidgets);
 
       await tester.tap(navItem(3));
       await tester.pumpAndSettle();

@@ -553,6 +553,7 @@ class NcGrid extends StatelessWidget {
     required this.children,
     this.minWidth = 150,
     this.spacing = NcSpace.md,
+    this.maxColumns,
     super.key,
   });
 
@@ -560,12 +561,20 @@ class NcGrid extends StatelessWidget {
   final double minWidth;
   final double spacing;
 
+  /// The most items to place side by side, whatever the width.
+  final int? maxColumns;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      // Never more columns than items or [maxColumns], so a short row
+      // spreads across the card instead of leaving a gap on the right.
       final columns = math.max(
         1,
-        ((constraints.maxWidth + spacing) / (minWidth + spacing)).floor(),
+        math.min(
+          math.min(children.length, maxColumns ?? children.length),
+          ((constraints.maxWidth + spacing) / (minWidth + spacing)).floor(),
+        ),
       );
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
       return Wrap(

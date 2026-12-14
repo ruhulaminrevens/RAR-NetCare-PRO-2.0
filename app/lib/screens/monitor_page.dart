@@ -7,8 +7,8 @@ import '../core/app_strings.dart';
 import '../models/network_profile.dart';
 import '../services/network_check_service.dart';
 import '../services/storage_service.dart';
+import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
-import '../widgets/netcare_widgets.dart';
 import '../widgets/reading_trend.dart';
 
 class MonitorPage extends StatefulWidget {
@@ -274,35 +274,119 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
         samples.where((sample) => sample.latency.containsKey(target)).toList(),
       );
 
-  String _summary(List<double?> values) {
+  /// The median of the probes that answered, how many answered, and how
+  /// many were tried.
+  (double?, int, int) _stats(List<double?> values) {
     final valid = values.whereType<double>().toList()..sort();
-    if (valid.isEmpty) return t('probeFailed');
+    if (valid.isEmpty) return (null, 0, values.length);
     final middle = valid.length ~/ 2;
     final median = valid.length.isOdd
         ? valid[middle]
         : (valid[middle - 1] + valid[middle]) / 2;
-    return '${median.toStringAsFixed(1)} ms · ${valid.length}/${values.length}';
+    return (median, valid.length, values.length);
   }
 
-  Widget _targetRow(CheckTarget target, List<CheckSample> samples) {
+  String _summary(List<double?> values) {
+    final (median, ok, total) = _stats(values);
+    if (median == null) return t('probeFailed');
+    return '${median.toStringAsFixed(1)} ms · $ok/$total';
+  }
+
+  Widget _targetTile(CheckTarget target, List<CheckSample> samples) {
+    final theme = Theme.of(context);
     final values = _latencies(target, samples);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+    final reported =
+        samples.isNotEmpty && samples.last.latency.containsKey(target);
+    final last = reported ? values.last : null;
+    final tone = NcTone.latency(last);
+    final status = samples.isEmpty
+        ? t('probeWaiting')
+        : !reported
+        ? t('notReported')
+        : last == null
+        ? t('probeFailed')
+        : null;
+    return Container(
+      padding: const EdgeInsets.all(NcSpace.md),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: tone.color.withValues(alpha: .06),
+        border: Border.all(color: tone.color.withValues(alpha: .28)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(target.label, style: Theme.of(context).textTheme.titleSmall),
-          Text(target.method),
-          if (samples.isNotEmpty) ...[
-            const SizedBox(height: 6),
+          Row(
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: samples.isEmpty
+                      ? NcPalette.idle
+                      : last == null
+                      ? NcPalette.poor
+                      : tone.color,
+                ),
+              ),
+              const SizedBox(width: NcSpace.sm),
+              Expanded(
+                child: Text(
+                  target.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            target.method,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(color: context.ncMuted),
+          ),
+          const SizedBox(height: NcSpace.sm),
+          if (status != null)
             Text(
-              samples.last.latency.containsKey(target)
-                  ? values.last == null
-                        ? t('probeFailed')
-                        : '${values.last!.toStringAsFixed(1)} ms'
-                  : t('notReported'),
+              status,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: last == null && reported
+                    ? NcPalette.poor
+                    : context.ncMuted,
+              ),
+            )
+          else
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: last!.toStringAsFixed(1),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: tone.color,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' ms',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: context.ncMuted,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            ReadingTrend(values: values, label: target.label),
+          if (values.whereType<double>().length > 1) ...[
+            const SizedBox(height: NcSpace.xs),
+            ReadingTrend(
+              values: values,
+              label: target.label,
+              height: 28,
+              color: tone.color,
+            ),
           ],
         ],
       ),
@@ -329,10 +413,29 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
     }
   }
 
+  Widget _cardTitle(IconData icon, String title, {Widget? trailing}) => Row(
+    children: [
+      NcIconBadge(icon: icon, accent: NcAccent.tracker, size: 36),
+      const SizedBox(width: NcSpace.md),
+      Expanded(
+        child: Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w900),
+        ),
+      ),
+      ?trailing,
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(color: context.ncMuted);
     final report = _report;
     final latest = _samples.isEmpty ? null : _samples.last;
+    final vpn = widget.snapshot?.hasVpn == true;
+    final tailscale = widget.snapshot?.tailscaleDetected == true;
     return ListView(
       padding: EdgeInsets.fromLTRB(
         NcSpace.page(MediaQuery.sizeOf(context).width),
@@ -342,19 +445,19 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
       ),
       children: [
         if (widget.showHeading) ...[
-          Text(t('monitor'), style: Theme.of(context).textTheme.headlineMedium),
+          Text(t('monitor'), style: theme.textTheme.headlineMedium),
           const SizedBox(height: 18),
         ],
-        SectionCard(
+        NcCard(
+          accent: NcAccent.tracker.color,
+          highlight: _fullCheck,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                t('fullCheck'),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              Text(t('fullCheckDescription')),
-              const SizedBox(height: 12),
+              _cardTitle(Icons.fact_check_outlined, t('fullCheck')),
+              const SizedBox(height: NcSpace.sm),
+              Text(t('fullCheckDescription'), style: muted),
+              const SizedBox(height: NcSpace.md),
               if (_fullCheck) ...[
                 LinearProgressIndicator(
                   value:
@@ -364,10 +467,11 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
                           .toDouble(),
                   semanticsLabel: t('fullCheck'),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: NcSpace.sm),
                 Text(
                   '${_durationLabel(_elapsed.elapsed)} / 3:00 · ${_samples.length} ${t('checkRounds')}',
                 ),
+                const SizedBox(height: NcSpace.sm),
               ],
               FilledButton.icon(
                 onPressed: _saving
@@ -379,57 +483,97 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
                 label: Text(
                   t(_fullCheck ? 'stopAndSaveCheck' : 'startFullCheck'),
                 ),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
               ),
-              if (_notice != null) Text(t(_notice!)),
-              if (_saving) Text(t('savingCheck')),
+              if (_notice != null) ...[
+                const SizedBox(height: NcSpace.sm),
+                Text(t(_notice!), style: muted),
+              ],
+              if (_saving) Text(t('savingCheck'), style: muted),
             ],
           ),
         ),
         const SizedBox(height: 14),
-        SectionCard(
+        NcCard(
+          accent: NcAccent.tracker.color,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
+              _cardTitle(
+                Icons.monitor_heart_outlined,
                 t('liveLatency'),
-                style: Theme.of(context).textTheme.titleLarge,
+                trailing: _live
+                    ? NcTag(t('liveNow'), color: NcPalette.good)
+                    : null,
               ),
-              Text(t('liveLatencyDescription')),
-              if (widget.snapshot?.hasVpn == true ||
-                  widget.snapshot?.tailscaleDetected == true)
-                Text(
-                  [
-                    if (widget.snapshot?.hasVpn == true) t('vpnActive'),
-                    if (widget.snapshot?.tailscaleDetected == true) 'Tailscale',
-                  ].join(' · '),
+              const SizedBox(height: NcSpace.sm),
+              Text(t('liveLatencyDescription'), style: muted),
+              if (vpn || tailscale || latest != null) ...[
+                const SizedBox(height: NcSpace.sm),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    if (latest != null)
+                      NcTag(t(latest.route), color: NcPalette.azure),
+                    if (latest?.route == 'wifi' && latest?.wifiRssi != null)
+                      NcTag(
+                        '${latest!.wifiRssi} dBm',
+                        color: NcTone.wifiRssi(latest.wifiRssi).color,
+                      ),
+                    if (latest?.route == 'wifi' && latest?.linkMbps != null)
+                      NcTag(
+                        '${latest!.linkMbps} Mbps PHY',
+                        color: NcPalette.violet,
+                      ),
+                    if (latest?.availableRamMb != null)
+                      NcTag(
+                        '${t('availableRam')} ${latest!.availableRamMb} MB',
+                        color: NcPalette.idle,
+                      ),
+                    if (vpn) NcTag(t('vpnActive'), color: NcPalette.amber),
+                    if (tailscale) NcTag('Tailscale', color: NcPalette.amber),
+                  ],
                 ),
-              const SizedBox(height: 8),
+              ],
+              const SizedBox(height: NcSpace.md),
               Wrap(
-                spacing: 8,
+                spacing: NcSpace.sm,
+                runSpacing: NcSpace.sm,
                 children: [
-                  OutlinedButton(
+                  FilledButton.tonalIcon(
                     onPressed: _fullCheck || _saving
                         ? null
                         : () {
                             setState(() => _live = !_live);
                             _sync();
                           },
-                    child: Text(t(_live ? 'stopMonitor' : 'startMonitor')),
+                    icon: Icon(
+                      _live ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                    ),
+                    label: Text(t(_live ? 'stopMonitor' : 'startMonitor')),
                   ),
-                  TextButton(
+                  TextButton.icon(
                     onPressed: _fullCheck || _saving ? null : _editTargets,
-                    child: Text(t('editProbeTargets')),
+                    icon: const Icon(Icons.tune_rounded),
+                    label: Text(t('editProbeTargets')),
                   ),
                 ],
               ),
-              if (latest != null) ...[
-                Text('${t('connection')} · ${t(latest.route)}'),
-                if (latest.route == 'wifi')
-                  Text(
-                    '${t('wifi')} · ${latest.wifiRssi == null ? t('notReported') : '${latest.wifiRssi} dBm'} · ${latest.linkMbps == null ? t('notReported') : '${latest.linkMbps} Mbps PHY'}',
-                  ),
-                if (latest.availableRamMb != null)
-                  Text('${t('availableRam')} · ${latest.availableRamMb} MB'),
+              const SizedBox(height: NcSpace.md),
+              NcGrid(
+                minWidth: 190,
+                spacing: NcSpace.sm,
+                children: [
+                  for (final target in _targets) _targetTile(target, _samples),
+                ],
+              ),
+              if (latest?.route == 'wifi' &&
+                  _samples.any((sample) => sample.wifiRssi != null)) ...[
+                const SizedBox(height: NcSpace.md),
+                Text(t('signalStrength'), style: muted),
                 ReadingTrend(
                   values: _samples
                       .map((sample) => sample.wifiRssi?.toDouble())
@@ -437,37 +581,61 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
                   label: t('signalStrength'),
                 ),
               ],
-              for (final target in _targets) _targetRow(target, _samples),
             ],
           ),
         ),
         if (report != null) ...[
           const SizedBox(height: 14),
-          SectionCard(
+          NcCard(
+            accent: NcAccent.tracker.color,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  t('latestCheck'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                Text(
-                  MaterialLocalizations.of(context)
-                      .formatMediumDate(report.startedAt.toLocal()),
-                ),
-                Text(
-                  '${_durationLabel(report.elapsed)} · ${report.samples.length} ${t('checkRounds')}',
-                ),
-                Text(report.routes.map(t).join(' · ')),
-                const SizedBox(height: 8),
-                Text(t('reportSummaryHint')),
-                for (final target in _attempted(report.samples))
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text(
-                      '${target.label} · ${_summary(_attempts(target, report.samples))}',
+                _cardTitle(Icons.assignment_outlined, t('latestCheck')),
+                const SizedBox(height: NcSpace.sm),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    NcTag(
+                      MaterialLocalizations.of(context)
+                          .formatMediumDate(report.startedAt.toLocal()),
+                      color: NcPalette.azure,
                     ),
-                  ),
+                    NcTag(
+                      '${_durationLabel(report.elapsed)} · ${report.samples.length} ${t('checkRounds')}',
+                      color: NcPalette.violet,
+                    ),
+                    for (final route in report.routes)
+                      NcTag(t(route), color: NcPalette.teal),
+                  ],
+                ),
+                const SizedBox(height: NcSpace.md),
+                Text(t('reportSummaryHint'), style: muted),
+                const SizedBox(height: NcSpace.sm),
+                NcGrid(
+                  minWidth: 160,
+                  children: [
+                    for (final target in _attempted(report.samples))
+                      if (_stats(_attempts(target, report.samples)) case (
+                        final median,
+                        final ok,
+                        final total,
+                      ))
+                        NcStat(
+                          label: target.label,
+                          value: median?.toStringAsFixed(1) ?? t('probeFailed'),
+                          unit: median == null ? null : 'ms',
+                          caption: t('probeAnswered')
+                              .replaceAll('{ok}', '$ok')
+                              .replaceAll('{total}', '$total'),
+                          tone: median == null
+                              ? NcTone.poor
+                              : NcTone.latency(median),
+                        ),
+                  ],
+                ),
+                const SizedBox(height: NcSpace.md),
                 OutlinedButton.icon(
                   onPressed: () => _copyReport(report),
                   icon: const Icon(Icons.copy_outlined),

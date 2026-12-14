@@ -1,4 +1,15 @@
-## Speed in MB/s, dedicated or shared IP, and router tuning
+## Fixes and a tidier layout on every screen
+
+- **Signal (Android):** the Router optimize card no longer shows a grey error box under it.
+- **Windows:** the window can't be made so narrow that text breaks one letter per line (it stops at 420 × 640).
+- **Home:** on a wide screen the speed results sit in a 2 × 2 grid beside the gauge, with a new **What this speed handles** card: browsing, HD and 4K video, video calls, gaming and large uploads, each rated good, fair or not enough, plus how long a 1 GB file takes.
+- **Home IP card:** a short grid with your public IP, provider, IP type, ASN, location and IP version, without the repeated ISP details.
+- **Tracker:** each target is a coloured tile with its latest ping and a small trend line, and the latest full check shows its results as tiles.
+- **ISP:** the provider and IP cards no longer cut text off. When the router doesn't report its WAN IP, you can type it in the IP card and tap **Check** to learn whether your IP is dedicated or shared.
+- **Nearby on Windows:** the Wi-Fi scan now works on Windows computers too, using Windows' own Wi-Fi list. Windows 11 may ask you to allow location access first.
+- The Router guide's explanations are left-aligned and easier to read.
+
+## Earlier in 0.8.2: speed in MB/s, dedicated or shared IP, and router tuning
 
 - **MB/s:** Home, results and History show MB/s next to Mbps, so 75 Mbps reads as about 9.4 MB/s, the figure a download shows.
 - **Your IP: dedicated or shared?** A new ISP card says whether your line has its own public IP or one shared with other customers (CGNAT), whether it changes, and how steady your speed has been. When the router supports UPnP or NAT-PMP, the app reads the router's WAN IP itself; otherwise it shows how to find it.

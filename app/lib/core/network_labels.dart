@@ -52,6 +52,28 @@ String ipStabilityLabel(AppStrings strings, NetworkSnapshot? snapshot) {
   return count != null && count > 1 ? '$base ($count checks)' : base;
 }
 
+/// A short "does the IP change" answer that fits a stat tile, with the
+/// number of checks as a separate caption.
+(String, String?) ipStabilityShort(
+  AppStrings strings,
+  NetworkSnapshot? snapshot,
+) {
+  final count = snapshot?.ipObservation?.observationCount;
+  final caption = count != null && count > 1
+      ? strings.t('ipChecksCount').replaceAll('{n}', '$count')
+      : null;
+  if (snapshot?.isMobile == true) {
+    return (strings.t('ipChangeCarrier'), caption);
+  }
+  final key = switch (snapshot?.ipStability) {
+    IpStability.firstObservation => 'ipChangeFirst',
+    IpStability.stableObserved => 'ipChangeSame',
+    IpStability.dynamicDetected => 'ipChangeYes',
+    _ => 'unknown',
+  };
+  return (strings.t(key), caption);
+}
+
 /// What the user's IP means in plain terms: their own public address, one
 /// shared with other customers, or not yet known.
 enum IpVerdict { dedicated, publicDynamic, publicNew, shared, mobile, unknown }

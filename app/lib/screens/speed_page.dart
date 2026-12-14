@@ -11,6 +11,7 @@ import '../services/speed_test_service.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
+import '../widgets/speed_uses_card.dart';
 
 class SpeedPage extends StatefulWidget {
   const SpeedPage({
@@ -235,18 +236,40 @@ class _SpeedPageState extends State<SpeedPage> {
                   ],
                 ),
               );
-              final metrics = _ResultMetrics(strings: strings, result: _result);
+              final uses = SpeedUsesCard(strings: strings, result: _result);
+              // Wide screens: the gauge on the left, the four results as a
+              // 2 x 2 block with what they mean underneath on the right.
               return wide
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 5, child: gauge),
                         const SizedBox(width: 18),
-                        Expanded(flex: 6, child: metrics),
+                        Expanded(
+                          flex: 6,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _ResultMetrics(
+                                strings: strings,
+                                result: _result,
+                                maxColumns: 2,
+                              ),
+                              const SizedBox(height: 18),
+                              uses,
+                            ],
+                          ),
+                        ),
                       ],
                     )
                   : Column(
-                      children: [gauge, const SizedBox(height: 18), metrics],
+                      children: [
+                        gauge,
+                        const SizedBox(height: 18),
+                        _ResultMetrics(strings: strings, result: _result),
+                        const SizedBox(height: 18),
+                        uses,
+                      ],
                     );
             },
           ),
@@ -281,10 +304,15 @@ class _SpeedPageState extends State<SpeedPage> {
 }
 
 class _ResultMetrics extends StatelessWidget {
-  const _ResultMetrics({required this.strings, required this.result});
+  const _ResultMetrics({
+    required this.strings,
+    required this.result,
+    this.maxColumns,
+  });
 
   final AppStrings strings;
   final SpeedTestResult? result;
+  final int? maxColumns;
 
   @override
   Widget build(BuildContext context) {
@@ -293,6 +321,7 @@ class _ResultMetrics extends StatelessWidget {
     // four results fit on one screen without empty space inside each card.
     return NcGrid(
       minWidth: 150,
+      maxColumns: maxColumns,
       children: [
         MetricTile(
           label: strings.t('download'),
@@ -357,6 +386,12 @@ class _IpIntelligenceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final verdict = ipVerdict(snapshot);
+    final org = info?.organization?.trim();
+    // The organization only adds something when it differs from the ISP.
+    final organization = org == null || org.isEmpty || org == info?.providerName
+        ? null
+        : org;
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,49 +434,61 @@ class _IpIntelligenceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          _InfoRow(
-            label: strings.t('publicIp'),
-            value: info?.ip == null
-                ? '—'
-                : showPublicIp
-                ? info!.ip
-                : maskIpAddress(info!.ip),
+          NcGrid(
+            minWidth: 170,
+            children: [
+              NcStat(
+                label: strings.t('publicIp'),
+                value: info?.ip == null
+                    ? '—'
+                    : showPublicIp
+                    ? info!.ip
+                    : maskIpAddress(info!.ip),
+                icon: Icons.language_rounded,
+              ),
+              NcStat(
+                label: strings.t('provider'),
+                value: info?.providerName ?? '—',
+                icon: Icons.cell_tower_rounded,
+              ),
+              NcStat(
+                label: strings.t('ipTypeLabel'),
+                value: strings.t('ipv_${verdict.name}'),
+                tone: switch (verdict) {
+                  IpVerdict.dedicated ||
+                  IpVerdict.publicDynamic ||
+                  IpVerdict.publicNew => NcTone.good,
+                  IpVerdict.shared || IpVerdict.mobile => NcTone.fair,
+                  IpVerdict.unknown => NcTone.neutral,
+                },
+                icon: Icons.verified_user_outlined,
+              ),
+              NcStat(
+                label: strings.t('asn'),
+                value: info?.asn == null ? '—' : 'AS${info!.asn}',
+                icon: Icons.hub_outlined,
+              ),
+              NcStat(
+                label: strings.t('providerLocation'),
+                value: info?.locationLabel ?? '—',
+                icon: Icons.place_outlined,
+              ),
+              NcStat(
+                label: strings.t('ipVersion'),
+                value: info?.version ?? '—',
+                icon: Icons.numbers_rounded,
+              ),
+              if (organization != null)
+                NcStat(
+                  label: strings.t('organization'),
+                  value: organization,
+                  icon: Icons.apartment_rounded,
+                ),
+            ],
           ),
-          _InfoRow(label: strings.t('ipVersion'), value: info?.version ?? '—'),
-          _InfoRow(
-            label: strings.t('provider'),
-            value: info?.providerName ?? '—',
-          ),
-          _InfoRow(
-            label: strings.t('organization'),
-            value: info?.organization ?? '—',
-          ),
-          _InfoRow(
-            label: strings.t('asn'),
-            value: info?.asn == null ? '—' : 'AS${info!.asn}',
-          ),
-          _InfoRow(
-            label: strings.t('providerLocation'),
-            value: info?.locationLabel ?? '—',
-          ),
-          _InfoRow(label: strings.t('timezone'), value: info?.timezone ?? '—'),
-          _InfoRow(
-            label: strings.t('ipAccess'),
-            value: ipAccessLabel(strings, snapshot?.ipAccessType),
-          ),
-          _InfoRow(
-            label: strings.t('ipStability'),
-            value: ipStabilityLabel(strings, snapshot),
-            last: true,
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             strings.t('locationHint'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            strings.t('wanHint'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

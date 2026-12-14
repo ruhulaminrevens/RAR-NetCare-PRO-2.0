@@ -112,6 +112,21 @@ android {
 
 def windows():
     edit("windows/runner/main.cpp", 'window.Create(L"netcare_pro"', 'window.Create(L"RAR NetCare PRO"')
+    # Keep the window wide and tall enough for the phone layout, so text
+    # never wraps one letter to a line when the window is dragged narrow.
+    edit(
+        "windows/runner/win32_window.cpp",
+        "    case WM_ACTIVATE:\n",
+        "    case WM_GETMINMAXINFO: {\n"
+        "      auto info = reinterpret_cast<MINMAXINFO*>(lparam);\n"
+        "      const double scale = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;\n"
+        "      info->ptMinTrackSize.x = Scale(420, scale);\n"
+        "      info->ptMinTrackSize.y = Scale(640, scale);\n"
+        "      return 0;\n"
+        "    }\n"
+        "\n"
+        "    case WM_ACTIVATE:\n",
+    )
     # Encode a small PNG-backed ICO using the same colors and signal as the Android icon.
     points = [(14, 32), (21, 32), (26, 21), (34, 42), (40, 28), (44, 32), (50, 32)]
 
