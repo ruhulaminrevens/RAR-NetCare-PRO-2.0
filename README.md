@@ -204,12 +204,36 @@ IPv4 ping command, plus DNS addresses and TCP latency to sample provider
 domains. DNS and latency describe routing observations. Cache locations need
 additional evidence.
 
+### Signal, Nearby, Tracker and ISP insights
+
+**Signal** opens with a summary card for Wi-Fi and for mobile data: a
+four-level rating, what the signal is good enough for (browsing, video
+calls, HD video, gaming, 4K), likely problems with a suggested fix, and a
+rough distance. Wi-Fi distance is a log-distance estimate from RSSI and
+band. Mobile distance appears only for LTE, from the timing advance, and is
+labelled as an estimate. Phones with more than one SIM show a chip for each
+subscription.
+
+**Nearby** draws a channel map for the 2.4 and 5 GHz bands and suggests the
+least crowded non-DFS channel. It only advises; changing the router's
+channel is left to the user.
+
+**Tracker → Route trace** shows the hops as a timeline with the home,
+carrier-NAT and internet zones and the biggest delay jump. **Look up hop
+owners** asks ipwho.is (free, no key) for the network owner of public hop
+addresses only, when the user presses it.
+
+**ISP** shows average download by time of day, and keeps a star rating,
+plan speed and note for each provider on this device only. **Copy report**
+copies a plain-text ISP report without the IP address. Nothing in the ISP
+tab is sent anywhere.
+
 ### Remaining feature scope
 
 | Area | Planned behavior |
 | --- | --- |
-| Wi-Fi and nearby devices | Signal camera, Wi-Fi calling status on supported devices, and a more detailed channel conflict view. Distance and airtime require their own credible measurement sources. |
-| Mobile data | Dedicated per-SIM and technology-specific views and cellular-bound speed tests. Tower distance needs a verified tower location source. |
-| Tracker | User-started per-app connection metadata and usage, plus ASN enrichment for CDN observations. App tracking needs a local VPN implementation and Android consent. |
-| ISP directory and support | Map and list with nearby coverage, plan filters, ratings and comparison. Verified complaints, report history, status notifications and an ISP support portal need provider enrollment and a backend. Share a diagnostic report after explicit approval. Any remote router assistance should use a supported ISP workflow with a time-limited, revocable customer approval. |
+| Wi-Fi and nearby devices | Signal camera and Wi-Fi calling status on supported devices. Airtime needs its own credible measurement source. |
+| Mobile data | Per-SIM cell readings and cellular-bound speed tests. Tower distance beyond the LTE timing-advance estimate needs a verified tower location source. |
+| Tracker | User-started per-app connection metadata and usage. App tracking needs a local VPN implementation and Android consent. |
+| ISP directory and support | Map and list with nearby coverage, plan filters and shared comparison (private ratings and a copyable report already work on the device). Verified complaints, report history, status notifications and an ISP support portal need provider enrollment and a backend. Share a diagnostic report after explicit approval. Any remote router assistance should use a supported ISP workflow with a time-limited, revocable customer approval. |
 | Accounts and technician jobs | Google and verified email sign-in, customer and technician roles, provider/admin access, jobs, applications, offers, hires and notifications. A backend is needed for identity, access control, moderation and delivery. |
