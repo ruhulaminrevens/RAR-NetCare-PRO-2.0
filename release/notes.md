@@ -1,9 +1,11 @@
-## App updates
+## A new look and deeper diagnostics
 
-- Windows and Android now look for newer platform builds when the app opens. Manage automatic checks in **Settings → App updates** or use **Check for updates** there.
-- The update panel opens the Windows installer, a signing-compatible Android APK, or the GitHub release page. It shows the version and identifies prereleases.
-- Android release assets now include the public signing fingerprint used to determine whether an APK can be installed over the current app. For persistent QA signing, see the repository README.
-- The Full Check, Live Latency, Android discovery, Signal History and Route/CDN diagnostics remain available.
+- **New design:** five sections (Home, Signal, Nearby, Tracker, ISP), each with its own colour, plus a live connection path on Home. Looping animations stop when the device asks for reduced motion.
+- **Signal:** a summary card for Wi-Fi and mobile data with a signal rating, what the connection is good for, likely problems with a fix, and a rough distance estimate. Phones with two SIMs show both.
+- **Nearby:** a channel map for 2.4 and 5 GHz that suggests the least crowded channel.
+- **Tracker:** route trace as a timeline with home, carrier and internet zones, the biggest delay jump, and an optional lookup of who owns each public hop.
+- **ISP:** average speed by time of day, a private star rating, plan speed and note per provider, and a copyable ISP report without your IP address. All of it stays on this device.
+- Bangla and English for every new screen.
 
 ## Downloads
 
