@@ -6,13 +6,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
 import '../core/channel_planner.dart';
+import '../core/router_advice.dart';
 import '../core/signal_insights.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
+import '../models/network_profile.dart';
 import '../widgets/access_point_list.dart';
 import '../widgets/netcare_widgets.dart';
 import '../widgets/channel_map.dart';
 import '../widgets/reading_trend.dart';
+import '../widgets/router_guide.dart';
 import '../widgets/signal_hero.dart';
 
 typedef _Fields = Map<String, Object?>;
@@ -26,11 +29,17 @@ class AndroidNetworkPage extends StatefulWidget {
     required this.onOpenSpeedTest,
     this.sections = AndroidNetworkSection.values,
     this.embedded = false,
+    this.networkSnapshot,
+    this.onRefreshNetwork,
     super.key,
   });
 
   final AppStrings strings;
   final VoidCallback onOpenSpeedTest;
+
+  /// The app-wide network check, for router advice on the Wi-Fi section.
+  final NetworkSnapshot? networkSnapshot;
+  final Future<void> Function()? onRefreshNetwork;
 
   /// Which sections to show, in order.
   final List<AndroidNetworkSection> sections;
@@ -488,7 +497,60 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
           _row('gateway', internet['gateway']),
           _row('dns', internet['dns']),
         ]),
+      if (wifi.isNotEmpty && widget.onRefreshNetwork != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: _routerGuide(frequency, rssi, internet['gateway']),
+        ),
     ]);
+  }
+
+  Widget _routerGuide(int? frequency, int? rssi, Object? gateway) {
+    final network = widget.networkSnapshot;
+    final band = wifiBand(frequency);
+    final channel = wifiChannel(frequency);
+    ChannelAdvice? advice;
+    final networks = _list(_scan?['networks']);
+    if (band != null && channel != null && networks.isNotEmpty) {
+      advice = planChannels(band, [
+        for (final ap in networks)
+          if (wifiBand(ap['frequency'] as int?) == band)
+            if (wifiChannel(ap['frequency'] as int?) case final apChannel?)
+              if (ap['rssi'] case final num apRssi)
+                ChannelSignal(
+                  channel: apChannel,
+                  rssi: apRssi.round(),
+                  connected: ap['role'] == 'connected',
+                ),
+      ], currentChannel: channel);
+    }
+    final gatewayText = gateway is String && gateway.trim().isNotEmpty
+        ? gateway.trim()
+        : network?.gateway;
+    return RouterGuideCard(
+      strings: widget.strings,
+      gateway: gatewayText,
+      routerName: network?.routerName,
+      tpLink: network?.routerIsTpLink ?? false,
+      facts: RouterFacts(
+        onWifi: true,
+        band: band,
+        channel: channel,
+        rssi: rssi,
+        channelAdvice: advice,
+        hasIpv6: network?.hasGlobalIpv6 ?? false,
+        ipAccess: network?.ipAccessType,
+        ipStability: network?.ipStability,
+        dnsMs: network?.dnsLatencyMs,
+      ),
+      onAnalyze: () async {
+        await Future.wait([
+          widget.onRefreshNetwork!(),
+          _refresh(),
+          if (_locationPrompt() == null) _scanNetworks(),
+        ]);
+      },
+    );
   }
 
   Widget _nearbyPage() {

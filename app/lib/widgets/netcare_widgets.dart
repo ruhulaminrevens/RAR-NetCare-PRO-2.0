@@ -32,6 +32,7 @@ class MetricTile extends StatelessWidget {
     required this.icon,
     this.color = const Color(0xFF31D6C4),
     this.tone = NcTone.neutral,
+    this.caption,
     super.key,
   });
 
@@ -40,6 +41,9 @@ class MetricTile extends StatelessWidget {
   final String unit;
   final IconData icon;
   final Color color;
+
+  /// A small line under the value, such as the same speed in MB/s.
+  final String? caption;
 
   /// Colours the value when the reading is good, fair or poor.
   final NcTone tone;
@@ -107,6 +111,15 @@ class MetricTile extends StatelessWidget {
                     maxLines: 1,
                   ),
                 ),
+                if (caption != null)
+                  Text(
+                    caption!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: context.ncMuted,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -114,6 +127,14 @@ class MetricTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [mbps] in megabytes per second, the unit download managers show.
+/// One byte is eight bits, so 80 Mbps is 10 MB/s.
+String megabytesPerSecond(double? mbps) {
+  if (mbps == null) return '—';
+  final value = mbps / 8;
+  return '≈ ${value.toStringAsFixed(value >= 100 ? 0 : 1)} MB/s';
 }
 
 class StatusPill extends StatelessWidget {
@@ -209,6 +230,12 @@ class SpeedGauge extends StatelessWidget {
                   running ? label : 'Mbps',
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
+                if (!running && value != null)
+                  Text(
+                    megabytesPerSecond(value),
+                    style: Theme.of(context).textTheme.labelSmall
+                        ?.copyWith(color: context.ncMuted),
+                  ),
               ],
             ),
           ),

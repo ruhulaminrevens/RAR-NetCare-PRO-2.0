@@ -115,11 +115,17 @@ class HistoryPage extends StatelessWidget {
                       children: [
                         _CompactMetric(
                           label: strings.t('download'),
-                          value: _reading(result.downloadMbps, 'Mbps'),
+                          value: result.downloadMbps == null
+                              ? _reading(result.downloadMbps, 'Mbps')
+                              : '${_reading(result.downloadMbps, 'Mbps')} · '
+                                    '${megabytesPerSecond(result.downloadMbps).substring(2)}',
                         ),
                         _CompactMetric(
                           label: strings.t('upload'),
-                          value: _reading(result.uploadMbps, 'Mbps'),
+                          value: result.uploadMbps == null
+                              ? _reading(result.uploadMbps, 'Mbps')
+                              : '${_reading(result.uploadMbps, 'Mbps')} · '
+                                    '${megabytesPerSecond(result.uploadMbps).substring(2)}',
                         ),
                         _CompactMetric(
                           label: strings.t('latency'),

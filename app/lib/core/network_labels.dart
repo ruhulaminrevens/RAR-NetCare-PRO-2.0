@@ -51,3 +51,26 @@ String ipStabilityLabel(AppStrings strings, NetworkSnapshot? snapshot) {
   };
   return count != null && count > 1 ? '$base ($count checks)' : base;
 }
+
+/// What the user's IP means in plain terms: their own public address, one
+/// shared with other customers, or not yet known.
+enum IpVerdict { dedicated, publicDynamic, publicNew, shared, mobile, unknown }
+
+IpVerdict ipVerdict(NetworkSnapshot? snapshot) {
+  if (snapshot == null || snapshot.publicInfo == null) {
+    return IpVerdict.unknown;
+  }
+  if (snapshot.isMobile) return IpVerdict.mobile;
+  return switch (snapshot.ipAccessType) {
+    IpAccessType.directPublic ||
+    IpAccessType.publicAtRouter => switch (snapshot.ipStability) {
+      IpStability.stableObserved => IpVerdict.dedicated,
+      IpStability.dynamicDetected => IpVerdict.publicDynamic,
+      IpStability.firstObservation => IpVerdict.publicNew,
+    },
+    IpAccessType.cgnatConfirmed ||
+    IpAccessType.upstreamNatOrVpn ||
+    IpAccessType.sharedLikely => IpVerdict.shared,
+    _ => IpVerdict.unknown,
+  };
+}

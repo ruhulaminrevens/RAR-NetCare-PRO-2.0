@@ -300,6 +300,9 @@ class _ResultMetrics extends StatelessWidget {
           unit: strings.t('mbps'),
           icon: Icons.download_rounded,
           tone: NcTone.throughput(result?.downloadMbps),
+          caption: result?.downloadMbps == null
+              ? null
+              : megabytesPerSecond(result?.downloadMbps),
         ),
         MetricTile(
           label: strings.t('upload'),
@@ -308,6 +311,9 @@ class _ResultMetrics extends StatelessWidget {
           icon: Icons.upload_rounded,
           color: const Color(0xFF35A7FF),
           tone: NcTone.throughput(result?.uploadMbps),
+          caption: result?.uploadMbps == null
+              ? null
+              : megabytesPerSecond(result?.uploadMbps),
         ),
         MetricTile(
           label: strings.t('latency'),

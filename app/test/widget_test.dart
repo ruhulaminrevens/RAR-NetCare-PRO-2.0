@@ -275,6 +275,12 @@ void main() {
       await tester.tap(navItem(4));
       await tester.pumpAndSettle();
       expect(find.textContaining("ISP isn't known yet"), findsOneWidget);
+      expect(find.text('Not sure yet'), findsOneWidget);
+      await tester.dragUntilVisible(
+        find.textContaining('No speed tests on this ISP'),
+        find.byType(ListView).hitTestable().first,
+        const Offset(0, -300),
+      );
       expect(find.textContaining('No speed tests on this ISP'), findsOneWidget);
 
       await tester.tap(find.byTooltip('History'));
@@ -282,7 +288,7 @@ void main() {
       expect(find.text('No tests yet'), findsOneWidget);
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
-      expect(find.textContaining("ISP isn't known yet"), findsOneWidget);
+      expect(find.textContaining('No speed tests on this ISP'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Settings'));
       await tester.pumpAndSettle();
