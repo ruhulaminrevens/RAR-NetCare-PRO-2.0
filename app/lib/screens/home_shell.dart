@@ -229,6 +229,7 @@ class _HomeShellState extends State<HomeShell> {
         history: _history,
         loading: _loadingNetwork,
         onRefresh: _refreshNetwork,
+        storage: widget.storage,
       ),
       ShellPage.history => HistoryPage(
         strings: strings,
