@@ -13,6 +13,7 @@ import java.security.MessageDigest
 class MainActivity : FlutterActivity() {
     private val diagnostics by lazy { RadioDiagnostics(this) }
     private val discovery by lazy { LocalDiscovery(this) }
+    private val google by lazy { GoogleAccount(this) }
     private var permissionRequest: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -61,6 +62,23 @@ class MainActivity : FlutterActivity() {
                     else Settings.ACTION_WIRELESS_SETTINGS,
                     result,
                 )
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "netcare/account",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "signIn" -> {
+                    val clientId = call.argument<String>("clientId")
+                    if (clientId.isNullOrBlank()) {
+                        result.success(mapOf("error" to "failed"))
+                    } else {
+                        google.signIn(clientId) { result.success(it) }
+                    }
+                }
+                "signOut" -> google.signOut { result.success(null) }
                 else -> result.notImplemented()
             }
         }

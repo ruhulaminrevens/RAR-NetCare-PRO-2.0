@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Each person can read and change only their own profile and backed-up
+// speed tests. Nothing else in the database is open.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+
+      match /tests/{test} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+  }
+}

@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
 import '../measurement.dart';
+import '../services/account_service.dart';
 import '../services/live_meter.dart';
 import '../services/release_update_service.dart';
+import '../services/storage_service.dart';
 import '../services/update_controller.dart';
+import '../widgets/account_card.dart';
 import '../widgets/live_meter_card.dart';
 import '../widgets/netcare_widgets.dart';
 
@@ -19,6 +22,8 @@ class SettingsPage extends StatelessWidget {
     required this.onThemeModeChanged,
     this.updates,
     this.liveMeter,
+    this.account,
+    this.storage,
     super.key,
   });
 
@@ -33,6 +38,10 @@ class SettingsPage extends StatelessWidget {
 
   /// The live speed meter; its card shows only where the device supports it.
   final MeterControl? liveMeter;
+
+  /// Google sign-in and backup; shown where the device supports it.
+  final AccountService? account;
+  final StorageService? storage;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +78,11 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        if ((account, storage) case (final signIn?, final store?)
+            when signIn.supported) ...[
+          AccountCard(strings: strings, account: signIn, storage: store),
+          const SizedBox(height: 16),
+        ],
         if (liveMeter case final meter? when meter.supported) ...[
           LiveMeterCard(strings: strings, isBangla: isBangla, meter: meter),
           const SizedBox(height: 16),

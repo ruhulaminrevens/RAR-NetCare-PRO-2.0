@@ -1133,5 +1133,39 @@ class AppStrings {
       'Data is counted on this PC while the app runs and starts again at midnight.',
     ],
     'trayOpenApp': ['পুরো app খুলুন', 'Open the full app'],
+    'account': ['Account', 'Account'],
+    'accountBody': [
+      'Google দিয়ে sign in করলে আপনার speed test history cloud-এ backup থাকবে, phone বদলালেও ফিরে পাবেন। IP address backup হয় না।',
+      'Sign in with Google to back up your speed test history and get it back on a new phone. IP addresses are not backed up.',
+    ],
+    'accountSignIn': ['Google দিয়ে sign in', 'Sign in with Google'],
+    'accountNoBackup': ['এখনো backup হয়নি', 'Not backed up yet'],
+    'accountLastBackup': ['শেষ backup', 'Last backup'],
+    'accountBackUp': ['এখনই backup', 'Back up now'],
+    'accountSignOut': ['Sign out', 'Sign out'],
+    'accountDelete': ['Account delete করুন', 'Delete account'],
+    'accountDeleteTitle': ['Account delete করবেন?', 'Delete your account?'],
+    'accountDeleteBody': [
+      'আপনার NetCare PRO account আর cloud-এ রাখা সব speed test backup স্থায়ীভাবে মুছে যাবে। এই phone-এ থাকা test-গুলো থাকবে। এটা আর ফেরানো যাবে না।',
+      'Your NetCare PRO account and every speed test backed up in the cloud will be deleted for good. Tests saved on this phone stay. This can\'t be undone.',
+    ],
+    'accountDeleted': ['Account delete হয়েছে।', 'Your account was deleted.'],
+    'accountSignInFailed': [
+      'Sign in হয়নি। Internet দেখে আবার চেষ্টা করুন।',
+      'Sign-in didn\'t work. Check the internet and try again.',
+    ],
+    'accountCloudFailed': [
+      'Cloud backup-এ পৌঁছানো যায়নি। একটু পরে আবার চেষ্টা করুন।',
+      'Couldn\'t reach the cloud backup. Try again in a little while.',
+    ],
+    'accountDeleteFailed': [
+      'Account delete হয়নি। Internet দেখে আবার চেষ্টা করুন।',
+      'The account wasn\'t deleted. Check the internet and try again.',
+    ],
+    'accountSignInAgain': [
+      'নিরাপত্তার জন্য আগে sign out করে আবার sign in করুন, তারপর delete করুন।',
+      'For safety, sign out and sign in again, then delete.',
+    ],
+    'cancel': ['বাতিল', 'Cancel'],
   };
 }

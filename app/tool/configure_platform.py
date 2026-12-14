@@ -43,7 +43,7 @@ def android():
     if missing:
         edit(manifest, "    <application", "\n".join([*missing, "    <application"]))
     kotlin = ROOT / "android/app/src/main/kotlin/com/ruhulaminrevens/netcare_pro"
-    for filename in ("MainActivity.kt", "RadioDiagnostics.kt", "LocalDiscovery.kt", "LiveMeterService.kt"):
+    for filename in ("MainActivity.kt", "RadioDiagnostics.kt", "LocalDiscovery.kt", "LiveMeterService.kt", "GoogleAccount.kt"):
         shutil.copyfile(ROOT / "tool/android" / filename, kotlin / filename)
     edit(manifest, 'android:label="netcare_pro"', 'android:label="RAR NetCare PRO"')
     # The live speed meter: an ongoing notification the user turns on in Settings.
@@ -135,6 +135,17 @@ android {
             signingConfig = signingConfigs.getByName(
                 if (releaseStore.isNullOrBlank()) "debug" else "netcareRelease"
             )'''
+    # Sign in with Google through Android's Credential Manager.
+    edit(gradle, 'flutter {\n    source = "../.."\n}\n', '''flutter {
+    source = "../.."
+}
+
+dependencies {
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+}
+''')
     source = (ROOT / gradle).read_text(encoding="utf-8")
     edit(gradle, old_signing if old_signing in source else
          'signingConfig = signingConfigs.getByName("debug")', new_signing)
