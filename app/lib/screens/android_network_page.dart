@@ -31,8 +31,13 @@ class AndroidNetworkPage extends StatefulWidget {
     this.embedded = false,
     this.networkSnapshot,
     this.onRefreshNetwork,
+    this.radio,
     super.key,
   });
+
+  /// Answers the diagnostics calls in place of the Android channel, as
+  /// `netsh` does for the Nearby screen on Windows.
+  final Future<Object?> Function(String method, [Object? arguments])? radio;
 
   final AppStrings strings;
   final VoidCallback onOpenSpeedTest;
@@ -100,9 +105,16 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     }
   }
 
+  Future<Object?> _call(String method, [Object? arguments]) {
+    final radio = widget.radio;
+    return radio != null
+        ? radio(method, arguments)
+        : _channel.invokeMethod<Object?>(method, arguments);
+  }
+
   Future<_Fields> _read(String method, [Object? arguments]) async {
-    return await _channel.invokeMapMethod<String, Object?>(method, arguments) ??
-        {};
+    final value = await _call(method, arguments);
+    return value is Map ? Map<String, Object?>.from(value) : {};
   }
 
   Future<void> _refresh([String? permission]) async {
@@ -112,7 +124,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
       _error = false;
     });
     try {
-      if (permission != null) await _channel.invokeMethod<void>(permission);
+      if (permission != null) await _call(permission);
       final snapshot = await _read('snapshot');
       final scan = _scan != null && !_scanBusy ? await _read('nearby') : null;
       if (!mounted) return;
@@ -145,7 +157,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
 
   Future<void> _openSettings(String method) async {
     try {
-      final opened = await _channel.invokeMethod<bool>(method);
+      final opened = await _call(method);
       if (opened == true || !mounted) return;
     } on Exception {
       if (!mounted) return;
@@ -157,7 +169,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
 
   Future<void> _stopDevices() async {
     try {
-      await _channel.invokeMethod<void>('stopDeviceScan');
+      await _call('stopDeviceScan');
     } on Exception {
       // The scan also stops when the Android host is destroyed.
     }
@@ -568,7 +580,9 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     return _page(const PageStorageKey('androidNearby'), [
       _section(t('nearbyNetworks'), [
         if (!wifiOn)
-          Text(t('radioOff'))
+          Text(
+            t(_snapshot?['noAdapter'] == true ? 'noWifiAdapter' : 'radioOff'),
+          )
         else if (locationPrompt != null)
           locationPrompt
         else ...[

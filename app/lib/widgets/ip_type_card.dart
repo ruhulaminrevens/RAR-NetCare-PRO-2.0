@@ -5,6 +5,7 @@ import '../core/isp_report.dart';
 import '../core/network_labels.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
+import '../models/ip_intelligence.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 
@@ -15,6 +16,7 @@ class IpTypeCard extends StatelessWidget {
     required this.strings,
     required this.snapshot,
     required this.results,
+    this.onSaveWan,
     super.key,
   });
 
@@ -23,6 +25,9 @@ class IpTypeCard extends StatelessWidget {
 
   /// Saved tests on the current provider.
   final List<SpeedTestResult> results;
+
+  /// Saves a router WAN IP the user typed (empty clears it) and checks again.
+  final Future<void> Function(String wan)? onSaveWan;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +49,7 @@ class IpTypeCard extends StatelessWidget {
     final publicIp = snapshot?.publicInfo?.ip;
     final wan = snapshot?.routerWanIp?.trim();
     final hasWan = wan != null && wan.isNotEmpty;
+    final stability = ipStabilityShort(strings, snapshot);
     final steady = results.length < 3
         ? null
         : IspSummary.of(results).steadyShare;
@@ -117,7 +123,11 @@ class IpTypeCard extends StatelessWidget {
               ),
               NcStat(
                 label: strings.t('ipChanges'),
-                value: ipStabilityLabel(strings, snapshot),
+                value: stability.$1,
+                caption: stability.$2,
+                tone: snapshot?.ipStability == IpStability.dynamicDetected
+                    ? NcTone.fair
+                    : NcTone.neutral,
                 icon: Icons.history_toggle_off_rounded,
               ),
               NcStat(
@@ -156,6 +166,17 @@ class IpTypeCard extends StatelessWidget {
               }),
             ),
           ],
+          if (onSaveWan != null &&
+              publicIp != null &&
+              (verdict == IpVerdict.unknown ||
+                  (hasWan && !snapshot!.routerWanFromRouter))) ...[
+            const SizedBox(height: NcSpace.md),
+            _WanEntry(
+              strings: strings,
+              initial: hasWan && !snapshot!.routerWanFromRouter ? wan : '',
+              onSave: onSaveWan!,
+            ),
+          ],
           const SizedBox(height: NcSpace.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -178,6 +199,95 @@ class IpTypeCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+final _ipv4 = RegExp(
+  r'^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$',
+);
+
+/// A box for the WAN IP shown on the router's own status page.
+class _WanEntry extends StatefulWidget {
+  const _WanEntry({
+    required this.strings,
+    required this.initial,
+    required this.onSave,
+  });
+
+  final AppStrings strings;
+  final String initial;
+  final Future<void> Function(String wan) onSave;
+
+  @override
+  State<_WanEntry> createState() => _WanEntryState();
+}
+
+class _WanEntryState extends State<_WanEntry> {
+  late final _controller = TextEditingController(text: widget.initial);
+  bool _busy = false;
+  bool _invalid = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final text = _controller.text.trim();
+    if (text.isNotEmpty && !_ipv4.hasMatch(text)) {
+      setState(() => _invalid = true);
+      return;
+    }
+    setState(() {
+      _invalid = false;
+      _busy = true;
+    });
+    try {
+      await widget.onSave(text);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = widget.strings;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _controller,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(),
+            decoration: InputDecoration(
+              isDense: true,
+              labelText: strings.t('routerWanIp'),
+              hintText: '103.x.x.x',
+              errorText: _invalid ? strings.t('ipWanInvalid') : null,
+              prefixIcon: const Icon(Icons.router_outlined),
+            ),
+          ),
+        ),
+        const SizedBox(width: NcSpace.sm),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: FilledButton(
+            onPressed: _busy ? null : _save,
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            child: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(strings.t('ipWanCheck')),
+          ),
+        ),
+      ],
     );
   }
 }

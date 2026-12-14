@@ -23,6 +23,7 @@ class IspPage extends StatelessWidget {
     required this.loading,
     required this.onRefresh,
     required this.storage,
+    this.onSaveWan,
     super.key,
   });
 
@@ -32,6 +33,7 @@ class IspPage extends StatelessWidget {
   final bool loading;
   final Future<void> Function() onRefresh;
   final StorageService storage;
+  final Future<void> Function(String wan)? onSaveWan;
 
   @override
   Widget build(BuildContext context) {
@@ -75,6 +77,7 @@ class IspPage extends StatelessWidget {
                   strings: strings,
                   snapshot: snapshot,
                   results: mine ?? const [],
+                  onSaveWan: onSaveWan,
                 ),
                 NcSectionLabel(strings.t('ispCompareTitle')),
                 IspCompareCard(
@@ -177,14 +180,14 @@ class _ProviderCard extends StatelessWidget {
             minWidth: 160,
             children: [
               NcStat(
-                label: strings.t('ipAccess'),
-                value: ipAccessLabel(strings, snapshot!.ipAccessType),
+                label: strings.t('ipTypeLabel'),
+                value: strings.t('ipv_${ipVerdict(snapshot).name}'),
                 icon: Icons.public_rounded,
               ),
               NcStat(
-                label: strings.t('ipStability'),
-                value: ipStabilityLabel(strings, snapshot),
-                icon: Icons.history_toggle_off_rounded,
+                label: strings.t('timezone'),
+                value: info.timezone ?? '—',
+                icon: Icons.schedule_rounded,
               ),
               NcStat(
                 label: strings.t('ispLocation'),

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_strings.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
+import '../services/windows_wifi.dart';
 import 'android_network_page.dart';
 import 'section_scaffold.dart';
 
@@ -23,6 +24,7 @@ class NearbyPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final windows = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
     final pad = NcSpace.page(MediaQuery.sizeOf(context).width);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -34,12 +36,14 @@ class NearbyPage extends StatelessWidget {
           accent: NcAccent.nearby,
         ),
         Expanded(
-          child: android
+          child: android || windows
               ? AndroidNetworkPage(
                   strings: strings,
                   onOpenSpeedTest: onOpenSpeedTest,
                   embedded: true,
                   sections: const [AndroidNetworkSection.nearby],
+                  // Windows lists Wi-Fi through its own netsh command.
+                  radio: windows ? WindowsWifi().call : null,
                 )
               : ListView(
                   padding: EdgeInsets.fromLTRB(pad, NcSpace.sm, pad, 120),
@@ -54,7 +58,7 @@ class NearbyPage extends StatelessWidget {
                             size: 36,
                           ),
                           const SizedBox(width: NcSpace.md),
-                          Expanded(child: Text(strings.t('nearbyAndroidOnly'))),
+                          Expanded(child: Text(strings.t('nearbyNotHere'))),
                         ],
                       ),
                     ),

@@ -231,6 +231,17 @@ class _HomeShellState extends State<HomeShell> {
         loading: _loadingNetwork,
         onRefresh: _refreshNetwork,
         storage: widget.storage,
+        onSaveWan: (wan) => _onProfileSaved(
+          NetworkProfile(
+            name: _profile.name,
+            gateway: _profile.gateway,
+            routerWanIp: wan,
+            switchIp: _profile.switchIp,
+            serverIp: _profile.serverIp,
+            remoteHost: _profile.remoteHost,
+            remotePort: _profile.remotePort,
+          ),
+        ),
       ),
       ShellPage.history => HistoryPage(
         strings: strings,

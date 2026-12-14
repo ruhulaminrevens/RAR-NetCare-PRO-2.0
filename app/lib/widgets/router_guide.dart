@@ -191,7 +191,12 @@ class _RouterGuideCardState extends State<RouterGuideCard> {
           Theme(
             data: theme.copyWith(dividerColor: Colors.transparent),
             child: ExpansionTile(
+              // Its own storage key, so it never reads the scroll offset that
+              // a surrounding list keeps under the same storage slot.
+              key: const PageStorageKey('routerLearn'),
               tilePadding: EdgeInsets.zero,
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              expandedAlignment: Alignment.centerLeft,
               childrenPadding: const EdgeInsets.only(bottom: NcSpace.sm),
               leading: const Icon(Icons.school_rounded),
               title: Text(strings.t('routerLearnTitle')),

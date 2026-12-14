@@ -7,12 +7,16 @@ class ReadingTrend extends StatelessWidget {
     required this.values,
     required this.label,
     this.height = 34,
+    this.color,
     super.key,
   });
 
   final List<double?> values;
   final String label;
   final double height;
+
+  /// The line color; the theme's primary color when left out.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +35,7 @@ class ReadingTrend extends StatelessWidget {
             values,
             low,
             high,
-            Theme.of(context).colorScheme.primary,
+            color ?? Theme.of(context).colorScheme.primary,
           ),
         ),
       ),
