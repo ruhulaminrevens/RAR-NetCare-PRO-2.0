@@ -96,6 +96,15 @@ class StorageService {
     await prefs.setStringList(_historyKey, limited.toList());
   }
 
+  /// Replaces the saved history, newest first, keeping at most 50 tests.
+  Future<void> saveHistory(List<SpeedTestResult> history) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+      _historyKey,
+      history.take(50).map((item) => jsonEncode(item.toJson())).toList(),
+    );
+  }
+
   Future<void> clearHistory() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_historyKey);

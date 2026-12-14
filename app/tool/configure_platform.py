@@ -25,6 +25,8 @@ def android():
     permissions = (
         "INTERNET", "ACCESS_NETWORK_STATE", "ACCESS_WIFI_STATE", "CHANGE_WIFI_STATE",
         "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "READ_PHONE_STATE",
+        "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_SPECIAL_USE", "POST_NOTIFICATIONS",
+        "RECEIVE_BOOT_COMPLETED",
     )
     declarations = [
         f'    <uses-permission android:name="android.permission.{permission}" />'
@@ -41,9 +43,25 @@ def android():
     if missing:
         edit(manifest, "    <application", "\n".join([*missing, "    <application"]))
     kotlin = ROOT / "android/app/src/main/kotlin/com/ruhulaminrevens/netcare_pro"
-    for filename in ("MainActivity.kt", "RadioDiagnostics.kt", "LocalDiscovery.kt"):
+    for filename in ("MainActivity.kt", "RadioDiagnostics.kt", "LocalDiscovery.kt", "LiveMeterService.kt", "GoogleAccount.kt"):
         shutil.copyfile(ROOT / "tool/android" / filename, kotlin / filename)
     edit(manifest, 'android:label="netcare_pro"', 'android:label="RAR NetCare PRO"')
+    # The live speed meter: an ongoing notification the user turns on in Settings.
+    edit(manifest, "    </application>", """        <service
+            android:name=".LiveMeterService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Live network speed and daily data meter that the user turns on in Settings" />
+        </service>
+        <receiver android:name=".LiveMeterBoot" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+    </application>""")
     edit(
         manifest,
         'android:icon="@mipmap/ic_launcher"',
@@ -71,6 +89,18 @@ def android():
     <path android:strokeColor="#69EACA" android:strokeWidth="5"
         android:strokeLineCap="round" android:strokeLineJoin="round"
         android:pathData="M24,54h12l8,-18l13,34l10,-22l6,6h11" />
+</vector>
+""",
+        encoding="utf-8",
+    )
+    # A one-colour status bar icon for the meter, used before the first speed reading.
+    (resources / "drawable/netcare_meter.xml").write_text(
+        """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.2"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M3,12h3l2,-5l3.5,10l2.5,-6l1.5,1.5h5.5" />
 </vector>
 """,
         encoding="utf-8",
@@ -105,6 +135,17 @@ android {
             signingConfig = signingConfigs.getByName(
                 if (releaseStore.isNullOrBlank()) "debug" else "netcareRelease"
             )'''
+    # Sign in with Google through Android's Credential Manager.
+    edit(gradle, 'flutter {\n    source = "../.."\n}\n', '''flutter {
+    source = "../.."
+}
+
+dependencies {
+    implementation("androidx.credentials:credentials:1.5.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+}
+''')
     source = (ROOT / gradle).read_text(encoding="utf-8")
     edit(gradle, old_signing if old_signing in source else
          'signingConfig = signingConfigs.getByName("debug")', new_signing)
@@ -118,6 +159,7 @@ def windows():
         "windows/runner/win32_window.cpp",
         "    case WM_ACTIVATE:\n",
         "    case WM_GETMINMAXINFO: {\n"
+        "      if (NetcareTrayPanelMode()) break;\n"
         "      auto info = reinterpret_cast<MINMAXINFO*>(lparam);\n"
         "      const double scale = FlutterDesktopGetDpiForHWND(hwnd) / 96.0;\n"
         "      info->ptMinTrackSize.x = Scale(420, scale);\n"
@@ -127,6 +169,27 @@ def windows():
         "\n"
         "    case WM_ACTIVATE:\n",
     )
+    edit("windows/runner/win32_window.cpp", '#include "resource.h"\n',
+         '#include "resource.h"\n\nbool NetcareTrayPanelMode();\n')
+    # The live speed meter in the notification area (show hidden icons).
+    for filename in ("netcare_tray.h", "netcare_tray.cpp"):
+        shutil.copyfile(ROOT / "tool/windows" / filename, ROOT / "windows/runner" / filename)
+    edit("windows/runner/CMakeLists.txt", '  "flutter_window.cpp"\n',
+         '  "flutter_window.cpp"\n  "netcare_tray.cpp"\n')
+    window = "windows/runner/flutter_window.cpp"
+    edit(window, '#include "flutter/generated_plugin_registrant.h"\n',
+         '#include "flutter/generated_plugin_registrant.h"\n#include "netcare_tray.h"\n')
+    edit(window, "  SetChildContent(flutter_controller_->view()->GetNativeWindow());\n",
+         "  SetChildContent(flutter_controller_->view()->GetNativeWindow());\n"
+         "  NetcareTrayAttach(flutter_controller_->engine(), GetHandle());\n")
+    edit(window, "void FlutterWindow::OnDestroy() {\n",
+         "void FlutterWindow::OnDestroy() {\n  NetcareTrayDetach();\n")
+    edit(window, "  switch (message) {\n    case WM_FONTCHANGE:",
+         "  if (std::optional<LRESULT> tray =\n"
+         "          NetcareTrayHandle(hwnd, message, wparam, lparam)) {\n"
+         "    return *tray;\n"
+         "  }\n\n"
+         "  switch (message) {\n    case WM_FONTCHANGE:")
     # Encode a small PNG-backed ICO using the same colors and signal as the Android icon.
     points = [(14, 32), (21, 32), (26, 21), (34, 42), (40, 28), (44, 32), (50, 32)]
 

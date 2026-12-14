@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৮.৩', 'Version 0.8.3'],
+    'version': ['সংস্করণ ০.৯.০', 'Version 0.9.0'],
     'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
     'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
     'autoUpdateCheck': [
@@ -1094,5 +1094,78 @@ class AppStrings {
       'এই device-এ কোনো Wi-Fi adapter পাওয়া যায়নি।',
       'No Wi-Fi adapter was found on this device.',
     ],
+    'liveMeter': ['লাইভ স্পিড মিটার', 'Live speed meter'],
+    'liveMeterNotification': [
+      'Notification panel-এ দেখান',
+      'Show in the notification panel',
+    ],
+    'liveMeterNotificationBody': [
+      'Active status, download, upload আর আজকের মোট data সবসময় notification-এ থাকবে।',
+      'Active status, download, upload and today\'s total data stay in your notifications.',
+    ],
+    'liveMeterBlocked': [
+      'এই app-এর notification বন্ধ আছে, তাই meter দেখা যাচ্ছে না।',
+      'Notifications are off for this app, so the meter can\'t show.',
+    ],
+    'liveMeterAllow': ['Notification চালু করুন', 'Turn on notifications'],
+    'liveToday': ['আজ মোট', 'Today total'],
+    'liveDown': ['ডাউনলোড', 'Download'],
+    'liveUp': ['আপলোড', 'Upload'],
+    'liveMeterNote': [
+      'Meter চালু থাকার সময়ের data গোনা হয়, প্রতিদিন রাত ১২টায় নতুন করে শুরু হয়। Notification থেকেও বন্ধ করতে পারবেন।',
+      'Data is counted while the meter is on and starts again at midnight. You can also turn it off from the notification.',
+    ],
+    'liveMeterTray': ['Taskbar tray-এ দেখান', 'Show in the taskbar tray'],
+    'liveMeterTrayBody': [
+      'Show hidden icons (^)-এ NetCare icon live speed দেখাবে। Click করলে active status, download, upload আর আজকের মোট data-র panel খুলবে।',
+      'The NetCare icon under show hidden icons (^) shows live speed. Click it for a panel with active status, download, upload and today\'s total data.',
+    ],
+    'trayKeepRunning': [
+      'Window বন্ধ করলেও tray-এ চালু থাকুক',
+      'Keep running in the tray when closed',
+    ],
+    'trayKeepRunningBody': [
+      'পুরোপুরি বন্ধ করতে tray icon-এ right-click করে Quit চাপুন।',
+      'To quit completely, right-click the tray icon and choose Quit.',
+    ],
+    'liveMeterTrayNote': [
+      'এই PC-তে app চালু থাকার সময়ের data গোনা হয়, প্রতিদিন রাত ১২টায় নতুন করে শুরু হয়।',
+      'Data is counted on this PC while the app runs and starts again at midnight.',
+    ],
+    'trayOpenApp': ['পুরো app খুলুন', 'Open the full app'],
+    'account': ['Account', 'Account'],
+    'accountBody': [
+      'Google দিয়ে sign in করলে আপনার speed test history cloud-এ backup থাকবে, phone বদলালেও ফিরে পাবেন। IP address backup হয় না।',
+      'Sign in with Google to back up your speed test history and get it back on a new phone. IP addresses are not backed up.',
+    ],
+    'accountSignIn': ['Google দিয়ে sign in', 'Sign in with Google'],
+    'accountNoBackup': ['এখনো backup হয়নি', 'Not backed up yet'],
+    'accountLastBackup': ['শেষ backup', 'Last backup'],
+    'accountBackUp': ['এখনই backup', 'Back up now'],
+    'accountSignOut': ['Sign out', 'Sign out'],
+    'accountDelete': ['Account delete করুন', 'Delete account'],
+    'accountDeleteTitle': ['Account delete করবেন?', 'Delete your account?'],
+    'accountDeleteBody': [
+      'আপনার NetCare PRO account আর cloud-এ রাখা সব speed test backup স্থায়ীভাবে মুছে যাবে। এই phone-এ থাকা test-গুলো থাকবে। এটা আর ফেরানো যাবে না।',
+      'Your NetCare PRO account and every speed test backed up in the cloud will be deleted for good. Tests saved on this phone stay. This can\'t be undone.',
+    ],
+    'accountDeleted': ['Account delete হয়েছে।', 'Your account was deleted.'],
+    'accountSignInFailed': [
+      'Sign in হয়নি। Internet দেখে আবার চেষ্টা করুন।',
+      'Sign-in didn\'t work. Check the internet and try again.',
+    ],
+    'accountCloudFailed': [
+      'Cloud backup-এ পৌঁছানো যায়নি। একটু পরে আবার চেষ্টা করুন।',
+      'Couldn\'t reach the cloud backup. Try again in a little while.',
+    ],
+    'accountDeleteFailed': [
+      'Account delete হয়নি। Internet দেখে আবার চেষ্টা করুন।',
+      'The account wasn\'t deleted. Check the internet and try again.',
+    ],
+    'accountSignInAgain': [
+      'নিরাপত্তার জন্য আগে sign out করে আবার sign in করুন, তারপর delete করুন।',
+      'For safety, sign out and sign in again, then delete.',
+    ],
+    'cancel': ['বাতিল', 'Cancel'],
   };
 }

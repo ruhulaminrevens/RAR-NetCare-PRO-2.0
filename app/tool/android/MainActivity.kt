@@ -13,6 +13,7 @@ import java.security.MessageDigest
 class MainActivity : FlutterActivity() {
     private val diagnostics by lazy { RadioDiagnostics(this) }
     private val discovery by lazy { LocalDiscovery(this) }
+    private val google by lazy { GoogleAccount(this) }
     private var permissionRequest: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -64,6 +65,82 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "netcare/account",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "signIn" -> {
+                    val clientId = call.argument<String>("clientId")
+                    if (clientId.isNullOrBlank()) {
+                        result.success(mapOf("error" to "failed"))
+                    } else {
+                        google.signIn(clientId) { result.success(it) }
+                    }
+                }
+                "signOut" -> google.signOut { result.success(null) }
+                else -> result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "netcare/live_meter",
+        ).setMethodCallHandler { call, result ->
+            val store = LiveUsageStore.get(this)
+            when (call.method) {
+                "status" -> result.success(liveStatus(store))
+                "requestNotifications" -> {
+                    if (Build.VERSION.SDK_INT >= 33 && !notificationsAllowed()) {
+                        requestAccess(result, Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        result.success(null)
+                    }
+                }
+                "start" -> {
+                    store.bangla = call.argument<Boolean>("bangla") == true
+                    store.enabled = true
+                    val started = runCatching { LiveMeterService.start(this) }.isSuccess
+                    if (!started) store.enabled = false
+                    result.success(started)
+                }
+                "stop" -> {
+                    store.enabled = false
+                    LiveMeterService.stop(this)
+                    result.success(null)
+                }
+                "language" -> {
+                    store.bangla = call.argument<Boolean>("bangla") == true
+                    result.success(null)
+                }
+                "openNotificationSettings" -> {
+                    val intent = if (Build.VERSION.SDK_INT >= 26) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    } else {
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.fromParts("package", packageName, null),
+                        )
+                    }
+                    result.success(runCatching { startActivity(intent) }.isSuccess)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    private fun notificationsAllowed(): Boolean =
+        getSystemService(android.app.NotificationManager::class.java)?.areNotificationsEnabled() != false
+
+    private fun liveStatus(store: LiveUsageStore): Map<String, Any> {
+        store.rollDay()
+        return mapOf(
+            "enabled" to store.enabled,
+            "running" to LiveMeterService.running,
+            "notifications" to notificationsAllowed(),
+            "down" to store.down,
+            "up" to store.up,
+        )
     }
 
     @Suppress("DEPRECATION")
