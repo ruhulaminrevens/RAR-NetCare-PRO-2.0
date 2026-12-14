@@ -1,4 +1,10 @@
-## A new look and deeper diagnostics
+## Clearer results and an ISP decision helper
+
+- **Home:** the Download, Upload, Ping and Jitter results take far less space and are coloured by how good they are.
+- **Nearby:** access points show signal bars, band and channel tags, counts per band, a Signal / Channel / Name sort, your own network pinned on top, and a Show all button for long lists.
+- **ISP:** a new Compare and choose card ranks your current ISP, other ISPs you have tested and plans you add by hand (monthly price, plan speed, rating). It looks at speed, cost per Mbps, ping, steadiness and rating, takes an optional monthly budget, and suggests the best fit with how it differs from your current ISP. A button opens a map search for ISPs near you. Prices and ratings are only what you enter, and everything stays on this device.
+
+## Earlier in 0.8.0: a new look and deeper diagnostics
 
 - **New design:** five sections (Home, Signal, Nearby, Tracker, ISP), each with its own colour, plus a live connection path on Home. Looping animations stop when the device asks for reduced motion.
 - **Signal:** a summary card for Wi-Fi and mobile data with a signal rating, what the connection is good for, likely problems with a fix, and a rough distance estimate. Phones with two SIMs show both.
