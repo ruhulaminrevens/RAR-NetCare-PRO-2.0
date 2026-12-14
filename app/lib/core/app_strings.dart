@@ -766,5 +766,279 @@ class AppStrings {
     ],
     'ispOneTest': ['১টি test', '1 test'],
     'ispTests': ['{n}টি test', '{n} tests'],
+    'routerGuideTitle': ['Router optimize', 'Router optimize'],
+    'routerGuideIntro': [
+      'আপনার connection মেপে দেখা হয়েছে, router-এর কোন setting বদলালে speed আর range ভালো হবে। App নিজে router-এ কিছু বদলায় না; নিচের value গুলো admin panel-এ নিজে বসাবেন।',
+      'Based on your measured connection, these router settings can improve speed and range. The app never changes the router itself; you apply the values in its admin page.',
+    ],
+    'routerOptimize': ['Optimize করুন', 'Optimize'],
+    'routerOptimizing': ['Check চলছে…', 'Checking…'],
+    'routerPlanReady': [
+      '{n}টা পরামর্শ, জরুরিগুলো আগে',
+      '{n} suggestions, most useful first',
+    ],
+    'routerOpenAdmin': ['Admin panel খুলুন', 'Open admin page'],
+    'routerAdminHint': [
+      'Browser-এ {url} খুলবে। Username/password সাধারণত router-এর নিচের sticker-এ থাকে।',
+      'Opens {url} in your browser. The username and password are usually on the sticker under the router.',
+    ],
+    'routerNoGateway': [
+      'Router-এর ঠিকানা পাওয়া যায়নি। Wi-Fi-তে connect থাকা অবস্থায় আবার চেষ্টা করুন।',
+      'The router address wasn\'t found. Try again while connected to Wi-Fi.',
+    ],
+    'routerBackupNote': [
+      'বদলানোর আগে প্রতিটা page-এর screenshot নিন, আর ISP-র PPPoE username/password হাতে রাখুন। ভুল হলে reset দিয়ে আবার বসাতে হবে।',
+      'Before changing anything, screenshot each page and keep your ISP\'s PPPoE username and password handy in case you need to reset.',
+    ],
+    'routerCopy': ['Copy', 'Copy'],
+    'routerCopied': ['Copy হয়েছে', 'Copied'],
+    'routerSetTo': ['দিন', 'Set to'],
+    'routerWhere': ['কোথায়', 'Where'],
+    'routerLevelFix': ['আগে ঠিক করুন', 'Fix first'],
+    'routerLevelImprove': ['ভালো হবে', 'Improves'],
+    'routerLevelCheck': ['দেখে নিন', 'Check'],
+    'routerLevelGood': ['ঠিক আছে', 'Looks good'],
+    'routerLearnTitle': [
+      'IPv4, IPv6 আর connection type কী',
+      'IPv4, IPv6 and connection types',
+    ],
+    'routerLearnIpv4': [
+      'IPv4: পুরনো ঠিকানা ব্যবস্থা (যেমন 103.x.x.x)। ঠিকানা কম বলে অনেক ISP কয়েকজন গ্রাহক-কে একটা IP share করায় (CGNAT)।',
+      'IPv4: the older address system (like 103.x.x.x). Addresses are scarce, so many ISPs share one among several customers (CGNAT).',
+    ],
+    'routerLearnIpv6': [
+      'IPv6: নতুন ব্যবস্থা, ঠিকানা অসংখ্য, তাই প্রতিটা device নিজের ঠিকানা পায়। Speed সাধারণত বাড়ে না, তবে CGNAT-এর ঝামেলা এড়ায়। দুটোই একসাথে চালু রাখা (dual stack) সবচেয়ে ভালো।',
+      'IPv6: the newer system with plenty of addresses, so each device gets its own. It rarely adds speed but avoids CGNAT trouble. Keeping both on (dual stack) works best.',
+    ],
+    'routerLearnWan': [
+      'WAN type: বাসার line সাধারণত PPPoE (username/password দিয়ে), dedicated বা অফিস line প্রায়ই Static IP (ISP যে IP, gateway, DNS দেয়)। ISP যা বলেছে সেটাই রাখুন, বদলাবেন না।',
+      'WAN type: home lines usually use PPPoE (username and password); dedicated or office lines often use Static IP (IP, gateway and DNS from the ISP). Keep whatever your ISP set; don\'t change it.',
+    ],
+    'routerLearnBands': [
+      '2.4 GHz দেয়াল পেরিয়ে দূরে যায় কিন্তু ধীর আর ভিড় বেশি; 5 GHz কাছে অনেক দ্রুত।',
+      '2.4 GHz reaches further through walls but is slower and more crowded; 5 GHz is much faster up close.',
+    ],
+    'rt_placement_title': ['Router-এর জায়গা বদলান', 'Move the router'],
+    'rt_placement_body': [
+      'Signal {rssi} dBm, দুর্বল। Router বাসার মাঝখানে, উঁচুতে, খোলা জায়গায় রাখুন; আলমারি, আয়না, microwave থেকে দূরে। Antenna খাড়া রাখুন। দূরের ঘরের জন্য cable দিয়ে একটা access point বা mesh ভালো কাজ করে।',
+      'Signal is {rssi} dBm, which is weak. Put the router centrally, up high and in the open, away from cabinets, mirrors and microwaves, with antennas upright. For far rooms, a cabled access point or mesh works well.',
+    ],
+    'rt_placement_where': [
+      'Router-এর অবস্থান (setting না)',
+      'Router placement (not a setting)',
+    ],
+    'rt_use5g_title': ['5 GHz ব্যবহার করুন', 'Use 5 GHz'],
+    'rt_use5g_body': [
+      'আপনি router-এর কাছেই আছেন, কিন্তু 2.4 GHz-এ। 5 GHz আলাদা নামে চালু করুন বা band steering চালু করুন; কাছে থাকলে speed কয়েক গুণ হতে পারে।',
+      'You\'re close to the router but on 2.4 GHz. Turn on 5 GHz under its own name, or band steering; up close it can be several times faster.',
+    ],
+    'rt_use5g_where': [
+      'Wireless › 5 GHz / Band steering / Smart Connect',
+      'Wireless › 5 GHz / Band steering / Smart Connect',
+    ],
+    'rt_far5g_title': [
+      'দূরে 2.4 GHz ভালো হতে পারে',
+      '2.4 GHz may suit far rooms',
+    ],
+    'rt_far5g_body': [
+      '5 GHz-এ signal দুর্বল। দূরের ঘরে 2.4 GHz বেশি স্থির থাকে; দুটো band-ই চালু রাখুন।',
+      'The 5 GHz signal is weak here. In far rooms 2.4 GHz holds steadier, so keep both bands on.',
+    ],
+    'rt_far5g_where': [
+      'Wireless › 2.4 GHz চালু রাখুন',
+      'Wireless › keep 2.4 GHz on',
+    ],
+    'rt_channel_title': ['Channel {best}-এ বদলান', 'Switch to channel {best}'],
+    'rt_channel_body': [
+      '{band}-এ channel {current}-এ আশপাশের network বেশি। Channel {best} সবচেয়ে ফাঁকা। Auto থেকে manual করে এটা দিন।',
+      'On {band}, channel {current} is crowded by nearby networks. Channel {best} is the least crowded; switch from Auto to it.',
+    ],
+    'rt_channel_where': ['Wireless › Channel', 'Wireless › Channel'],
+    'rt_channelOk_title': [
+      'Channel {channel} ঠিক আছে',
+      'Channel {channel} is fine',
+    ],
+    'rt_channelOk_body': [
+      'আশপাশের scan অনুযায়ী এর চেয়ে ফাঁকা channel নেই।',
+      'The nearby scan shows no clearly quieter channel.',
+    ],
+    'rt_width24_title': ['2.4 GHz-এ 20 MHz width', '20 MHz width on 2.4 GHz'],
+    'rt_width24_body': [
+      '40 MHz ভিড়ের জায়গায় অন্যদের সাথে ধাক্কা খায়, তাই speed ওঠানামা করে। 20 MHz বেশি স্থির।',
+      '40 MHz collides with neighbours in busy areas and makes speed swing; 20 MHz is steadier.',
+    ],
+    'rt_width24_where': [
+      'Wireless › Channel width / Bandwidth',
+      'Wireless › Channel width / Bandwidth',
+    ],
+    'rt_width5_title': ['5 GHz-এ 80 MHz width', '80 MHz width on 5 GHz'],
+    'rt_width5_body': [
+      '80 MHz দিলে 5 GHz-এ সবচেয়ে বেশি speed পাবেন। পুরনো device সমস্যা করলে 40 MHz দিন।',
+      '80 MHz gives the most speed on 5 GHz. If older devices struggle, use 40 MHz.',
+    ],
+    'rt_width5_where': [
+      'Wireless › Channel width / Bandwidth',
+      'Wireless › Channel width / Bandwidth',
+    ],
+    'rt_dns_title': ['দ্রুত DNS দিন', 'Use faster DNS'],
+    'rt_dns_body': [
+      'DNS উত্তর দিতে {ms} ms লাগছে। এতে website খুলতে দেরি হয়। Router-এর DNS-এ এই দুটো দিন।',
+      'DNS takes {ms} ms to answer, which slows page loads. Set these two in the router\'s DNS.',
+    ],
+    'rt_dns_where': [
+      'WAN / Internet › DNS (Primary, Secondary)',
+      'WAN / Internet › DNS (Primary, Secondary)',
+    ],
+    'rt_ipv6On_title': ['IPv6 চালু আছে', 'IPv6 is on'],
+    'rt_ipv6On_body': [
+      'আপনার device একটা global IPv6 ঠিকানা পেয়েছে। এভাবেই রাখুন।',
+      'This device has a global IPv6 address. Leave it on.',
+    ],
+    'rt_ipv6Off_title': ['IPv6 পাওয়া যায়নি', 'No IPv6 found'],
+    'rt_ipv6Off_body': [
+      'ISP IPv6 দিলে router-এ চালু করুন (সাধারণত Auto / DHCPv6 / SLAAC)। ISP না দিলে বন্ধই থাকুক, ক্ষতি নেই।',
+      'If your ISP offers IPv6, turn it on in the router (usually Auto / DHCPv6 / SLAAC). If not, leaving it off is fine.',
+    ],
+    'rt_ipv6Off_where': [
+      'IPv6 › Enable, WAN type ISP যা বলে',
+      'IPv6 › Enable, WAN type as your ISP says',
+    ],
+    'rt_cgnat_title': [
+      'Shared IP: port forwarding কাজ করবে না',
+      'Shared IP: port forwarding won\'t work',
+    ],
+    'rt_cgnat_body': [
+      'আপনার line CGNAT-এ। Router-এ port forwarding, DDNS বা CCTV remote দেখা কাজ করবে না। লাগলে ISP-র কাছে real/public IP চাইতে পারেন, বা Tailscale-এর মতো free VPN ব্যবহার করুন।',
+      'Your line is behind CGNAT, so port forwarding, DDNS and remote CCTV won\'t work. If you need them, ask the ISP for a real public IP or use a free VPN like Tailscale.',
+    ],
+    'rt_ddns_title': ['IP বদলায়: DDNS নিন', 'Your IP changes: use DDNS'],
+    'rt_ddns_body': [
+      'Public IP আছে কিন্তু মাঝে মাঝে বদলায়। বাইরে থেকে ঢুকতে হলে router-এর free DDNS চালু করুন।',
+      'You have a public IP but it changes. To reach home from outside, turn on the router\'s free DDNS.',
+    ],
+    'rt_ddns_where': [
+      'Advanced › DDNS / Dynamic DNS',
+      'Advanced › DDNS / Dynamic DNS',
+    ],
+    'rt_security_title': ['Wi-Fi নিরাপত্তা', 'Wi-Fi security'],
+    'rt_security_body': [
+      'Security WPA2 (AES) বা WPA3 রাখুন, TKIP/WEP না। WPS বন্ধ করুন, আর admin password default থেকে বদলান। অচেনা device ঢুকলে speed কমে যায়।',
+      'Use WPA2 (AES) or WPA3, not TKIP or WEP. Turn WPS off and change the default admin password. Unknown devices on your Wi-Fi eat speed.',
+    ],
+    'rt_security_where': [
+      'Wireless › Security; System › Admin password',
+      'Wireless › Security; System › Admin password',
+    ],
+    'rt_firmware_title': ['Firmware update', 'Firmware update'],
+    'rt_firmware_body': [
+      'নতুন firmware-এ speed, স্থিরতা আর security-র fix থাকে। Update চলাকালীন power বন্ধ করবেন না।',
+      'New firmware brings speed, stability and security fixes. Don\'t cut the power while it updates.',
+    ],
+    'rt_firmware_where': [
+      'System Tools › Firmware upgrade',
+      'System Tools › Firmware upgrade',
+    ],
+    'rt_reboot_title': ['মাঝে মাঝে restart', 'Restart now and then'],
+    'rt_reboot_body': [
+      'সস্তা router অনেকদিন চললে গরম হয়ে ধীর হয়। সপ্তাহে একবার restart (অনেক router-এ schedule করা যায়) আর বাতাস চলাচলের জায়গা দিন।',
+      'Budget routers slow down when they run hot for days. Restart weekly (many can schedule it) and give them airflow.',
+    ],
+    'rt_use5g_where_tp': [
+      'TP-Link: Advanced › Wireless › Wireless Settings › 5GHz চালু; Smart Connect',
+      'TP-Link: Advanced › Wireless › Wireless Settings › enable 5GHz; Smart Connect',
+    ],
+    'rt_channel_where_tp': [
+      'TP-Link: Advanced › Wireless › Wireless Settings › Channel (পুরনো model: Wireless › Wireless Settings)',
+      'TP-Link: Advanced › Wireless › Wireless Settings › Channel (older models: Wireless › Wireless Settings)',
+    ],
+    'rt_width24_where_tp': [
+      'TP-Link: Advanced › Wireless › Wireless Settings › 2.4GHz › Channel Width',
+      'TP-Link: Advanced › Wireless › Wireless Settings › 2.4GHz › Channel Width',
+    ],
+    'rt_width5_where_tp': [
+      'TP-Link: Advanced › Wireless › Wireless Settings › 5GHz › Channel Width',
+      'TP-Link: Advanced › Wireless › Wireless Settings › 5GHz › Channel Width',
+    ],
+    'rt_dns_where_tp': [
+      'TP-Link: Advanced › Network › Internet › Advanced › DNS Address (পুরনো model: DHCP › DHCP Settings)',
+      'TP-Link: Advanced › Network › Internet › Advanced › DNS Address (older models: DHCP › DHCP Settings)',
+    ],
+    'rt_ipv6Off_where_tp': [
+      'TP-Link: Advanced › IPv6 › Internet',
+      'TP-Link: Advanced › IPv6 › Internet',
+    ],
+    'rt_ddns_where_tp': [
+      'TP-Link: Advanced › Network › Dynamic DNS (TP-Link DDNS free)',
+      'TP-Link: Advanced › Network › Dynamic DNS (TP-Link DDNS is free)',
+    ],
+    'rt_security_where_tp': [
+      'TP-Link: Advanced › Wireless › Wireless Settings › Security; Advanced › Wireless › WPS বন্ধ; System › Administration',
+      'TP-Link: Advanced › Wireless › Wireless Settings › Security; Advanced › Wireless › WPS off; System › Administration',
+    ],
+    'rt_firmware_where_tp': [
+      'TP-Link: Advanced › System › Firmware Update',
+      'TP-Link: Advanced › System › Firmware Update',
+    ],
+    'rt_far5g_where_tp': [
+      'TP-Link: Advanced › Wireless › Wireless Settings › 2.4GHz চালু রাখুন',
+      'TP-Link: Advanced › Wireless › Wireless Settings › keep 2.4GHz on',
+    ],
+    'ipCardTitle': [
+      'আপনার IP: dedicated না shared?',
+      'Your IP: dedicated or shared?',
+    ],
+    'ipv_dedicated': [
+      'Dedicated / real public IP',
+      'Dedicated / real public IP',
+    ],
+    'ipv_dedicated_body': [
+      'Router নিজের public IP পেয়েছে, আর এখন পর্যন্ত বদলায়নি। এটা dedicated (static) IP-র মতোই।',
+      'Your router holds its own public IP, and it hasn\'t changed so far. That matches a dedicated (static) IP.',
+    ],
+    'ipv_publicDynamic': [
+      'Real public IP, কিন্তু বদলায়',
+      'Real public IP, but it changes',
+    ],
+    'ipv_publicDynamic_body': [
+      'IP-টা আপনার নিজের, কারো সাথে share না। তবে মাঝে মাঝে বদলায়, তাই এটা dynamic, dedicated না।',
+      'The IP is yours alone, not shared, but it changes now and then, so it\'s dynamic rather than dedicated.',
+    ],
+    'ipv_publicNew': ['Real public IP', 'Real public IP'],
+    'ipv_publicNew_body': [
+      'IP-টা আপনার নিজের, share না। এটা static কি না বুঝতে আরও কয়েক দিন check হতে দিন।',
+      'The IP is yours alone. Let it be checked over a few days to see whether it stays the same.',
+    ],
+    'ipv_shared': ['Shared IP (CGNAT)', 'Shared IP (CGNAT)'],
+    'ipv_shared_body': [
+      'ISP আপনাকে আরও কয়েকজন গ্রাহক-এর সাথে একটা public IP share করাচ্ছে। Router-এর WAN IP আর internet-এ দেখা IP আলাদা।',
+      'Your ISP shares one public IP among several customers. The router\'s WAN IP differs from the IP the internet sees.',
+    ],
+    'ipv_mobile': ['Mobile data: shared IP', 'Mobile data: shared IP'],
+    'ipv_mobile_body': [
+      'Mobile operator সবসময় অনেকের মধ্যে IP share করায়। Wi-Fi-তে connect করে check করুন।',
+      'Mobile operators always share IPs among many users. Connect to Wi-Fi to check your line.',
+    ],
+    'ipv_unknown': ['এখনো নিশ্চিত না', 'Not sure yet'],
+    'ipv_unknown_body': [
+      'Router নিজের WAN IP জানায়নি। নিচের ধাপে নিজে মিলিয়ে নিন।',
+      'The router didn\'t report its WAN IP. Check it yourself with the steps below.',
+    ],
+    'ipUnknownSteps': [
+      '১. Signal tab-এ Admin panel খুলুন বা browser-এ {gateway} লিখুন।\n২. Status বা WAN/Internet page-এ WAN IP দেখুন।\n৩. সেটা Tracker › নিজের নেটওয়ার্ক-এ "রাউটারের WAN IP" ঘরে লিখে Save করুন। Public IP ({public}) একই হলে আপনার IP real, আলাদা হলে shared।',
+      '1. Open the admin page from the Signal tab, or type {gateway} in a browser.\n2. Find the WAN IP on the Status or WAN/Internet page.\n3. Enter it as "Router WAN IP" under Tracker › My network and save. If it matches your public IP ({public}), the IP is real; if not, it\'s shared.',
+    ],
+    'ipRouterWan': ['Router-এর WAN IP', 'Router WAN IP'],
+    'ipFromRouter': ['router থেকে পড়া', 'read from router'],
+    'ipFromYou': ['আপনার দেওয়া', 'entered by you'],
+    'ipNotReported': ['জানা যায়নি', 'Not reported'],
+    'ipChanges': ['IP বদলায়?', 'Does it change?'],
+    'ipSpeedSteady': ['Speed স্থিরতা', 'Speed steadiness'],
+    'ipSteadyValue': ['{p}% test গড়ের কাছে', '{p}% of tests near average'],
+    'ipSteadyNone': ['আরও test লাগবে', 'Needs more tests'],
+    'ipBandwidthNote': [
+      'Dedicated IP মানে নিজের ঠিকানা, নিজের আলাদা speed না। Speed ওঠানামা করে ISP-র shared bandwidth আর সন্ধ্যার ব্যস্ত সময়ের জন্য। Speed স্থিরতা কম হলে ISP-কে সেই সময়ের test দেখান।',
+      'A dedicated IP is your own address, not your own bandwidth. Speed swings come from the ISP\'s shared bandwidth and busy evening hours. If steadiness is low, show the ISP your tests from those times.',
+    ],
+    'ipRouterSeen': ['Router: {name}', 'Router: {name}'],
   };
 }

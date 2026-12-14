@@ -206,6 +206,7 @@ class _HomeShellState extends State<HomeShell> {
       ShellPage.signal => SignalPage(
         strings: strings,
         snapshot: _snapshot,
+        onRefreshNetwork: _refreshNetwork,
         onOpenSpeedTest: openHome,
       ),
       ShellPage.nearby => NearbyPage(

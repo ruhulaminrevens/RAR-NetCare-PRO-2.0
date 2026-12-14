@@ -75,6 +75,9 @@ class NetworkSnapshot {
     this.routerWanIp,
     this.publicInfo,
     this.ipObservation,
+    this.routerWanFromRouter = false,
+    this.routerName,
+    this.routerIsTpLink = false,
   });
 
   final DateTime timestamp;
@@ -91,9 +94,27 @@ class NetworkSnapshot {
   final PublicIpInfo? publicInfo;
   final IpObservation? ipObservation;
 
+  /// True when [routerWanIp] was read from the router itself (UPnP or
+  /// NAT-PMP) rather than typed in by the user.
+  final bool routerWanFromRouter;
+
+  /// The router's maker and model when it named itself, like
+  /// "TP-Link Archer C6".
+  final String? routerName;
+  final bool routerIsTpLink;
+
   bool get isMobile => connectionKinds.contains(ConnectionKind.mobile);
   bool get isWifi => connectionKinds.contains(ConnectionKind.wifi);
   bool get hasVpn => connectionKinds.contains(ConnectionKind.vpn);
+
+  /// A global IPv6 address (2000::/3) on this device means the ISP and
+  /// router hand out working IPv6.
+  bool get hasGlobalIpv6 => localAddresses.any((address) {
+    final value = address.trim().toLowerCase();
+    if (!value.contains(':')) return false;
+    final first = int.tryParse(value.split(':').first, radix: 16);
+    return first != null && first >= 0x2000 && first <= 0x3fff;
+  });
 
   IpAccessType get ipAccessType {
     final publicIp = publicInfo?.ip.trim();
@@ -152,6 +173,9 @@ class NetworkSnapshot {
       routerWanIp: routerWanIp,
       publicInfo: publicInfo,
       ipObservation: observation,
+      routerWanFromRouter: routerWanFromRouter,
+      routerName: routerName,
+      routerIsTpLink: routerIsTpLink,
     );
   }
 }

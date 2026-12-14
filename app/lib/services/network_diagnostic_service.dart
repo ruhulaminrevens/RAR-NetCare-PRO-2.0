@@ -6,11 +6,13 @@ import 'package:network_info_plus/network_info_plus.dart';
 
 import '../models/network_profile.dart';
 import 'public_ip_service.dart';
+import 'router_wan_service.dart';
 
 class NetworkDiagnosticService {
   final NetworkInfo _networkInfo = NetworkInfo();
   final Connectivity _connectivity = Connectivity();
   final PublicIpService _publicIpService = PublicIpService();
+  final RouterWanService _routerWanService = const RouterWanService();
 
   Future<NetworkSnapshot> inspect({NetworkProfile? profile}) async {
     final localFuture = _localNetworkData();
@@ -36,6 +38,10 @@ class NetworkDiagnosticService {
       detectedGateway,
       systemGateway,
     ]);
+    final manualWan = _firstNonEmpty([profile?.routerWanIp]);
+    final routerFuture = connectionKinds.contains(ConnectionKind.mobile)
+        ? Future<RouterInfo?>.value()
+        : _routerWanService.discover(gateway: selectedGateway);
     if (selectedGateway != null) {
       checks.add(
         await _probeWithFallback(
@@ -73,6 +79,8 @@ class NetworkDiagnosticService {
       );
     }
 
+    final router = await routerFuture;
+    final detectedWan = router?.wanIp;
     return NetworkSnapshot(
       timestamp: DateTime.now(),
       internetAvailable: internet.reachable || publicInfo != null,
@@ -81,7 +89,10 @@ class NetworkDiagnosticService {
       activeLocalIp: _activeLocalIp(local.interfaces, connectionKinds, wifiIp),
       wifiIp: wifiIp,
       gateway: selectedGateway,
-      routerWanIp: _firstNonEmpty([profile?.routerWanIp]),
+      routerWanIp: manualWan ?? detectedWan,
+      routerWanFromRouter: manualWan == null && detectedWan != null,
+      routerName: router?.name,
+      routerIsTpLink: router?.isTpLink ?? false,
       publicInfo: publicInfo,
       dnsLatencyMs: dnsLatency,
       tailscaleDetected: _tailscaleDetected(local, connectionKinds),

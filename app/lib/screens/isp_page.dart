@@ -9,6 +9,7 @@ import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
 import '../services/storage_service.dart';
 import '../widgets/isp_compare.dart';
+import '../widgets/ip_type_card.dart';
 import '../widgets/isp_insights.dart';
 import 'section_scaffold.dart';
 
@@ -69,6 +70,12 @@ class IspPage extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(pad, NcSpace.sm, pad, 120),
               children: [
                 _ProviderCard(strings: strings, snapshot: snapshot),
+                NcSectionLabel(strings.t('ipCardTitle')),
+                IpTypeCard(
+                  strings: strings,
+                  snapshot: snapshot,
+                  results: mine ?? const [],
+                ),
                 NcSectionLabel(strings.t('ispCompareTitle')),
                 IspCompareCard(
                   strings: strings,

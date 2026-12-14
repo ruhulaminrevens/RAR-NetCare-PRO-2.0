@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
 import '../core/network_labels.dart';
+import '../core/router_advice.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../models/network_profile.dart';
+import '../widgets/router_guide.dart';
 import 'android_network_page.dart';
 import 'section_scaffold.dart';
 
@@ -20,12 +22,14 @@ class SignalPage extends StatelessWidget {
     required this.strings,
     required this.snapshot,
     required this.onOpenSpeedTest,
+    this.onRefreshNetwork,
     super.key,
   });
 
   final AppStrings strings;
   final NetworkSnapshot? snapshot;
   final VoidCallback onOpenSpeedTest;
+  final Future<void> Function()? onRefreshNetwork;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -43,23 +47,34 @@ class SignalPage extends StatelessWidget {
                 strings: strings,
                 onOpenSpeedTest: onOpenSpeedTest,
                 embedded: true,
+                networkSnapshot: snapshot,
+                onRefreshNetwork: onRefreshNetwork,
                 sections: const [
                   AndroidNetworkSection.wifi,
                   AndroidNetworkSection.mobile,
                   AndroidNetworkSection.devices,
                 ],
               )
-            : _DesktopConnection(strings: strings, snapshot: snapshot),
+            : _DesktopConnection(
+                strings: strings,
+                snapshot: snapshot,
+                onRefreshNetwork: onRefreshNetwork,
+              ),
       ),
     ],
   );
 }
 
 class _DesktopConnection extends StatelessWidget {
-  const _DesktopConnection({required this.strings, required this.snapshot});
+  const _DesktopConnection({
+    required this.strings,
+    required this.snapshot,
+    this.onRefreshNetwork,
+  });
 
   final AppStrings strings;
   final NetworkSnapshot? snapshot;
+  final Future<void> Function()? onRefreshNetwork;
 
   @override
   Widget build(BuildContext context) {
@@ -148,6 +163,23 @@ class _DesktopConnection extends StatelessWidget {
             ],
           ),
         ),
+        if (onRefreshNetwork != null && snapshot?.isMobile != true) ...[
+          const SizedBox(height: NcSpace.lg),
+          RouterGuideCard(
+            strings: strings,
+            gateway: snapshot?.gateway,
+            routerName: snapshot?.routerName,
+            tpLink: snapshot?.routerIsTpLink ?? false,
+            facts: RouterFacts(
+              onWifi: snapshot?.isWifi ?? false,
+              hasIpv6: snapshot?.hasGlobalIpv6 ?? false,
+              ipAccess: snapshot?.ipAccessType,
+              ipStability: snapshot?.ipStability,
+              dnsMs: snapshot?.dnsLatencyMs,
+            ),
+            onAnalyze: onRefreshNetwork!,
+          ),
+        ],
       ],
     );
   }
