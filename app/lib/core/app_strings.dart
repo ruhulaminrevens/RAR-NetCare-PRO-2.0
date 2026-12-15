@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৯.৪', 'Version 0.9.4'],
+    'version': ['সংস্করণ ০.৯.৫', 'Version 0.9.5'],
     'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
     'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
     'autoUpdateCheck': [
@@ -1249,5 +1249,83 @@ class AppStrings {
       'Rises {ms}. Calls and games will lag while downloading. Turn on SQM or QoS if your router has it.',
     ],
     'andJoin': ['ও', 'and'],
+    'homeHealthTitle': ['Connection-এর অবস্থা', 'Connection health'],
+    'homeScoreHint': [
+      'Speed test ছাড়াই, এই মুহূর্তের router, DNS, ping, jitter আর loss দেখে।',
+      'From the router, DNS, ping, jitter and loss right now, without a speed test.',
+    ],
+    'homeMeasuring': ['মাপা হচ্ছে…', 'Measuring…'],
+    'homeIssueNone': [
+      'সব ঠিক আছে। Router, DNS আর ping সবই দ্রুত, কোনো packet হারাচ্ছে না।',
+      'All clear. The router, DNS and ping are fast and nothing is being lost.',
+    ],
+    'homeIssueOffline': [
+      'Internet পাওয়া যাচ্ছে না। Router বা cable দেখে আবার চেষ্টা করুন।',
+      'No internet. Check the router or cable, then try again.',
+    ],
+    'homeIssueLoss': [
+      '{value} packet হারাচ্ছে। Call ও game মাঝে মাঝে আটকাতে পারে।',
+      '{value} of packets are lost. Calls and games may stutter.',
+    ],
+    'homeIssuePing': [
+      'Ping {value}, স্বাভাবিকের চেয়ে বেশি। Game ও video call-এ দেরি লাগতে পারে।',
+      'Ping is {value}, higher than usual. Games and video calls may lag.',
+    ],
+    'homeIssueJitter': [
+      'Ping ওঠানামা করছে ({value})। Call-এ শব্দ ভেঙে যেতে পারে।',
+      'Ping is jumping around ({value}). Call audio may break up.',
+    ],
+    'homeIssueRouter': [
+      'Router পর্যন্ত যেতেই {value} লাগছে। Wi-Fi signal বা router-এর load দেখুন।',
+      'Just reaching the router takes {value}. Check the Wi-Fi signal or router load.',
+    ],
+    'homeIssueDns': [
+      'Website-এর নাম খুঁজতে {value} লাগছে। DNS 1.1.1.1 দিলে page দ্রুত খুলতে পারে।',
+      'Looking up site names takes {value}. DNS 1.1.1.1 may open pages faster.',
+    ],
+    'homeInsights': ['আপনার connection সম্পর্কে', 'About your connection'],
+    'homeTapHint': ['বিস্তারিত দেখতে tap করুন', 'Tap any item for details'],
+    'insightCgnatTitle': ['Shared IP (CGNAT)', 'Shared IP (CGNAT)'],
+    'insightCgnatBody': [
+      'আপনার ISP একটা public IP অনেক গ্রাহকের সাথে ভাগ করে। Browsing-এ কোনো সমস্যা নেই, তবে port forwarding, বাইরে থেকে CCTV বা নিজের server-এ ঢোকা কাজ করবে না। দরকার হলে ISP-এর কাছে real IP চাইতে পারেন।',
+      'Your ISP shares one public IP among many customers. Browsing is fine, but port forwarding and reaching a CCTV or your own server from outside won\'t work. You can ask the ISP for a real IP if you need one.',
+    ],
+    'insightPublicTitle': ['নিজস্ব public IP', 'Your own public IP'],
+    'insightPublicBody': [
+      'আপনার router-এ সরাসরি public IP আছে। Port forwarding আর বাইরে থেকে ঢোকা কাজ করবে, তাই router-এর password শক্ত রাখুন।',
+      'Your router has its own public IP. Port forwarding and remote access work, so keep the router password strong.',
+    ],
+    'insightTailscaleTitle': ['Tailscale চালু', 'Tailscale is on'],
+    'insightTailscaleBody': [
+      'Tailscale আপনার device গুলোকে নিরাপদে জুড়ে রাখে। Exit node চালু থাকলে internet traffic অন্য জায়গা দিয়ে যায়, তখন speed কম আর ping বেশি দেখাতে পারে।',
+      'Tailscale links your devices securely. With an exit node on, internet traffic goes through another place, so speed can read lower and ping higher.',
+    ],
+    'insightVpnTitle': ['VPN চালু', 'VPN is on'],
+    'insightVpnBody': [
+      'VPN চালু থাকলে speed আর ping VPN server পর্যন্ত মাপা হয়, ISP-এর আসল মান না।',
+      'With a VPN on, speed and ping are measured to the VPN server, not your ISP\'s real values.',
+    ],
+    'insightIpv6Title': ['IPv6 আছে', 'IPv6 is on'],
+    'insightIpv6Body': [
+      'আপনার connection-এ IPv6 আছে। নতুন অনেক service এতে সরাসরি পৌঁছায়।',
+      'Your connection has IPv6. Many newer services reach you directly over it.',
+    ],
+    'insightNoIpv6Title': ['IPv6 নেই', 'No IPv6'],
+    'insightNoIpv6Body': [
+      'আপনার ISP এখনো IPv6 দিচ্ছে না। এখন বেশিরভাগ কাজে এতে সমস্যা হয় না।',
+      'Your ISP doesn\'t offer IPv6 yet. Today this doesn\'t affect most things.',
+    ],
+    'insightMobileTitle': ['Mobile data', 'Mobile data'],
+    'insightMobileBody': [
+      'Mobile data-তে speed test data খরচ করে। Speed signal আর tower-এর ভিড়ের সাথে বদলায়।',
+      'Speed tests use mobile data. Speed changes with signal and how busy the tower is.',
+    ],
+    'nearbyCaption': [
+      'আশেপাশের Wi-Fi ও device',
+      'Wi-Fi and devices around you',
+    ],
+    'ispCaption': ['Provider ও IP', 'Provider and IP'],
+    'openTracker': ['Live latency খুলুন', 'Open live latency'],
+    'close': ['বন্ধ করুন', 'Close'],
   };
 }

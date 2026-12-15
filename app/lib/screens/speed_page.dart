@@ -122,6 +122,7 @@ class _SpeedPageState extends State<SpeedPage> {
     return RefreshIndicator(
       onRefresh: widget.onRefreshNetwork,
       child: ListView(
+        key: const PageStorageKey('homePage'),
         padding: EdgeInsets.fromLTRB(
           MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
           20,
@@ -274,28 +275,46 @@ class _SpeedPageState extends State<SpeedPage> {
                     );
             },
           ),
-          const SizedBox(height: 18),
-          _IpIntelligenceCard(
-            strings: strings,
-            info: publicInfo,
-            snapshot: widget.snapshot,
-            loading: widget.loadingNetwork,
-            showPublicIp: _showPublicIp,
-            onTogglePublicIp: () {
-              setState(() => _showPublicIp = !_showPublicIp);
-            },
-            onCopyPublicIp: () => _copyPublicIp(publicInfo?.ip),
-          ),
           if (_result != null) ...[
             const SizedBox(height: 18),
             _TestFactsCard(strings: strings, result: _result!),
           ],
           const SizedBox(height: 18),
-          _NetworkSnapshotCard(
-            strings: strings,
-            snapshot: widget.snapshot,
-            loading: widget.loadingNetwork,
-            onRefresh: widget.onRefreshNetwork,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final ip = _IpIntelligenceCard(
+                strings: strings,
+                info: publicInfo,
+                snapshot: widget.snapshot,
+                loading: widget.loadingNetwork,
+                showPublicIp: _showPublicIp,
+                onTogglePublicIp: () {
+                  setState(() => _showPublicIp = !_showPublicIp);
+                },
+                onCopyPublicIp: () => _copyPublicIp(publicInfo?.ip),
+              );
+              final network = _NetworkSnapshotCard(
+                strings: strings,
+                snapshot: widget.snapshot,
+                loading: widget.loadingNetwork,
+                onRefresh: widget.onRefreshNetwork,
+              );
+              // Side by side on wide screens, so both fit in one view.
+              if (constraints.maxWidth >= 980) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: ip),
+                    const SizedBox(width: 18),
+                    Expanded(child: network),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [ip, const SizedBox(height: 18), network],
+              );
+            },
           ),
           const SizedBox(height: 28),
         ],
