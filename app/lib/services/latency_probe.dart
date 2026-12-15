@@ -54,6 +54,18 @@ class LatencyProbe {
     return lost * 100 / _results.length;
   }
 
+  /// The average change between neighbouring answered probes, in
+  /// milliseconds; null until three probes have answered.
+  double? get jitter {
+    final answered = _results.whereType<double>().toList();
+    if (answered.length < 3) return null;
+    var sum = 0.0;
+    for (var i = 1; i < answered.length; i++) {
+      sum += (answered[i] - answered[i - 1]).abs();
+    }
+    return sum / (answered.length - 1);
+  }
+
   LatencyTone get pingTone => pingToneOf(ping);
   LatencyTone get lossTone => lossToneOf(loss);
 

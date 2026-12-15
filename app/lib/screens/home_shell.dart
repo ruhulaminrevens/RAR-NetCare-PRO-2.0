@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
+import '../core/network_labels.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../measurement.dart';
@@ -9,6 +10,7 @@ import '../models/speed_test_result.dart';
 import '../services/network_check_service.dart';
 import '../services/account_service.dart';
 import '../services/desktop_tray.dart';
+import '../services/latency_probe.dart';
 import '../services/network_diagnostic_service.dart';
 import '../services/storage_service.dart';
 import '../services/update_controller.dart';
@@ -36,6 +38,7 @@ class HomeShell extends StatefulWidget {
     this.diagnostics,
     this.checkService,
     this.updates,
+    this.latencyProbe,
     super.key,
   });
 
@@ -47,6 +50,9 @@ class HomeShell extends StatefulWidget {
   final NetworkDiagnosticService? diagnostics;
   final NetworkCheckService? checkService;
   final UpdateController? updates;
+
+  /// For tests; Home makes its own live ping otherwise.
+  final LatencyProbe? latencyProbe;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -180,29 +186,40 @@ class _HomeShellState extends State<HomeShell> {
           snapshot: _snapshot,
           loading: _loadingNetwork,
           onRefresh: _refreshNetwork,
+          active: _page == ShellPage.home,
+          probe: widget.latencyProbe,
+          onOpenLatency: () => _openTracker(0),
           shortcuts: [
             HomeShortcut(
               label: strings.t('navSignal'),
               icon: Icons.network_wifi_rounded,
               accent: NcAccent.wifi,
+              caption: _snapshot == null
+                  ? null
+                  : connectionLabel(strings, _snapshot),
               onTap: () => _open(ShellPage.signal),
             ),
             HomeShortcut(
               label: strings.t('navNearby'),
               icon: Icons.wifi_find_rounded,
               accent: NcAccent.nearby,
+              caption: strings.t('nearbyCaption'),
               onTap: () => _open(ShellPage.nearby),
             ),
             HomeShortcut(
               label: strings.t('liveLatency'),
               icon: Icons.monitor_heart_rounded,
               accent: NcAccent.tracker,
+              caption: strings.t('openTracker'),
               onTap: () => _openTracker(0),
             ),
             HomeShortcut(
               label: strings.t('navIsp'),
               icon: Icons.business_rounded,
               accent: NcAccent.isp,
+              caption:
+                  _snapshot?.publicInfo?.providerName ??
+                  strings.t('ispCaption'),
               onTap: () => _open(ShellPage.isp),
             ),
           ],

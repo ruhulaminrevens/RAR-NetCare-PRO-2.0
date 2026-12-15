@@ -1,4 +1,13 @@
-## Where the problem is: a plain answer from the Tracker
+## A new Home page: live health at a glance
+
+- **Network health score:** Home now opens with a score out of 100 in a glowing ring, graded Excellent, Good, Fair or Poor. It weighs live ping, jitter, packet loss, the router's answer time and DNS.
+- **What's wrong, in one line:** under the score, one sentence names the biggest problem, for example a slow router or lost packets, or says everything looks fine.
+- **Live tiles:** ping (with a small live graph), jitter, packet loss, router and DNS update every 2 seconds while Home is open, with green, amber or red for good, fair or poor. Tap any tile to open the live latency tracker. The live ping stops while another tab is open or the app is in the background.
+- **About your connection:** short notes on what your connection is, such as a shared IP (CGNAT), a public IP, Tailscale, a VPN, mobile data, and whether you have IPv6. Tap one to read what it means for you.
+- **Shortcuts with details:** Signal, Nearby, Live latency and ISP are now cards that show a live detail, such as your connection type or your provider's name.
+- **Wide screens:** on a PC, the public IP card and the network snapshot sit side by side.
+
+## Earlier in 0.9.4: where the problem is, in plain words
 
 - **Where the problem is:** the Tracker's live check and saved full check now end with a short answer in plain words. It compares your router, two fast reference servers (Cloudflare and Google DNS) and the sites you use, then says whether a slowdown is in your Wi-Fi or router, on the whole line (weak signal or a busy tower on mobile data, the ISP's line on Wi-Fi), on one route only, or in DNS.
 - **One slow route, said clearly:** when Cloudflare answers in 13 ms but Google and YouTube take 270 ms, the app now says your connection is fine and only the route to Google and YouTube is slow, instead of blaming your signal.

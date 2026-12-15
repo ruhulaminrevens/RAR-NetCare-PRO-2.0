@@ -7,6 +7,7 @@ import 'package:netcare_pro/measurement.dart';
 import 'package:netcare_pro/models/network_profile.dart';
 import 'package:netcare_pro/screens/home_shell.dart';
 import 'package:netcare_pro/screens/monitor_page.dart';
+import 'package:netcare_pro/services/latency_probe.dart';
 import 'package:netcare_pro/services/network_check_service.dart';
 import 'package:netcare_pro/services/route_diagnostics_service.dart';
 import 'package:netcare_pro/services/network_diagnostic_service.dart';
@@ -164,6 +165,9 @@ void main() {
           home: HomeShell(
             storage: StorageService(),
             diagnostics: TestDiagnostics(),
+            latencyProbe: LatencyProbe(
+              connect: (_) async => const Duration(milliseconds: 4),
+            ),
             isBangla: false,
             themeMode: ThemeMode.dark,
             onLanguageChanged: (_) {},
@@ -229,6 +233,9 @@ void main() {
           home: HomeShell(
             storage: StorageService(),
             diagnostics: TestDiagnostics(),
+            latencyProbe: LatencyProbe(
+              connect: (_) async => const Duration(milliseconds: 4),
+            ),
             checkService: TestNetworkCheck(),
             isBangla: false,
             themeMode: ThemeMode.dark,
@@ -242,6 +249,18 @@ void main() {
       expect(Target.startup().token, isEmpty);
       expect(find.text("You're online"), findsOneWidget);
       expect(find.text('Your internet path'), findsOneWidget);
+      // Home now opens with the live health panel, so the speed test sits
+      // further down on a phone.
+      await tester.scrollUntilVisible(
+        find.text('Start test'),
+        300,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('homePage')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expect(find.text('Start test'), findsOneWidget);
       expect(find.text('Quick'), findsOneWidget);
       expect(find.text('Balanced'), findsOneWidget);
