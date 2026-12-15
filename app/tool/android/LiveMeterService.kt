@@ -24,9 +24,14 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Today's bytes and the meter's on/off choice, kept on the device only. */
 class LiveUsageStore private constructor(context: Context) {
@@ -88,6 +93,60 @@ class LiveUsageStore private constructor(context: Context) {
 }
 
 /**
+ * A light ping: the time one TCP handshake to a public resolver takes, kept
+ * for the last [size] tries. A handshake that does not finish counts as lost.
+ * A plain ICMP ping is not open to apps, so this stands in for it.
+ */
+class LatencyWindow(private val size: Int = 20) {
+    private val hosts = arrayOf("1.1.1.1", "8.8.8.8")
+    private val results = ArrayList<Double?>()
+    private var host = 0
+    private var missesInRow = 0
+
+    @Synchronized
+    fun target(): String = hosts[host]
+
+    @Synchronized
+    fun add(millis: Double?) {
+        results.add(millis)
+        if (results.size > size) results.removeAt(0)
+        if (millis == null) {
+            missesInRow += 1
+            // A network that blocks one resolver should not read as 100% loss.
+            if (missesInRow >= 5) {
+                host = (host + 1) % hosts.size
+                missesInRow = 0
+                results.clear()
+            }
+        } else {
+            missesInRow = 0
+        }
+    }
+
+    @Synchronized
+    fun reset() {
+        results.clear()
+        missesInRow = 0
+    }
+
+    /** The middle of the last five answers. */
+    @Synchronized
+    fun ping(): Double? {
+        val answered = results.filterNotNull()
+        if (answered.isEmpty()) return null
+        val recent = answered.takeLast(5).sorted()
+        return recent[recent.size / 2]
+    }
+
+    /** Lost tries in percent, once three have run. */
+    @Synchronized
+    fun loss(): Double? {
+        if (results.size < 3) return null
+        return results.count { it == null } * 100.0 / results.size
+    }
+}
+
+/**
  * Keeps an ongoing notification with the live download and upload speed,
  * whether the connection is active, and today's total data.
  */
@@ -130,6 +189,13 @@ class LiveMeterService : Service() {
     private var lastDown = -1L
     private var lastUp = -1L
     private var lastAt = 0L
+    private val latency = LatencyWindow()
+    private val prober: ExecutorService = Executors.newSingleThreadExecutor()
+    private val probing = AtomicBoolean(false)
+    private var ticks = 0L
+    private var lastLink = ""
+    // What the notification shows now; an unchanged second is not re-posted.
+    private var shown = ""
     private val tick = object : Runnable {
         override fun run() {
             sample()
@@ -151,9 +217,9 @@ class LiveMeterService : Service() {
             )
             channel.setShowBadge(false)
             channel.description = if (usage.bangla) {
-                "ডাউনলোড, আপলোড আর আজকের মোট ডেটা"
+                "ডাউনলোড, আপলোড, পিং আর আজকের মোট ডেটা"
             } else {
-                "Download, upload and today's total data"
+                "Download, upload, ping and today's total data"
             }
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
@@ -165,7 +231,8 @@ class LiveMeterService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val first = build(0.0, 0.0)
+        val (online, status) = link()
+        val first = build(0.0, 0.0, online, status)
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(NOTE_ID, first, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
@@ -183,6 +250,7 @@ class LiveMeterService : Service() {
     override fun onDestroy() {
         running = false
         handler.removeCallbacks(tick)
+        prober.shutdownNow()
         usage.flush()
         super.onDestroy()
     }
@@ -208,12 +276,52 @@ class LiveMeterService : Service() {
             lastAt = now
         }
         val screenOn = getSystemService(PowerManager::class.java)?.isInteractive != false
-        if (screenOn) {
-            runCatching {
-                getSystemService(NotificationManager::class.java).notify(NOTE_ID, build(down, up))
+        if (!screenOn) return
+        val (online, status) = link()
+        // A new or lost connection starts a fresh ping window.
+        if (status != lastLink) {
+            latency.reset()
+            lastLink = status
+        }
+        ticks += 1
+        // One small handshake every five seconds, only while the screen is on.
+        if (online && ticks % 5 == 1L) probe()
+        runCatching {
+            val note = build(down, up, online, status)
+            val key = note.extras.let {
+                "${it.getCharSequence(Notification.EXTRA_TITLE)}|" +
+                    "${it.getCharSequence(Notification.EXTRA_TEXT)}|" +
+                    "${it.getCharSequence(Notification.EXTRA_BIG_TEXT)}"
+            }
+            if (key != shown) {
+                getSystemService(NotificationManager::class.java).notify(NOTE_ID, note)
+                shown = key
             }
         }
     }
+
+    private fun probe() {
+        if (!probing.compareAndSet(false, true)) return
+        val started = runCatching {
+            prober.execute {
+                val host = latency.target()
+                val begin = SystemClock.elapsedRealtimeNanos()
+                val took = runCatching {
+                    Socket().use { it.connect(InetSocketAddress(host, 443), 1500) }
+                    (SystemClock.elapsedRealtimeNanos() - begin) / 1_000_000.0
+                }.getOrNull()
+                latency.add(took)
+                probing.set(false)
+            }
+        }
+        if (started.isFailure) probing.set(false)
+    }
+
+    private fun pingText(millis: Double?): String =
+        if (millis == null) "–" else "${Math.round(millis)} ms"
+
+    private fun lossText(percent: Double?): String =
+        if (percent == null) "–" else "${Math.round(percent)}%"
 
     private fun link(): Pair<Boolean, String> {
         val bangla = usage.bangla
@@ -257,9 +365,8 @@ class LiveMeterService : Service() {
         Icon.createWithBitmap(bitmap)
     }.getOrNull()
 
-    private fun build(down: Double, up: Double): Notification {
+    private fun build(down: Double, up: Double, online: Boolean, status: String): Notification {
         val bangla = usage.bangla
-        val (online, status) = link()
         val builder = if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(this, CHANNEL)
         } else {
@@ -287,10 +394,18 @@ class LiveMeterService : Service() {
         }
         val icon = if (online) speedIcon(down) else null
         if (icon != null) builder.setSmallIcon(icon) else builder.setSmallIcon(R.drawable.netcare_meter)
+        val quality = if (bangla) {
+            "পিং ${pingText(latency.ping())} · লস ${lossText(latency.loss())}"
+        } else {
+            "Ping ${pingText(latency.ping())} · Loss ${lossText(latency.loss())}"
+        }
+        val line = if (online) "$quality · $todayLabel $total" else "$status · $todayLabel $total"
+        val more = if (online) "$status\n$line\n$detail" else "$line\n$detail"
         builder
             .setContentTitle("↓ ${bytes(down)}/s   ↑ ${bytes(up)}/s")
-            .setContentText("$status · $todayLabel $total")
-            .setStyle(Notification.BigTextStyle().bigText("$status · $todayLabel $total\n$detail"))
+            .setContentText(line)
+            .setSubText(status)
+            .setStyle(Notification.BigTextStyle().bigText(more))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
