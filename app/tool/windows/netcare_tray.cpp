@@ -56,6 +56,40 @@ HWND g_strip = nullptr;
 bool g_strip_class = false;
 std::wstring g_strip_down;
 std::wstring g_strip_up;
+std::wstring g_strip_ping;
+std::wstring g_strip_loss;
+int g_ping_tone = 0;
+int g_loss_tone = 0;
+// What the strip shows now, so an unchanged second skips the redraw.
+std::wstring g_strip_drawn;
+
+// One colour per part of the strip, readable on a dark or a light taskbar.
+struct StripColor {
+  int red;
+  int green;
+  int blue;
+};
+
+StripColor PartColor(int part, bool light) {
+  // 0 download, 1 upload, then the tones good, fair, poor; 2 is "no reading".
+  switch (part) {
+    case 0:
+      return light ? StripColor{11, 122, 112} : StripColor{49, 214, 196};
+    case 1:
+      return light ? StripColor{91, 63, 214} : StripColor{169, 150, 255};
+    case 3:
+      return light ? StripColor{20, 138, 76} : StripColor{43, 212, 125};
+    case 4:
+      return light ? StripColor{161, 92, 0} : StripColor{255, 181, 71};
+    case 5:
+      return light ? StripColor{194, 40, 58} : StripColor{255, 107, 108};
+    default:
+      return light ? StripColor{70, 70, 70} : StripColor{200, 200, 200};
+  }
+}
+
+// A latency tone from the app (1 good, 2 fair, 3 poor) as a part colour.
+int TonePart(int tone) { return tone >= 1 && tone <= 3 ? tone + 2 : 2; }
 
 std::wstring Widen(const std::string& text) {
   if (text.empty()) {
@@ -198,6 +232,7 @@ LRESULT CALLBACK StripProc(HWND hwnd, UINT message, WPARAM wparam,
 }
 
 void HideStrip() {
+  g_strip_drawn.clear();
   if (g_strip != nullptr) {
     DestroyWindow(g_strip);
     g_strip = nullptr;
@@ -232,7 +267,9 @@ bool StripPlace(RECT* place, double* scale) {
                          tray.right > tray.left && tray.bottom > tray.top;
   const int gap = static_cast<int>(4 * *scale);
   if (bar.right - bar.left >= bar.bottom - bar.top) {
-    const int width = static_cast<int>(86 * *scale);
+    // Speed on the left; ping and loss beside it when the app sends them.
+    const int width =
+        static_cast<int>((g_strip_ping.empty() ? 86 : 150) * *scale);
     const int right =
         have_tray ? tray.left : bar.right - static_cast<int>(240 * *scale);
     *place = RECT{right - width - gap, bar.top, right - gap, bar.bottom};
@@ -272,6 +309,25 @@ void ShowStrip() {
     }
   }
 
+  const bool light = LightTaskbar();
+  const bool horizontal =
+      (place.right - place.left) > (place.bottom - place.top);
+  const bool columns = horizontal && !g_strip_ping.empty();
+  std::wstring drawn = g_strip_down + L"|" + g_strip_up + L"|" + g_strip_ping +
+                       L"|" + g_strip_loss + L"|" +
+                       std::to_wstring(g_ping_tone) + L"|" +
+                       std::to_wstring(g_loss_tone) + L"|" +
+                       (light ? L"l" : L"d") + L"|" +
+                       std::to_wstring(place.left) + L"," +
+                       std::to_wstring(place.top) + L"," +
+                       std::to_wstring(place.right) + L"," +
+                       std::to_wstring(place.bottom);
+  if (drawn == g_strip_drawn && IsWindowVisible(g_strip)) {
+    SetWindowPos(g_strip, HWND_TOPMOST, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    return;
+  }
+
   const int width = place.right - place.left;
   const int height = place.bottom - place.top;
   BITMAPINFO info{};
@@ -302,25 +358,40 @@ void ShowStrip() {
   HGDIOBJ old_font = SelectObject(dc, font);
   const int middle = height / 2;
   const int pad = static_cast<int>(4 * scale);
-  RECT upper{pad, 0, width - pad, middle};
-  RECT lower{pad, middle, width - pad, height};
+  const int split = columns ? static_cast<int>(86 * scale) : width;
+  RECT upper{pad, 0, split - pad, middle};
+  RECT lower{pad, middle, split - pad, height};
   DrawTextW(dc, g_strip_down.c_str(), -1, &upper,
             DT_LEFT | DT_BOTTOM | DT_SINGLELINE | DT_NOPREFIX);
   DrawTextW(dc, g_strip_up.c_str(), -1, &lower,
             DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+  if (columns) {
+    RECT ping{split, 0, width - pad, middle};
+    RECT loss{split, middle, width - pad, height};
+    DrawTextW(dc, g_strip_ping.c_str(), -1, &ping,
+              DT_LEFT | DT_BOTTOM | DT_SINGLELINE | DT_NOPREFIX);
+    DrawTextW(dc, g_strip_loss.c_str(), -1, &loss,
+              DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX);
+  }
   SelectObject(dc, old_font);
   DeleteObject(font);
   GdiFlush();
 
-  // White text becomes the taskbar's text color, with premultiplied alpha.
-  // Every pixel keeps a little alpha so a click anywhere on it lands here.
-  const bool light = LightTaskbar();
-  const int red = light ? 20 : 255;
-  const int green = light ? 20 : 255;
-  const int blue = light ? 20 : 255;
+  // White text takes each part's colour, with premultiplied alpha. Every
+  // pixel keeps a little alpha so a click anywhere on it lands here.
+  const StripColor parts[4] = {
+      PartColor(0, light), PartColor(1, light),
+      PartColor(TonePart(g_ping_tone), light),
+      PartColor(TonePart(g_loss_tone), light)};
   auto* pixels = static_cast<uint8_t*>(bits);
   const int count = width * height;
   for (int i = 0; i < count; ++i) {
+    const int x = i % width;
+    const int y = i / width;
+    const int part = (x >= split ? 2 : 0) + (y >= middle ? 1 : 0);
+    const int red = parts[part].red;
+    const int green = parts[part].green;
+    const int blue = parts[part].blue;
     uint8_t* pixel = pixels + static_cast<size_t>(i) * 4;
     int level = pixel[0];
     if (pixel[1] > level) {
@@ -347,6 +418,7 @@ void ShowStrip() {
   blend.AlphaFormat = AC_SRC_ALPHA;
   UpdateLayeredWindow(g_strip, screen, &origin, &size, dc, &source, 0, &blend,
                       ULW_ALPHA);
+  g_strip_drawn = drawn;
   SelectObject(dc, old_bitmap);
   DeleteObject(bitmap);
   DeleteDC(dc);
@@ -578,6 +650,10 @@ void NetcareTrayAttach(flutter::FlutterEngine* engine, HWND window) {
           if (Flag(args, "strip")) {
             g_strip_down = Widen(Text(args, "down"));
             g_strip_up = Widen(Text(args, "up"));
+            g_strip_ping = Widen(Text(args, "ping"));
+            g_strip_loss = Widen(Text(args, "loss"));
+            g_ping_tone = Number(args, "pingTone", 0);
+            g_loss_tone = Number(args, "lossTone", 0);
             ShowStrip();
           } else {
             HideStrip();

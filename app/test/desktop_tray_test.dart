@@ -3,12 +3,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:netcare_pro/core/app_strings.dart';
 import 'package:netcare_pro/services/desktop_tray.dart';
+import 'package:netcare_pro/services/latency_probe.dart';
 import 'package:netcare_pro/services/live_meter.dart';
 import 'package:netcare_pro/widgets/live_meter_card.dart';
 import 'package:netcare_pro/widgets/tray_panel.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _channel = MethodChannel('netcare/tray');
+
+LatencyProbe _fastProbe() =>
+    LatencyProbe(connect: (_) async => const Duration(milliseconds: 23));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -73,6 +77,7 @@ void main() {
       channel: _channel,
       place: LiveMeterPlace.tray,
       clock: () => now,
+      latency: _fastProbe(),
     );
     await tester.runAsync(() => tray.init(bangla: false));
     expect(tray.enabled, isTrue);
@@ -93,6 +98,10 @@ void main() {
     expect(args['strip'], isTrue);
     expect(args['down'], '↓ 3.00 MB/s');
     expect(args['up'], '↑ 1.00 MB/s');
+    expect(args['ping'], '23 ms');
+    expect(args['pingTone'], LatencyTone.good.index);
+    expect(args['loss'], endsWith('loss'));
+    expect(args['tip'], contains('Ping 23 ms'));
 
     await tester.runAsync(() => tray.setTaskbarSpeed(false));
     final off = calls.lastWhere((call) => call.method == 'update');
@@ -109,13 +118,21 @@ void main() {
   testWidgets('tray panel shows speed, today and opens the full app', (
     tester,
   ) async {
-    final tray = DesktopTray(channel: _channel, place: LiveMeterPlace.tray)
-      ..connected = true
-      ..kind = 'Ethernet'
-      ..counter.down = 1024 * 1024
-      ..counter.up = 1024;
+    final tray =
+        DesktopTray(
+            channel: _channel,
+            place: LiveMeterPlace.tray,
+            latency: _fastProbe(),
+          )
+          ..connected = true
+          ..kind = 'Ethernet'
+          ..counter.down = 1024 * 1024
+          ..counter.up = 1024;
     tray.counter.downRate = 2048;
-    tester.view.physicalSize = const Size(360, 300);
+    for (var i = 0; i < 3; i++) {
+      await tray.latency.probe();
+    }
+    tester.view.physicalSize = const Size(360, 384);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -126,6 +143,10 @@ void main() {
     expect(find.text('Ethernet · Active'), findsOneWidget);
     expect(find.text('2.00 KB/s'), findsOneWidget);
     expect(find.textContaining('1.00 MB'), findsWidgets);
+    expect(find.text('Ping'), findsOneWidget);
+    expect(find.text('23 ms'), findsOneWidget);
+    expect(find.text('Packet loss'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Open the full app'));
     await tester.pump();
@@ -135,7 +156,11 @@ void main() {
   testWidgets('settings card on Windows offers keep-running in the tray', (
     tester,
   ) async {
-    final tray = DesktopTray(channel: _channel, place: LiveMeterPlace.tray);
+    final tray = DesktopTray(
+      channel: _channel,
+      place: LiveMeterPlace.tray,
+      latency: _fastProbe(),
+    );
     await tester.runAsync(() => tray.init(bangla: false));
     await tester.pumpWidget(
       MaterialApp(

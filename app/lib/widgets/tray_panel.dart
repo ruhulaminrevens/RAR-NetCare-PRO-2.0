@@ -4,6 +4,7 @@ import '../core/app_strings.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../services/desktop_tray.dart';
+import '../services/latency_probe.dart';
 import '../services/live_meter.dart';
 
 /// The small panel that opens from the Windows tray icon: live speed,
@@ -84,6 +85,34 @@ class TrayPanel extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: NcSpace.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _Rate(
+                        icon: Icons.network_ping_rounded,
+                        label: strings.t('trayPing'),
+                        value: online ? pingText(tray.latency.ping) : '–',
+                        color: _toneColor(
+                          online ? tray.latency.pingTone : LatencyTone.none,
+                        ),
+                        compact: true,
+                      ),
+                    ),
+                    const SizedBox(width: NcSpace.sm),
+                    Expanded(
+                      child: _Rate(
+                        icon: Icons.signal_cellular_connected_no_internet_4_bar,
+                        label: strings.t('trayLoss'),
+                        value: online ? lossText(tray.latency.loss) : '–',
+                        color: _toneColor(
+                          online ? tray.latency.lossTone : LatencyTone.none,
+                        ),
+                        compact: true,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: NcSpace.sm),
                 Container(
                   padding: const EdgeInsets.all(NcSpace.md),
                   decoration: BoxDecoration(
@@ -142,12 +171,20 @@ class TrayPanel extends StatelessWidget {
   );
 }
 
+Color _toneColor(LatencyTone tone) => switch (tone) {
+  LatencyTone.good => NcTone.good.color,
+  LatencyTone.fair => NcTone.fair.color,
+  LatencyTone.poor => NcTone.poor.color,
+  LatencyTone.none => NcTone.neutral.color,
+};
+
 class _Rate extends StatelessWidget {
   const _Rate({
     required this.icon,
     required this.label,
     required this.value,
     required this.color,
+    this.compact = false,
   });
 
   final IconData icon;
@@ -155,9 +192,15 @@ class _Rate extends StatelessWidget {
   final String value;
   final Color color;
 
+  /// A shorter card for ping and loss, under the two speeds.
+  final bool compact;
+
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(NcSpace.md),
+    padding: EdgeInsets.symmetric(
+      horizontal: NcSpace.md,
+      vertical: compact ? NcSpace.sm : NcSpace.md,
+    ),
     decoration: BoxDecoration(
       gradient: LinearGradient(
         colors: [color.withValues(alpha: .22), color.withValues(alpha: .06)],
@@ -188,9 +231,9 @@ class _Rate extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
-              fontSize: 22,
+              fontSize: compact ? 17 : 22,
               fontWeight: FontWeight.w900,
             ),
           ),

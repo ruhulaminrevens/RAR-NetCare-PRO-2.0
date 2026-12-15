@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'latency_probe.dart';
 import 'live_meter.dart';
 
 /// The live speed meter for this device: the notification on Android, the
@@ -91,7 +92,9 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
     LiveMeterPlace? place,
     Future<SharedPreferences> Function()? preferences,
     DateTime Function()? clock,
-  }) : _channel = channel ?? const MethodChannel('netcare/tray'),
+    LatencyProbe? latency,
+  }) : latency = latency ?? LatencyProbe(),
+       _channel = channel ?? const MethodChannel('netcare/tray'),
        place =
            place ??
            (Platform.isWindows ? LiveMeterPlace.tray : LiveMeterPlace.none),
@@ -111,6 +114,9 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
   final Future<SharedPreferences> Function() _preferences;
   final DateTime Function() _clock;
 
+  /// Ping and packet loss, timed every few seconds while connected.
+  final LatencyProbe latency;
+
   @override
   final LiveMeterPlace place;
 
@@ -128,6 +134,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
   bool _ready = false;
   Timer? _timer;
   int _ticks = 0;
+  bool _ticking = false;
 
   @override
   bool get closeToTray => _closeToTray;
@@ -167,6 +174,17 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
   }
 
   Future<void> _tick() async {
+    // A slow answer from Windows must not let ticks pile up.
+    if (_ticking) return;
+    _ticking = true;
+    try {
+      await _tickOnce();
+    } finally {
+      _ticking = false;
+    }
+  }
+
+  Future<void> _tickOnce() async {
     final map = await _callMap('counters');
     if (map == null) return;
     counter.sample(
@@ -174,9 +192,15 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
       (map['up'] as num?)?.toInt() ?? 0,
       _clock(),
     );
+    final wasConnected = connected;
+    final oldKind = kind;
     connected = map['connected'] == true;
     kind = map['kind'] as String? ?? '';
+    // A new or lost connection starts a fresh ping window.
+    if (connected != wasConnected || kind != oldKind) latency.reset();
     _ticks += 1;
+    // One small handshake every three seconds: about 1 KB a minute.
+    if (connected && _ticks % 3 == 1) unawaited(_probe());
     if (_ticks % 15 == 0) await _saveUsage();
     if (!running) return;
     final icon = trayIconText(counter.downRate);
@@ -192,12 +216,29 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
     notifyListeners();
   }
 
-  /// The two lines shown on the taskbar beside the show-hidden-icons arrow.
+  Future<void> _probe() async {
+    await latency.probe();
+    notifyListeners();
+  }
+
+  /// The text shown on the taskbar beside the show-hidden-icons arrow: speed
+  /// on the left, ping and loss on the right. Windows colours each part.
   Map<String, Object?> get taskbarText => {
     'strip': _taskbarSpeed,
     'down': '↓ ${connected ? '${liveBytes(counter.downRate)}/s' : '–'}',
     'up': '↑ ${connected ? '${liveBytes(counter.upRate)}/s' : '–'}',
+    'ping': connected ? pingText(latency.ping) : '',
+    'loss': connected ? '${lossText(latency.loss)} loss' : '',
+    'pingTone': connected ? latency.pingTone.index : 0,
+    'lossTone': connected ? latency.lossTone.index : 0,
   };
+
+  /// "Ping 23 ms · Loss 0%", in the app's language.
+  String get latencyLine {
+    final ping = bangla ? 'পিং' : 'Ping';
+    final loss = bangla ? 'লস' : 'Loss';
+    return '$ping ${pingText(latency.ping)} · $loss ${lossText(latency.loss)}';
+  }
 
   /// "Wi-Fi · Active" or "Offline", in the app's language.
   String get linkLabel {
@@ -211,6 +252,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
     final text =
         'RAR NetCare PRO\n'
         '↓ ${liveBytes(counter.downRate)}/s   ↑ ${liveBytes(counter.upRate)}/s\n'
+        '${connected ? '$latencyLine\n' : ''}'
         '$linkLabel · $today ${liveBytes(counter.total)}';
     // Windows shows at most 127 characters.
     return text.length > 127 ? text.substring(0, 127) : text;
@@ -228,7 +270,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
       case 'panel':
         panel = true;
         notifyListeners();
-        await _call('showPanel', {'width': 360, 'height': 300});
+        await _call('showPanel', {'width': 360, 'height': 384});
       case 'full':
         panel = false;
         notifyListeners();

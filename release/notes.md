@@ -1,4 +1,12 @@
-## Speed on the taskbar and a sturdier update check
+## Colourful taskbar speed, ping and packet loss
+
+- **Windows taskbar:** the speed beside ^ is now in colour: download ↓ in teal, upload ↑ in violet. Beside it the ping and packet loss show too, green when good, amber when fair and red when poor.
+- **Windows mini panel:** clicking the speed opens the small panel, which now has **Ping** and **Packet loss** cards under download and upload.
+- **Android notification:** shows ping and loss under the speed, for example "Ping 23 ms · Loss 0% · Today 256 KB", with Wi-Fi or mobile data in the header.
+- **How it's measured:** every few seconds the app times one small connection to Cloudflare's 1.1.1.1 (or Google's 8.8.8.8 if that one is blocked), about 1 KB a minute. Loss is the share of the last 20 tries that got no answer. On Android it runs only while the screen is on.
+- **Lighter on the PC and phone:** the taskbar text is redrawn only when something on it changes, the phone notification is re-posted only when its text changes, and a slow second can no longer stack up meter updates.
+
+## Earlier in 0.9.2: speed on the taskbar and a sturdier update check
 
 - **Windows:** the download ↓ and upload ↑ speed now show as text on the taskbar, just left of the show-hidden-icons arrow (^). Click it for the small panel, or right-click for the menu. It hides during full-screen videos and games, and Settings › Live speed meter can turn it off.
 - **Windows tray icon:** it no longer changes while you hold the mouse button, so you can drag it out of the hidden icons onto the taskbar.

@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৯.২', 'Version 0.9.2'],
+    'version': ['সংস্করণ ০.৯.৩', 'Version 0.9.3'],
     'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
     'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
     'autoUpdateCheck': [
@@ -1187,5 +1187,7 @@ class AppStrings {
       'Download ↓ ও upload ↑ speed সবসময় taskbar-এ দেখা যাবে। Full screen-এ লুকিয়ে যায়।',
       'Download ↓ and upload ↑ speed stay visible on the taskbar, and hide in full screen.',
     ],
+    'trayPing': ['পিং', 'Ping'],
+    'trayLoss': ['প্যাকেট লস', 'Packet loss'],
   };
 }
