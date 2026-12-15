@@ -81,6 +81,10 @@ internal class RadioDiagnostics(private val context: Context) {
             "wifiRssi" to info?.rssi?.takeIf { it in -126..0 },
             "linkMbps" to info?.linkSpeed?.takeIf { it > 0 },
             "availableRamMb" to memory?.availMem?.div(1024 * 1024),
+            "lowMemory" to memory?.lowMemory,
+            "freeStorageMb" to runCatching {
+                android.os.StatFs(context.filesDir.absolutePath).availableBytes / (1024 * 1024)
+            }.getOrNull(),
         )
     }
 

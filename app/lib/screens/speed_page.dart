@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_strings.dart';
+import '../core/latency_verdict.dart';
 import '../core/network_labels.dart';
 import '../measurement.dart';
 import '../models/ip_intelligence.dart';
@@ -508,6 +509,8 @@ class _TestFactsCard extends StatelessWidget {
     final score = result.healthScore;
     final raw = result.measurement;
     final latency = raw?['https_or_loopback_http_latency'] as Map?;
+    final rise = loadedRise(latency);
+    final riseTone = rise == null ? null : loadedTone(rise);
     String latencyValue(String key) {
       final value = (latency?[key] as Map?)?['median_ms'] as num?;
       return value == null ? '—' : '${value.toStringAsFixed(1)} ms';
@@ -568,6 +571,28 @@ class _TestFactsCard extends StatelessWidget {
             _InfoRow(
               label: strings.t('uploadLatency'),
               value: latencyValue('during_upload_request'),
+            ),
+          ],
+          if (rise != null && riseTone != null) ...[
+            _InfoRow(
+              label: strings.t('loadedLatency'),
+              value: '+${rise.round()} ms',
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                strings
+                    .t(switch (riseTone) {
+                      NcTone.good => 'loadedGood',
+                      NcTone.fair => 'loadedFair',
+                      _ => 'loadedPoor',
+                    })
+                    .replaceAll('{ms}', '+${rise.round()} ms'),
+                style: TextStyle(
+                  color: riseTone.color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
           if (score != null)
