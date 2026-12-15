@@ -9,7 +9,9 @@ import '../services/network_check_service.dart';
 import '../services/storage_service.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
+import '../core/latency_verdict.dart';
 import '../widgets/reading_trend.dart';
+import '../widgets/verdict_panel.dart';
 
 class MonitorPage extends StatefulWidget {
   const MonitorPage({
@@ -257,6 +259,9 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
     }
   }
 
+  String _storageLabel(int mb) =>
+      mb >= 1024 ? '${(mb / 1024).toStringAsFixed(1)} GB' : '$mb MB';
+
   String _durationLabel(Duration duration) =>
       '${duration.inMinutes}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
 
@@ -404,6 +409,8 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
           report.routes.map(t).join(' · '),
           for (final target in _attempted(report.samples))
             '${target.label} (${target.method}): ${_summary(_attempts(target, report.samples))}',
+          for (final finding in _reportVerdict(report))
+            '• ${verdictText(widget.strings, finding)}',
         ].join('\n'),
       ),
     );
@@ -411,6 +418,36 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(t('copied'))));
     }
+  }
+
+  /// The verdict over the last few rounds on the current route.
+  List<VerdictFinding> _liveVerdict(CheckSample latest) {
+    final recent = _samples
+        .where((sample) => sample.route == latest.route)
+        .toList();
+    final window = recent.length > 5
+        ? recent.sublist(recent.length - 5)
+        : recent;
+    return judgeLatency(
+      mediansOf(window),
+      route: latest.route,
+      lowMemory: latest.lowMemory == true,
+      freeStorageMb: latest.freeStorageMb,
+    );
+  }
+
+  List<VerdictFinding> _reportVerdict(NetworkCheckReport report) {
+    final routes = report.routes.where((route) => route != 'routeChanged');
+    final last = report.samples.lastWhere(
+      (sample) => sample.freeStorageMb != null,
+      orElse: () => report.samples.last,
+    );
+    return judgeLatency(
+      mediansOf(report.samples),
+      route: routes.length == 1 ? routes.single : null,
+      lowMemory: report.samples.any((sample) => sample.lowMemory == true),
+      freeStorageMb: last.freeStorageMb,
+    );
   }
 
   Widget _cardTitle(IconData icon, String title, {Widget? trailing}) => Row(
@@ -533,6 +570,13 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
                         '${t('availableRam')} ${latest!.availableRamMb} MB',
                         color: NcPalette.idle,
                       ),
+                    if (latest?.freeStorageMb != null)
+                      NcTag(
+                        '${t('freeStorage')} ${_storageLabel(latest!.freeStorageMb!)}',
+                        color: latest.freeStorageMb! < lowStorageMb
+                            ? NcPalette.fair
+                            : NcPalette.idle,
+                      ),
                     if (vpn) NcTag(t('vpnActive'), color: NcPalette.amber),
                     if (tailscale) NcTag('Tailscale', color: NcPalette.amber),
                   ],
@@ -562,6 +606,13 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
                   ),
                 ],
               ),
+              if (latest != null && _liveVerdict(latest).isNotEmpty) ...[
+                const SizedBox(height: NcSpace.md),
+                VerdictPanel(
+                  strings: widget.strings,
+                  findings: _liveVerdict(latest),
+                ),
+              ],
               const SizedBox(height: NcSpace.md),
               NcGrid(
                 minWidth: 190,
@@ -611,6 +662,13 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
                   ],
                 ),
                 const SizedBox(height: NcSpace.md),
+                if (_reportVerdict(report).isNotEmpty) ...[
+                  VerdictPanel(
+                    strings: widget.strings,
+                    findings: _reportVerdict(report),
+                  ),
+                  const SizedBox(height: NcSpace.md),
+                ],
                 Text(t('reportSummaryHint'), style: muted),
                 const SizedBox(height: NcSpace.sm),
                 NcGrid(

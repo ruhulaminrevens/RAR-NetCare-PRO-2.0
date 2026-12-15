@@ -24,7 +24,17 @@ enum CheckTarget {
   final String method;
   final String? host;
 
-  static const defaults = {gateway, dns, endpoint, cloudflare, google};
+  /// Fast anycast references next to the sites people use most, so a slow
+  /// route can be told apart from a slow line.
+  static const defaults = {
+    gateway,
+    dns,
+    endpoint,
+    cloudflare,
+    googleDns,
+    google,
+    youtube,
+  };
 }
 
 class CheckSample {
@@ -35,6 +45,8 @@ class CheckSample {
     this.wifiRssi,
     this.linkMbps,
     this.availableRamMb,
+    this.lowMemory,
+    this.freeStorageMb,
   });
 
   final DateTime time;
@@ -44,6 +56,8 @@ class CheckSample {
   final int? wifiRssi;
   final int? linkMbps;
   final int? availableRamMb;
+  final bool? lowMemory;
+  final int? freeStorageMb;
 
   Map<String, Object?> toJson() => {
     'time': time.toUtc().toIso8601String(),
@@ -52,6 +66,8 @@ class CheckSample {
     'wifiRssi': wifiRssi,
     'linkMbps': linkMbps,
     'availableRamMb': availableRamMb,
+    'lowMemory': lowMemory,
+    'freeStorageMb': freeStorageMb,
   };
 
   factory CheckSample.fromJson(Map<String, Object?> json) {
@@ -67,6 +83,8 @@ class CheckSample {
       wifiRssi: json['wifiRssi'] as int?,
       linkMbps: json['linkMbps'] as int?,
       availableRamMb: json['availableRamMb'] as int?,
+      lowMemory: json['lowMemory'] as bool?,
+      freeStorageMb: json['freeStorageMb'] as int?,
     );
   }
 }
@@ -153,6 +171,8 @@ class NetworkCheckService {
       wifiRssi: end.wifiRssi,
       linkMbps: end.linkMbps,
       availableRamMb: end.availableRamMb,
+      lowMemory: end.lowMemory,
+      freeStorageMb: end.freeStorageMb,
     );
   }
 
@@ -169,7 +189,9 @@ class NetworkCheckService {
             gateway: InternetAddress.tryParse(m['gateway'] as String? ?? ''),
             wifiRssi: m['wifiRssi'] as int?,
             linkMbps: m['linkMbps'] as int?,
-            availableRamMb: m['availableRamMb'] as int?,
+            availableRamMb: (m['availableRamMb'] as num?)?.toInt(),
+            lowMemory: m['lowMemory'] as bool?,
+            freeStorageMb: (m['freeStorageMb'] as num?)?.toInt(),
           );
         }
       } on Exception {
@@ -270,6 +292,8 @@ class _Connection {
     this.wifiRssi,
     this.linkMbps,
     this.availableRamMb,
+    this.lowMemory,
+    this.freeStorageMb,
   });
 
   final String route;
@@ -278,4 +302,6 @@ class _Connection {
   final int? wifiRssi;
   final int? linkMbps;
   final int? availableRamMb;
+  final bool? lowMemory;
+  final int? freeStorageMb;
 }

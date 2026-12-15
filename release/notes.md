@@ -1,4 +1,13 @@
-## Colourful taskbar speed, ping and packet loss
+## Where the problem is: a plain answer from the Tracker
+
+- **Where the problem is:** the Tracker's live check and saved full check now end with a short answer in plain words. It compares your router, two fast reference servers (Cloudflare and Google DNS) and the sites you use, then says whether a slowdown is in your Wi-Fi or router, on the whole line (weak signal or a busy tower on mobile data, the ISP's line on Wi-Fi), on one route only, or in DNS.
+- **One slow route, said clearly:** when Cloudflare answers in 13 ms but Google and YouTube take 270 ms, the app now says your connection is fine and only the route to Google and YouTube is slow, instead of blaming your signal.
+- **New default checks:** Google DNS and YouTube join the default list, so the comparison works out of the box. You can still change the list with Edit targets.
+- **Phone memory and storage:** on Android the check notes when the phone is short of memory or has under 1 GB of free storage, since both make apps feel slow on a good connection. Free storage shows as a tag beside available RAM.
+- **Ping rise under load:** the speed test's facts now show how much ping grows while a download or upload is running, with a plain line on whether calls and games will stay smooth. Nothing extra is downloaded for this.
+- **Copy report** now includes these lines.
+
+## Earlier in 0.9.3: colourful taskbar speed, ping and packet loss
 
 - **Windows taskbar:** the speed beside ^ is now in colour: download ↓ in teal, upload ↑ in violet. Beside it the ping and packet loss show too, green when good, amber when fair and red when poor.
 - **Windows mini panel:** clicking the speed opens the small panel, which now has **Ping** and **Packet loss** cards under download and upload.

@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৯.৩', 'Version 0.9.3'],
+    'version': ['সংস্করণ ০.৯.৪', 'Version 0.9.4'],
     'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
     'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
     'autoUpdateCheck': [
@@ -1189,5 +1189,65 @@ class AppStrings {
     ],
     'trayPing': ['পিং', 'Ping'],
     'trayLoss': ['প্যাকেট লস', 'Packet loss'],
+    'verdictTitle': ['সমস্যা কোথায়', 'Where the problem is'],
+    'verdictWaiting': [
+      'Check চালু হলে এখানে দেখাবে সমস্যা router, line না কোনো নির্দিষ্ট site-এ।',
+      'Once the check runs, this shows whether a problem is in the router, the line or one site.',
+    ],
+    'verdictOffline': [
+      'কোনো server সাড়া দিচ্ছে না। Internet বন্ধ বা আটকে আছে।',
+      'No server answers. The internet is down or blocked.',
+    ],
+    'verdictLocalLink': [
+      'শুধু router পর্যন্ত যেতেই {ms} লাগছে। Wi-Fi signal বা router-এর load দেখুন।',
+      'Just reaching your router takes {ms}. Check the Wi-Fi signal or the router\'s load.',
+    ],
+    'verdictSlowMobile': [
+      'সব server-এই ping বেশি ({ms})। সাধারণত দুর্বল signal বা tower-এ ভিড়ের কারণে এমন হয়।',
+      'Every server is slow ({ms}). This usually means a weak signal or a busy tower.',
+    ],
+    'verdictSlowLine': [
+      'সব server-এই ping বেশি ({ms})। Router ঠিক থাকলে সমস্যা ISP-এর line-এ।',
+      'Every server is slow ({ms}). If the router is fine, the problem is on the ISP\'s line.',
+    ],
+    'verdictRouteSlow': [
+      'আপনার connection ঠিক আছে ({ms})। শুধু {names} ধীর বা সাড়া দিচ্ছে না, তাই সমস্যা ISP বা operator-এর ওই route-এ, আপনার signal বা router-এ না।',
+      'Your connection is fine ({ms}). Only {names} is slow or silent, so the problem is on the ISP\'s route there, not your signal or router.',
+    ],
+    'verdictRouteSlowNoRef': [
+      'শুধু {names} ধীর বা সাড়া দিচ্ছে না। বাকি server ঠিক থাকলে সমস্যা ওই route-এ।',
+      'Only {names} is slow or silent. If other servers are fine, the problem is on that route.',
+    ],
+    'verdictDnsSlow': [
+      'Website-এর নাম খুঁজতে {ms} লাগছে। DNS 1.1.1.1 বা 8.8.8.8 দিলে page দ্রুত খুলতে পারে।',
+      'Looking up site names takes {ms}. Setting DNS to 1.1.1.1 or 8.8.8.8 may open pages faster.',
+    ],
+    'verdictLowMemory': [
+      'Phone-এর memory প্রায় ভরা, তাই connection ভালো থাকলেও app ধীর লাগতে পারে।',
+      'Phone memory is nearly full, so apps can feel slow even on a good connection.',
+    ],
+    'verdictLowStorage': [
+      'Storage-এ মাত্র {size} খালি। এত কম জায়গায় app ও update ধীর হতে পারে।',
+      'Only {size} of storage is free. Apps and updates can slow down with so little space.',
+    ],
+    'verdictAllGood': [
+      'সব ঠিক আছে। Router, internet আর app server সবাই দ্রুত সাড়া দিচ্ছে ({ms})।',
+      'All good. The router, the internet and app servers answer quickly ({ms}).',
+    ],
+    'freeStorage': ['খালি storage', 'Free storage'],
+    'loadedLatency': ['Load-এ ping বাড়ে', 'Ping rise under load'],
+    'loadedGood': [
+      '{ms} বাড়ে। Download চলার সময়ও call ও game ঠিক থাকবে।',
+      'Rises {ms}. Calls and games stay smooth while downloading.',
+    ],
+    'loadedFair': [
+      '{ms} বাড়ে। বড় download চললে call-এ মাঝে মাঝে আটকাতে পারে।',
+      'Rises {ms}. Calls may stutter during big downloads.',
+    ],
+    'loadedPoor': [
+      '{ms} বাড়ে। Download চললে call ও game lag করবে। Router-এ SQM/QoS থাকলে চালু করুন।',
+      'Rises {ms}. Calls and games will lag while downloading. Turn on SQM or QoS if your router has it.',
+    ],
+    'andJoin': ['ও', 'and'],
   };
 }
