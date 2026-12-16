@@ -146,6 +146,8 @@ void main() {
     );
     expect(find.text('A new version is on Google Play'), findsOneWidget);
     expect(find.text('Download update'), findsNothing);
+    await tester.ensureVisible(find.text('Update from Google Play'));
+    await tester.pump();
     await tester.runAsync(() async {
       await tester.tap(find.text('Update from Google Play'));
       await Future<void>.delayed(const Duration(milliseconds: 50));

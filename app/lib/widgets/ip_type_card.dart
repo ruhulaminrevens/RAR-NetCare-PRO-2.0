@@ -60,7 +60,6 @@ class IpTypeCard extends StatelessWidget {
 
     return NcCard(
       accent: color,
-      highlight: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -7,6 +7,7 @@ import '../design/nc_tokens.dart';
 import '../measurement.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
+import '../services/device_info_service.dart';
 import '../services/network_check_service.dart';
 import '../services/account_service.dart';
 import '../services/desktop_tray.dart';
@@ -14,6 +15,7 @@ import '../services/latency_probe.dart';
 import '../services/network_diagnostic_service.dart';
 import '../services/storage_service.dart';
 import '../services/update_controller.dart';
+import '../widgets/account_dialog.dart';
 import '../widgets/home_hero.dart';
 import 'endpoint_dialog.dart';
 import 'history_page.dart';
@@ -24,8 +26,8 @@ import 'signal_page.dart';
 import 'speed_page.dart';
 import 'tracker_page.dart';
 
-/// Pages the shell can show. The first five have a place in the navigation;
-/// History and Settings open from the top bar.
+/// Pages the shell can show. The first six have a place in the navigation;
+/// Settings and the account open from the top bar.
 enum ShellPage { home, signal, nearby, tracker, isp, history, settings }
 
 class HomeShell extends StatefulWidget {
@@ -39,6 +41,7 @@ class HomeShell extends StatefulWidget {
     this.checkService,
     this.updates,
     this.latencyProbe,
+    this.deviceInfo,
     super.key,
   });
 
@@ -53,6 +56,9 @@ class HomeShell extends StatefulWidget {
 
   /// For tests; Home makes its own live ping otherwise.
   final LatencyProbe? latencyProbe;
+
+  /// For tests; Home reads the real device otherwise.
+  final DeviceInfoService? deviceInfo;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -79,18 +85,35 @@ class _HomeShellState extends State<HomeShell> {
     ShellPage.nearby,
     ShellPage.tracker,
     ShellPage.isp,
+    ShellPage.history,
   ];
 
   @override
   void initState() {
     super.initState();
+    _account.addListener(_onAccountChanged);
     _loadAll();
+  }
+
+  AccountState? _accountState;
+
+  /// Logging in merges the cloud backup into the saved records, so read
+  /// them again once the account settles.
+  Future<void> _onAccountChanged() async {
+    final state = _account.state;
+    if (state == _accountState) return;
+    _accountState = state;
+    if (state == AccountState.working) return;
+    final history = await widget.storage.loadHistory();
+    if (mounted) setState(() => _history = history);
   }
 
   @override
   void dispose() {
     _trackerSection.dispose();
-    _account.dispose();
+    _account
+      ..removeListener(_onAccountChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -125,6 +148,11 @@ class _HomeShellState extends State<HomeShell> {
     final history = await widget.storage.loadHistory();
     if (!mounted) return;
     setState(() => _history = history);
+    // Logged in: back the new record up straight away.
+    if (_account.user != null) {
+      final merged = await _account.backUp(history);
+      if (merged != null) await widget.storage.saveHistory(merged);
+    }
   }
 
   Future<void> _onProfileSaved(NetworkProfile profile) async {
@@ -166,6 +194,7 @@ class _HomeShellState extends State<HomeShell> {
     ShellPage.nearby => NcAccent.nearby,
     ShellPage.tracker => NcAccent.tracker,
     ShellPage.isp => NcAccent.isp,
+    ShellPage.history => NcAccent.records,
     _ => NcAccent.home,
   };
 
@@ -181,6 +210,9 @@ class _HomeShellState extends State<HomeShell> {
         onRefreshNetwork: _refreshNetwork,
         onResult: _onResult,
         onOpenFullCheck: () => _openTracker(0),
+        recent: _history,
+        onOpenRecords: () => _open(ShellPage.history),
+        deviceInfo: widget.deviceInfo,
         hero: HomeHero(
           strings: strings,
           snapshot: _snapshot,
@@ -269,6 +301,13 @@ class _HomeShellState extends State<HomeShell> {
         strings: strings,
         history: _history,
         onClear: _clearHistory,
+        account: _account,
+        onLogIn: () => showAccountDialog(
+          context: context,
+          strings: strings,
+          account: _account,
+          storage: widget.storage,
+        ),
       ),
       ShellPage.settings => SettingsPage(
         strings: strings,
@@ -321,6 +360,12 @@ class _HomeShellState extends State<HomeShell> {
         label: strings.t('navIsp'),
         accent: NcAccent.isp,
       ),
+      NcNavItem(
+        icon: Icons.receipt_long_outlined,
+        selectedIcon: Icons.receipt_long_rounded,
+        label: strings.t('navRecords'),
+        accent: NcAccent.records,
+      ),
     ];
     final nav = NcNavBar(
       items: items,
@@ -349,34 +394,60 @@ class _HomeShellState extends State<HomeShell> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (mainPage) ...[
-              const NcIconBadge(
-                icon: Icons.monitor_heart_rounded,
-                accent: NcAccent.home,
-                size: 32,
-              ),
-              const SizedBox(width: 10),
-            ],
+            const NcIconBadge(
+              icon: Icons.monitor_heart_rounded,
+              accent: NcAccent.home,
+              size: NcIconSize.row,
+            ),
+            const SizedBox(width: NcSpace.sm + 2),
+            // The brand stays in the bar on every page; each page names
+            // itself in its own header below.
             Flexible(
               child: Text(
-                switch (_page) {
-                  ShellPage.history => strings.t('history'),
-                  ShellPage.settings => strings.t('settings'),
-                  _ => 'RAR NetCare PRO',
-                },
+                'RAR NetCare PRO',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w900),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w900),
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: strings.t('history'),
-            isSelected: _page == ShellPage.history,
-            onPressed: () => _open(ShellPage.history),
-            icon: const Icon(Icons.history_rounded),
+          ListenableBuilder(
+            listenable: _account,
+            builder: (context, _) {
+              final user = _account.user;
+              return IconButton(
+                key: const ValueKey('accountAction'),
+                tooltip: user == null
+                    ? strings.t('accountLogIn')
+                    : '${strings.t('accountSignedInAs')} · ${user.email}',
+                onPressed: () => user == null
+                    ? showAccountDialog(
+                        context: context,
+                        strings: strings,
+                        account: _account,
+                        storage: widget.storage,
+                      )
+                    : _open(ShellPage.settings),
+                icon: user == null
+                    ? const Icon(Icons.account_circle_outlined)
+                    : CircleAvatar(
+                        radius: 13,
+                        backgroundColor: NcAccent.isp.color,
+                        child: Text(
+                          (user.name ?? user.email).characters.first
+                              .toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+              );
+            },
           ),
           IconButton(
             tooltip: strings.t('settings'),

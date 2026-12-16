@@ -310,5 +310,11 @@ jobs:
             exit 0
           fi
           (cd dist && sha256sum ./* > SHA256SUMS.tmp && mv SHA256SUMS.tmp SHA256SUMS.txt)
+          # Versions before 1.0.0, and any version with a suffix such as
+          # 1.1.0-beta, stay prereleases. 1.0.0 and later are normal releases.
+          prerelease=()
+          case "$(cat VERSION)" in
+            0.*|*-*) prerelease=(--prerelease) ;;
+          esac
           gh release create "$tag" dist/* --target "$GITHUB_SHA" \
-            --title "RAR NetCare PRO $tag" --notes-file release/notes.md --prerelease
+            --title "RAR NetCare PRO $tag" --notes-file release/notes.md "${prerelease[@]}"

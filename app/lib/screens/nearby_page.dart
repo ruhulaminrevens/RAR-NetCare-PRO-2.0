@@ -25,7 +25,6 @@ class NearbyPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final windows = !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
-    final pad = NcSpace.page(MediaQuery.sizeOf(context).width);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -46,7 +45,7 @@ class NearbyPage extends StatelessWidget {
                   radio: windows ? WindowsWifi().call : null,
                 )
               : ListView(
-                  padding: EdgeInsets.fromLTRB(pad, NcSpace.sm, pad, 120),
+                  padding: ncPagePadding(context),
                   children: [
                     NcCard(
                       accent: NcAccent.nearby.color,
@@ -55,7 +54,6 @@ class NearbyPage extends StatelessWidget {
                           const NcIconBadge(
                             icon: Icons.wifi_find_rounded,
                             accent: NcAccent.nearby,
-                            size: 36,
                           ),
                           const SizedBox(width: NcSpace.md),
                           Expanded(child: Text(strings.t('nearbyNotHere'))),

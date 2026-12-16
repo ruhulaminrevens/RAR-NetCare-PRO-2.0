@@ -7,6 +7,7 @@ import 'package:netcare_pro/measurement.dart';
 import 'package:netcare_pro/models/network_profile.dart';
 import 'package:netcare_pro/screens/home_shell.dart';
 import 'package:netcare_pro/screens/monitor_page.dart';
+import 'package:netcare_pro/services/device_info_service.dart';
 import 'package:netcare_pro/services/latency_probe.dart';
 import 'package:netcare_pro/services/network_check_service.dart';
 import 'package:netcare_pro/services/route_diagnostics_service.dart';
@@ -165,6 +166,7 @@ void main() {
           home: HomeShell(
             storage: StorageService(),
             diagnostics: TestDiagnostics(),
+            deviceInfo: _NoDevice(),
             latencyProbe: LatencyProbe(
               connect: (_) async => const Duration(milliseconds: 4),
             ),
@@ -233,6 +235,7 @@ void main() {
           home: HomeShell(
             storage: StorageService(),
             diagnostics: TestDiagnostics(),
+            deviceInfo: _NoDevice(),
             latencyProbe: LatencyProbe(
               connect: (_) async => const Duration(milliseconds: 4),
             ),
@@ -299,10 +302,11 @@ void main() {
       );
       expect(find.textContaining('No speed tests on this ISP'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('History'));
+      await tester.tap(navItem(5));
       await tester.pumpAndSettle();
       expect(find.text('No tests yet'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back'));
+      expect(find.text('Only on this device'), findsOneWidget);
+      await tester.tap(navItem(4));
       await tester.pumpAndSettle();
       expect(find.textContaining('No speed tests on this ISP'), findsOneWidget);
 
@@ -315,4 +319,9 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   }
+}
+
+class _NoDevice extends DeviceInfoService {
+  @override
+  Future<DeviceInfo> load() async => const DeviceInfo(model: 'Test device');
 }

@@ -1,4 +1,19 @@
-## A new Home page: live health at a glance
+## 1.0.0: the first full release
+
+- **One look across the app:** every page now uses the same cards, headings, spacing, text sizes and icon sizes. Card titles sit in one place with one icon size, numbers line up, and pages keep the same width on a wide PC screen.
+- **Clear empty and error states:** pages with nothing to show yet, such as Nearby without a Wi-Fi adapter, Route trace and CDN before a check, or ISP before a speed test, now say what to do next instead of showing a blank space.
+- **Log in or register on PC and phone:** make a NetCare PRO account with your email and a password, or sign in with Google on Android. Tap the account icon in the top bar, or Settings › Account and backup. A new account gets an email to confirm the address, and Forgot password sends a reset link.
+- **Records in the menu, backed up for you:** History is now Records, with its own place in the menu. When you're logged in, each new speed test is backed up to your account by itself, and Records shows whether your tests are only on this device or backed up. Public IP addresses are not backed up.
+- **Even tiles and tidy buttons:** the "What this speed handles" tiles are now all the same size, buttons share one height, and on a wide PC screen buttons keep a sensible width instead of stretching across the page. On Route trace the address box and the Trace button sit on one line.
+- **ISP suggestions for your city:** the ISP page now suggests well-known providers in Bangladesh to compare, such as Link3, Carnival or Dot Internet, under a heading with your city (from your IP). Tap one to add it with its price and speed, and the ISP name box suggests names as you type. The list is inside the app, so nothing is sent anywhere, and the map button now searches providers in your city. Check with a provider that they serve your area.
+- **Device information on Home:** a new card at the bottom of Home shows this phone or PC: name, model, operating system and build, RAM and storage use, CPU with cores, threads, clock and cache, running processes (Windows and Linux), GPU (Windows), battery, screen, up time, and your Wi-Fi version (for example Wi-Fi 6, 802.11ax) with what the adapter supports. It is read on the device only and never sent anywhere.
+- **Recent tests next to the speed test:** on laptops and PCs, the space under the speed gauge now shows your last three tests with a link to all records.
+- **Turn on Wi-Fi from Nearby:** when no Wi-Fi adapter is working, Nearby now has a button that opens your Wi-Fi or network settings, and a Check again button.
+- **History you can use:** History now opens with a summary of your tests (average and best download, average upload, typical ping) and a download trend line. You can filter by connection type, copy every test as CSV for a spreadsheet (your public IP is left out), and clearing history now asks first.
+- **Settings in groups:** General, Testing, Account and backup, App, and About and privacy, with links to the privacy policy and these release notes.
+- **Tidier top bar:** the app name stays in the top bar on every page, and the page's own heading shows its title once.
+
+## Earlier in 0.9.5: a new Home page with live health at a glance
 
 - **Network health score:** Home now opens with a score out of 100 in a glowing ring, graded Excellent, Good, Fair or Poor. It weighs live ping, jitter, packet loss, the router's answer time and DNS.
 - **What's wrong, in one line:** under the score, one sentence names the biggest problem, for example a slow router or lost packets, or says everything looks fine.

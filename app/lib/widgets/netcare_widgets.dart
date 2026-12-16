@@ -5,18 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 
+/// A plain NetCare card with the standard padding. Kept as a short name for
+/// [NcCard]; new code can use [NcCard] directly.
 class SectionCard extends StatelessWidget {
   const SectionCard({
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(NcSpace.card),
     this.accent,
     super.key,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
-
-  /// Optional colour for the card's top stripe.
   final Color? accent;
 
   @override
@@ -24,13 +24,14 @@ class SectionCard extends StatelessWidget {
       NcCard(padding: padding, accent: accent, child: child);
 }
 
+/// A speed or latency reading. It is the standard [NcMetricTile], so result
+/// tiles match the Home tiles exactly.
 class MetricTile extends StatelessWidget {
   const MetricTile({
     required this.label,
     required this.value,
     required this.unit,
     required this.icon,
-    this.color = const Color(0xFF31D6C4),
     this.tone = NcTone.neutral,
     this.caption,
     super.key,
@@ -40,7 +41,6 @@ class MetricTile extends StatelessWidget {
   final String value;
   final String unit;
   final IconData icon;
-  final Color color;
 
   /// A small line under the value, such as the same speed in MB/s.
   final String? caption;
@@ -49,84 +49,14 @@ class MetricTile extends StatelessWidget {
   final NcTone tone;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return SectionCard(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      accent: color,
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [color, Color.lerp(color, NcPalette.violet, .45)!],
-              ),
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: color.withValues(alpha: .3),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Icon(icon, color: Colors.white, size: 19),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium,
-                ),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: value,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: tone == NcTone.neutral ? null : tone.color,
-                          ),
-                        ),
-                        TextSpan(
-                          text: ' $unit',
-                          style: theme.textTheme.labelMedium,
-                        ),
-                      ],
-                    ),
-                    maxLines: 1,
-                  ),
-                ),
-                if (caption != null)
-                  Text(
-                    caption!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: context.ncMuted,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => NcMetricTile(
+    icon: icon,
+    label: label,
+    value: value,
+    unit: unit,
+    tone: tone,
+    caption: caption,
+  );
 }
 
 /// [mbps] in megabytes per second, the unit download managers show.
@@ -233,7 +163,7 @@ class SpeedGauge extends StatelessWidget {
                 if (!running && value != null)
                   Text(
                     megabytesPerSecond(value),
-                    style: Theme.of(context).textTheme.labelSmall
+                    style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: context.ncMuted),
                   ),
               ],

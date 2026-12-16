@@ -94,7 +94,6 @@ class _RouterGuideCardState extends State<RouterGuideCard> {
     final router = widget.routerName;
     return NcCard(
       accent: NcAccent.wifi.color,
-      highlight: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -103,7 +102,6 @@ class _RouterGuideCardState extends State<RouterGuideCard> {
               const NcIconBadge(
                 icon: Icons.router_rounded,
                 accent: NcAccent.wifi,
-                size: 48,
               ),
               const SizedBox(width: NcSpace.md),
               Expanded(
@@ -112,9 +110,7 @@ class _RouterGuideCardState extends State<RouterGuideCard> {
                   children: [
                     Text(
                       router ?? strings.t('routerGuideTitle'),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: theme.textTheme.titleMedium,
                     ),
                     if (widget.gateway != null)
                       Text(

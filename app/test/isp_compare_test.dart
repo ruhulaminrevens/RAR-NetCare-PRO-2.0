@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:netcare_pro/core/app_strings.dart';
+import 'package:netcare_pro/core/bd_isps.dart';
 import 'package:netcare_pro/core/isp_compare.dart';
 import 'package:netcare_pro/core/isp_report.dart';
 import 'package:netcare_pro/design/nc_theme.dart';
@@ -169,6 +170,107 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ispFindNearby')));
     await tester.pumpAndSettle();
     expect(opened.single.host, 'www.google.com');
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'Bangladesh ISP suggestions match, skip known ones and other countries',
+    () {
+      final all = ispSuggestions();
+      expect(all.length, 8);
+      expect(ispSuggestions(countryCode: 'US'), isEmpty);
+      expect(ispSuggestions(countryCode: 'bd'), isNotEmpty);
+      expect(ispSuggestions(query: 'link').first.name, 'Link3 Technologies');
+      expect(ispSuggestions(query: 'grameen').single.name, 'Grameenphone');
+      expect(
+        ispSuggestions(query: 'amber', exclude: ['Amber IT Limited']),
+        isEmpty,
+      );
+      expect(sameIsp('Carnival Internet', 'Carnival Assure Ltd.'), isTrue);
+      expect(sameIsp('Link3 Technologies Ltd', 'Robi'), isFalse);
+      expect(
+        ispMapSearch('Dhaka').queryParameters['query'],
+        'internet service provider in Dhaka',
+      );
+      expect(
+        ispMapSearch(null).queryParameters['query'],
+        'internet service provider near me',
+      );
+    },
+  );
+
+  testWidgets('compare card suggests Bangladesh ISPs for the city', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = StorageService();
+    tester.view.physicalSize = const Size(412, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final opened = <Uri>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildNetCareTheme(Brightness.dark),
+        home: Scaffold(
+          body: ListView(
+            children: [
+              IspCompareCard(
+                strings: strings,
+                storage: storage,
+                history: [_test('Amber IT Limited', 50)],
+                current: 'Amber IT Limited',
+                city: 'Dhaka',
+                countryCode: 'BD',
+                openSearch: (uri) async {
+                  opened.add(uri);
+                  return true;
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Popular ISPs to compare in Dhaka'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ispSuggest:Amber IT')), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey('ispSuggest:Link3 Technologies')),
+    );
+    await tester.pumpAndSettle();
+    final name = tester.widget<TextField>(
+      find.byKey(const ValueKey('ispCandName')),
+    );
+    expect(name.controller!.text, 'Link3 Technologies');
+
+    await tester.enterText(find.byKey(const ValueKey('ispCandName')), 'car');
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('ispNameSuggest:Carnival Internet')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('ispCandName')))
+          .controller!
+          .text,
+      'Carnival Internet',
+    );
+    await tester.enterText(find.byKey(const ValueKey('ispCandPrice')), '1000');
+    await tester.tap(find.byKey(const ValueKey('ispCandSave')));
+    await tester.pumpAndSettle();
+    expect(
+      (await storage.loadIspNotes())['Carnival Internet']!.monthlyPrice,
+      1000,
+    );
+
+    await tester.tap(find.text('Find ISPs in Dhaka on the map'));
+    await tester.pumpAndSettle();
+    expect(
+      opened.single.queryParameters['query'],
+      'internet service provider in Dhaka',
+    );
     expect(tester.takeException(), isNull);
   });
 }

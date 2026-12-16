@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_strings.dart';
 import '../measurement.dart';
@@ -9,6 +10,8 @@ import '../services/storage_service.dart';
 import '../services/update_controller.dart';
 import '../widgets/account_card.dart';
 import '../widgets/live_meter_card.dart';
+import '../design/nc_components.dart';
+import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -43,55 +46,36 @@ class SettingsPage extends StatelessWidget {
   final AccountService? account;
   final StorageService? storage;
 
+  Future<void> _open(BuildContext context, Uri uri) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on Object {
+      opened = false;
+    }
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(strings.t('openFailed'))));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-        20,
-        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-        120,
-      ),
+      padding: ncPagePadding(context, top: NcSpace.lg),
       children: [
-        Text(
-          strings.t('settings'),
-          style: Theme.of(context).textTheme.headlineMedium
-              ?.copyWith(fontWeight: FontWeight.w900),
+        NcPageHeader(
+          title: strings.t('settings'),
+          subtitle: strings.t('settingsSubtitle'),
+          icon: Icons.tune_rounded,
+          accent: NcAccent.home,
         ),
-        const SizedBox(height: 18),
-        SectionCard(
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.dns_outlined),
-            title: Text(strings.t('testServerSettings')),
-            subtitle: Text(
-              strings.t(
-                target.isDemo
-                    ? 'localDemo'
-                    : target.isPublic
-                    ? 'publicTest'
-                    : 'customHttps',
-              ),
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: onChooseEndpoint,
+        NcSectionLabel(strings.t('settingsGeneral')),
+        NcCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: NcSpace.card,
+            vertical: NcSpace.xs,
           ),
-        ),
-        const SizedBox(height: 16),
-        if ((account, storage) case (final signIn?, final store?)
-            when signIn.supported) ...[
-          AccountCard(strings: strings, account: signIn, storage: store),
-          const SizedBox(height: 16),
-        ],
-        if (liveMeter case final meter? when meter.supported) ...[
-          LiveMeterCard(strings: strings, isBangla: isBangla, meter: meter),
-          const SizedBox(height: 16),
-        ],
-        if (updates case final updater?) ...[
-          _UpdatesCard(strings: strings, updates: updater),
-          const SizedBox(height: 16),
-        ],
-        SectionCard(
           child: Column(
             children: [
               SwitchListTile(
@@ -109,6 +93,7 @@ class SettingsPage extends StatelessWidget {
                 title: Text(strings.t('appearance')),
                 trailing: DropdownButton<ThemeMode>(
                   value: themeMode,
+                  underline: const SizedBox.shrink(),
                   items: [
                     for (final mode in ThemeMode.values)
                       DropdownMenuItem(
@@ -124,41 +109,89 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        SectionCard(
+        NcSectionLabel(strings.t('settingsTesting')),
+        NcCard(
+          padding: const EdgeInsets.symmetric(
+            horizontal: NcSpace.card,
+            vertical: NcSpace.xs,
+          ),
           child: ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: Text(
-              strings.t('privacy'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
+            leading: const Icon(Icons.dns_outlined),
+            title: Text(strings.t('testServerSettings')),
+            subtitle: Text(
+              strings.t(
+                target.isDemo
+                    ? 'localDemo'
+                    : target.isPublic
+                    ? 'publicTest'
+                    : 'customHttps',
+              ),
             ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 7),
-              child: Text(strings.t('privacyBody')),
-            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onChooseEndpoint,
           ),
         ),
-        const SizedBox(height: 16),
-        SectionCard(
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.monitor_heart_rounded),
-            title: Text(
-              strings.t('about'),
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 7),
-              child: Text('${strings.t('aboutBody')}\n${strings.t('version')}'),
-            ),
+        if ((account, storage) case (final signIn?, final store?)) ...[
+          NcSectionLabel(strings.t('settingsAccount')),
+          AccountCard(strings: strings, account: signIn, storage: store),
+        ],
+        if ((liveMeter != null && liveMeter!.supported) || updates != null)
+          NcSectionLabel(strings.t('settingsApp')),
+        if (liveMeter case final meter? when meter.supported) ...[
+          LiveMeterCard(strings: strings, isBangla: isBangla, meter: meter),
+          const SizedBox(height: NcSpace.gap),
+        ],
+        if (updates case final updater?)
+          _UpdatesCard(strings: strings, updates: updater),
+        NcSectionLabel(strings.t('settingsAbout')),
+        NcCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NcCardHeader(
+                icon: Icons.monitor_heart_rounded,
+                title: 'RAR NetCare PRO',
+                subtitle: strings.t('version'),
+              ),
+              const SizedBox(height: NcSpace.md),
+              Text(
+                strings.t('aboutBody'),
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: NcSpace.md),
+              NcNotice(
+                icon: Icons.privacy_tip_outlined,
+                tone: NcTone.good,
+                text: strings.t('privacyBody'),
+              ),
+              const SizedBox(height: NcSpace.sm),
+              Wrap(
+                spacing: NcSpace.sm,
+                children: [
+                  TextButton.icon(
+                    onPressed: () => _open(context, _privacyUrl),
+                    icon: const Icon(Icons.policy_outlined),
+                    label: Text(strings.t('privacyPolicy')),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => _open(context, _releasesUrl),
+                    icon: const Icon(Icons.new_releases_outlined),
+                    label: Text(strings.t('releaseNotes')),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 28),
       ],
     );
   }
 }
+
+const _repository = 'https://github.com/ruhulaminrevens/RAR-NetCare-PRO-2.0';
+final _privacyUrl = Uri.parse('$_repository/blob/main/docs/privacy-policy.md');
+final _releasesUrl = Uri.parse('$_repository/releases');
 
 class _UpdatesCard extends StatelessWidget {
   const _UpdatesCard({required this.strings, required this.updates});
@@ -191,12 +224,13 @@ class _UpdatesCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              strings.t('appUpdates'),
-              style: Theme.of(context).textTheme.titleMedium,
+            NcCardHeader(
+              icon: Icons.system_update_alt_rounded,
+              title: strings.t('appUpdates'),
+              subtitle: installed == null
+                  ? null
+                  : '${strings.t('installedVersion')} · v${installed.version}',
             ),
-            if (installed != null)
-              Text('${strings.t('installedVersion')} · v${installed.version}'),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(strings.t('autoUpdateCheck')),

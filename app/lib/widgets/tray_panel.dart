@@ -40,7 +40,7 @@ class TrayPanel extends StatelessWidget {
                     const NcIconBadge(
                       icon: Icons.speed_rounded,
                       accent: NcAccent.home,
-                      size: 32,
+                      size: NcIconSize.row,
                     ),
                     const SizedBox(width: NcSpace.sm),
                     const Expanded(

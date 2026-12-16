@@ -29,15 +29,12 @@ class SpeedUsesCard extends StatelessWidget {
               const NcIconBadge(
                 icon: Icons.task_alt_rounded,
                 accent: NcAccent.home,
-                size: 36,
               ),
               const SizedBox(width: NcSpace.md),
               Expanded(
                 child: Text(
                   strings.t('speedUsesTitle'),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
             ],
@@ -53,9 +50,10 @@ class SpeedUsesCard extends StatelessWidget {
           ],
           const SizedBox(height: NcSpace.md),
           NcGrid(
-            minWidth: 190,
+            minWidth: 200,
             maxColumns: 3,
             spacing: NcSpace.sm,
+            itemHeight: 76,
             children: [
               for (final (use, level) in uses)
                 _UseTile(strings: strings, use: use, level: level),

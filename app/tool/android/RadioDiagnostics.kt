@@ -347,4 +347,71 @@ internal class RadioDiagnostics(private val context: Context) {
             else -> emptyList()
         }
     }
+
+    /** What the phone is: model, Android version, processor, memory, storage and Wi-Fi standard. Nothing leaves the device. */
+    fun deviceInfo(): Map<String, Any?> {
+        val memory = context.getSystemService(ActivityManager::class.java)?.let { manager ->
+            ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
+        }
+        val data = runCatching { android.os.StatFs(android.os.Environment.getDataDirectory().path) }.getOrNull()
+        val cpuinfo = runCatching { java.io.File("/proc/cpuinfo").readText() }.getOrDefault("")
+        fun cpuValue(key: String) = cpuinfo.lineSequence()
+            .firstOrNull { it.substringBefore(':').trim().equals(key, ignoreCase = true) }
+            ?.substringAfter(':')?.trim()?.takeIf { it.isNotEmpty() }
+        val cores = Runtime.getRuntime().availableProcessors()
+        val maxKhz = (0 until cores).mapNotNull { index ->
+            runCatching {
+                java.io.File("/sys/devices/system/cpu/cpu$index/cpufreq/cpuinfo_max_freq").readText().trim().toLong()
+            }.getOrNull()
+        }.maxOrNull()
+        val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            listOf(Build.SOC_MANUFACTURER, Build.SOC_MODEL)
+                .filter { it.isNotBlank() && it != Build.UNKNOWN }
+                .joinToString(" ").takeIf { it.isNotBlank() }
+        } else null
+        val info = connectedWifi()
+        val standard = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && info != null) {
+            when (info.wifiStandard) {
+                android.net.wifi.ScanResult.WIFI_STANDARD_LEGACY -> "802.11a/b/g"
+                android.net.wifi.ScanResult.WIFI_STANDARD_11N -> "802.11n"
+                android.net.wifi.ScanResult.WIFI_STANDARD_11AC -> "802.11ac"
+                android.net.wifi.ScanResult.WIFI_STANDARD_11AX -> "802.11ax"
+                android.net.wifi.ScanResult.WIFI_STANDARD_11AD -> "802.11ad"
+                8 -> "802.11be"
+                else -> null
+            }
+        } else null
+        val bands = mutableListOf("2.4 GHz")
+        if (wifi?.is5GHzBandSupported == true) bands.add("5 GHz")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && wifi?.is6GHzBandSupported == true) bands.add("6 GHz")
+        val battery = context.getSystemService(android.os.BatteryManager::class.java)
+        val metrics = context.resources.displayMetrics
+        val deviceName = runCatching {
+            Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
+        }.getOrNull()
+        return mapOf(
+            "name" to deviceName,
+            "manufacturer" to Build.MANUFACTURER.replaceFirstChar { it.uppercase() },
+            "model" to Build.MODEL,
+            "osName" to "Android ${Build.VERSION.RELEASE}",
+            "osVersion" to "API ${Build.VERSION.SDK_INT}",
+            "osBuild" to Build.DISPLAY,
+            "securityPatch" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) Build.VERSION.SECURITY_PATCH else null,
+            "kernel" to System.getProperty("os.version"),
+            "architecture" to Build.SUPPORTED_ABIS.firstOrNull(),
+            "cpu" to (soc ?: cpuValue("Hardware") ?: cpuValue("model name") ?: Build.HARDWARE),
+            "threads" to cores,
+            "maxClockMhz" to maxKhz?.div(1000),
+            "ramTotalBytes" to memory?.totalMem,
+            "ramFreeBytes" to memory?.availMem,
+            "storageTotalBytes" to data?.totalBytes,
+            "storageFreeBytes" to data?.availableBytes,
+            "uptimeSeconds" to SystemClock.elapsedRealtime() / 1000,
+            "wifiStandard" to standard,
+            "wifiSupported" to bands.joinToString(", "),
+            "batteryPercent" to battery?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 },
+            "charging" to if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) battery?.isCharging else null,
+            "screen" to "${metrics.widthPixels} x ${metrics.heightPixels}",
+        )
+    }
 }

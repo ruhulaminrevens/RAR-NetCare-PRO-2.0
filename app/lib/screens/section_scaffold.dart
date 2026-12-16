@@ -22,7 +22,7 @@ class SectionHeaderBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pad = NcSpace.page(MediaQuery.sizeOf(context).width);
+    final pad = ncPageInset(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(pad, NcSpace.lg, pad, NcSpace.sm),
       child: NcPageHeader(
@@ -53,7 +53,7 @@ class SectionPills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pad = NcSpace.page(MediaQuery.sizeOf(context).width);
+    final pad = ncPageInset(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: EdgeInsets.fromLTRB(pad, NcSpace.xs, pad, NcSpace.xs),

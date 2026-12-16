@@ -78,10 +78,11 @@ Map<String, Object?> firestoreValue(Object? value) => switch (value) {
   _ => {'stringValue': '$value'},
 };
 
-/// Google sign-in, the Firestore backup of speed tests, and account deletion.
+/// Accounts: email registration and login on every platform, Google sign-in
+/// on Android, the Firestore backup of speed tests, and account deletion.
 ///
 /// Talks to Firebase over its REST APIs, so the app needs no Firebase SDK and
-/// the Windows build stays as it is. Sign-in is offered on Android.
+/// the Windows build stays as it is.
 class AccountService extends ChangeNotifier {
   AccountService({
     MethodChannel? channel,
@@ -91,7 +92,7 @@ class AccountService extends ChangeNotifier {
     DateTime Function()? clock,
   }) : _channel = channel ?? const MethodChannel('netcare/account'),
        _send = send ?? _httpSend,
-       supported = supported ?? Platform.isAndroid,
+       googleSupported = supported ?? Platform.isAndroid,
        _preferences = preferences ?? SharedPreferences.getInstance,
        _clock = clock ?? DateTime.now;
 
@@ -101,7 +102,9 @@ class AccountService extends ChangeNotifier {
 
   final MethodChannel _channel;
   final HttpSend _send;
-  final bool supported;
+
+  /// Google sign-in needs the Android host; email works everywhere.
+  final bool googleSupported;
   final Future<SharedPreferences> Function() _preferences;
   final DateTime Function() _clock;
 
@@ -117,7 +120,6 @@ class AccountService extends ChangeNotifier {
   DateTime _idTokenExpires = DateTime.fromMillisecondsSinceEpoch(0);
 
   Future<void> load() async {
-    if (!supported) return;
     final raw = (await _preferences()).getString(_key);
     if (raw == null) return;
     try {
@@ -167,7 +169,7 @@ class AccountService extends ChangeNotifier {
   /// Signs in with Google, then merges the cloud backup with [local] and
   /// returns the merged history for the device to keep.
   Future<List<SpeedTestResult>?> signIn(List<SpeedTestResult> local) async {
-    if (!supported || state == AccountState.working) return null;
+    if (!googleSupported || state == AccountState.working) return null;
     _working();
     Map<Object?, Object?>? google;
     try {
@@ -218,6 +220,138 @@ class AccountService extends ChangeNotifier {
     final merged = await _sync(local);
     _settle(merged == null ? 'accountCloudFailed' : null);
     return merged;
+  }
+
+  /// Creates an account with [email] and [password], sends the address a
+  /// verification mail, then backs up [local] and returns the merged history.
+  Future<List<SpeedTestResult>?> register({
+    required String name,
+    required String email,
+    required String password,
+    required List<SpeedTestResult> local,
+  }) => _emailAuth(
+    'signUp',
+    name: name.trim(),
+    email: email,
+    password: password,
+    local: local,
+  );
+
+  /// Logs in with [email] and [password], then merges the cloud backup with
+  /// [local] and returns the merged history.
+  Future<List<SpeedTestResult>?> logIn({
+    required String email,
+    required String password,
+    required List<SpeedTestResult> local,
+  }) => _emailAuth(
+    'signInWithPassword',
+    email: email,
+    password: password,
+    local: local,
+  );
+
+  Future<List<SpeedTestResult>?> _emailAuth(
+    String endpoint, {
+    required String email,
+    required String password,
+    required List<SpeedTestResult> local,
+    String? name,
+  }) async {
+    if (state == AccountState.working) return null;
+    final address = email.trim();
+    final problem = credentialProblem(address, password);
+    if (problem != null) {
+      _settle(problem);
+      return null;
+    }
+    _working();
+    final reply = await _call(
+      'POST',
+      Uri.https('identitytoolkit.googleapis.com', '/v1/accounts:$endpoint', {
+        'key': FirebaseConfig.apiKey,
+      }),
+      json: {'email': address, 'password': password, 'returnSecureToken': true},
+    );
+    final body = reply?.body;
+    if (reply == null || body == null) {
+      _settle('accountOffline');
+      return null;
+    }
+    if (reply.status != 200 || body['localId'] == null) {
+      _settle(authErrorKey(body));
+      return null;
+    }
+    _useTokens(
+      body['idToken'] as String?,
+      body['refreshToken'] as String?,
+      body['expiresIn'],
+    );
+    var displayName = body['displayName'] as String?;
+    if (displayName == null || displayName.isEmpty) displayName = null;
+    if (endpoint == 'signUp') {
+      if (name != null && name.isNotEmpty) {
+        await _call(
+          'POST',
+          Uri.https('identitytoolkit.googleapis.com', '/v1/accounts:update', {
+            'key': FirebaseConfig.apiKey,
+          }),
+          json: {'idToken': _idToken, 'displayName': name},
+        );
+        displayName = name;
+      }
+      await _call(
+        'POST',
+        Uri.https(
+          'identitytoolkit.googleapis.com',
+          '/v1/accounts:sendOobCode',
+          {'key': FirebaseConfig.apiKey},
+        ),
+        json: {'requestType': 'VERIFY_EMAIL', 'idToken': _idToken},
+      );
+    }
+    user = AccountUser(
+      uid: body['localId'] as String,
+      email: body['email'] as String? ?? address,
+      name: displayName,
+    );
+    await _save();
+    final merged = await _sync(local);
+    _settle(merged == null ? 'accountCloudFailed' : null);
+    return merged;
+  }
+
+  /// Sends a password reset mail to [email]. Returns true when it was sent.
+  Future<bool> resetPassword(String email) async {
+    final address = email.trim();
+    if (!validEmail(address)) {
+      _settle('accountBadEmail');
+      return false;
+    }
+    _working();
+    final reply = await _call(
+      'POST',
+      Uri.https('identitytoolkit.googleapis.com', '/v1/accounts:sendOobCode', {
+        'key': FirebaseConfig.apiKey,
+      }),
+      json: {'requestType': 'PASSWORD_RESET', 'email': address},
+    );
+    if (reply == null) {
+      _settle('accountOffline');
+      return false;
+    }
+    if (reply.status != 200) {
+      _settle(authErrorKey(reply.body));
+      return false;
+    }
+    _settle(null);
+    return true;
+  }
+
+  /// Forgets the last error, for example when a form is opened again.
+  void clearError() {
+    if (error == null) return;
+    error = null;
+    notifyListeners();
   }
 
   /// Uploads [local] and returns it merged with what the cloud already had.
@@ -495,4 +629,36 @@ Future<HttpReply> _httpSend(
   } finally {
     client.close();
   }
+}
+
+/// True when [email] looks like an address: one @ and a dot after it.
+bool validEmail(String email) =>
+    RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email.trim());
+
+/// The AppStrings key for what is wrong with a login form, or null.
+String? credentialProblem(String email, String password) {
+  if (!validEmail(email)) return 'accountBadEmail';
+  if (password.length < 6) return 'accountWeakPassword';
+  return null;
+}
+
+/// The AppStrings key for a Firebase Auth error answer.
+String authErrorKey(Map<String, Object?> body) {
+  final message = '${(body['error'] as Map?)?['message'] ?? ''}';
+  if (message.startsWith('EMAIL_EXISTS')) return 'accountEmailExists';
+  if (message.startsWith('EMAIL_NOT_FOUND') ||
+      message.startsWith('INVALID_PASSWORD') ||
+      message.startsWith('INVALID_LOGIN_CREDENTIALS')) {
+    return 'accountWrongLogin';
+  }
+  if (message.startsWith('WEAK_PASSWORD')) return 'accountWeakPassword';
+  if (message.startsWith('INVALID_EMAIL')) return 'accountBadEmail';
+  if (message.startsWith('USER_DISABLED')) return 'accountDisabled';
+  if (message.startsWith('TOO_MANY_ATTEMPTS')) return 'accountTooMany';
+  if (message.startsWith('OPERATION_NOT_ALLOWED') ||
+      message.startsWith('CONFIGURATION_NOT_FOUND') ||
+      message.startsWith('PASSWORD_LOGIN_DISABLED')) {
+    return 'accountEmailOff';
+  }
+  return 'accountSignInFailed';
 }

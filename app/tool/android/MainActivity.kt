@@ -26,6 +26,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "snapshot" -> result.success(diagnostics.snapshot())
                 "monitorSample" -> result.success(diagnostics.monitorSample())
+                "deviceInfo" -> result.success(diagnostics.deviceInfo())
                 "installedSigningFingerprint" -> result.success(installedSigningFingerprint())
                 "scanDevices" -> discovery.start(call.argument<Boolean>("bluetooth") == true) {
                     result.success(it)
@@ -58,6 +59,11 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(runCatching { startActivity(intent) }.isSuccess)
                 }
+                "openWifiSettings" -> openSettings(
+                    if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI
+                    else Settings.ACTION_WIFI_SETTINGS,
+                    result,
+                )
                 "openNetworkSettings" -> openSettings(
                     if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_INTERNET_CONNECTIVITY
                     else Settings.ACTION_WIRELESS_SETTINGS,

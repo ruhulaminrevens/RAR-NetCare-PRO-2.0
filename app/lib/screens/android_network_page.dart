@@ -218,10 +218,14 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
         const SizedBox(height: 8),
         Text(t(_bluetooth ? 'bleDiscoveryHint' : 'lanDiscoveryHint')),
         const SizedBox(height: 10),
-        FilledButton.icon(
-          onPressed: _discovering ? _stopDevices : _scanDevices,
-          icon: Icon(_discovering ? Icons.stop : Icons.search),
-          label: Text(t(_discovering ? 'stopMonitor' : 'findDevices')),
+        NcActions(
+          children: [
+            FilledButton.icon(
+              onPressed: _discovering ? _stopDevices : _scanDevices,
+              icon: Icon(_discovering ? Icons.stop : Icons.search),
+              label: Text(t(_discovering ? 'stopMonitor' : 'findDevices')),
+            ),
+          ],
         ),
         if (_discovering) const LinearProgressIndicator(),
         if (state == 'devicePermissionRequired')
@@ -247,7 +251,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
                 ? null
                 : Text('${entry['rssi']} dBm'),
           ),
-      ]),
+      ], icon: Icons.devices_other_rounded),
     ]);
   }
 
@@ -342,7 +346,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
         ),
       ),
     ),
-  ]);
+  ], icon: Icons.show_chart_rounded);
 
   String _display(Object? value, [String unit = '']) {
     if (value == null) return t('notReported');
@@ -385,25 +389,58 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     ),
   );
 
-  Widget _section(String title, List<Widget> children) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
-    child: SectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          ...children,
-        ],
-      ),
-    ),
-  );
+  /// The page's first card carries the refresh button when this page is
+  /// embedded as a single section, so the page needs no separate title row.
+  bool _firstSection = true;
 
-  Widget _page(PageStorageKey<String> key, List<Widget> children) => ListView(
-    key: key,
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-    children: children,
-  );
+  Widget _section(
+    String title,
+    List<Widget> children, {
+    IconData icon = Icons.lan_outlined,
+  }) {
+    final trailing =
+        _firstSection && widget.embedded && widget.sections.length == 1
+        ? _refreshButton()
+        : null;
+    _firstSection = false;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: NcSpace.gap),
+      child: SectionCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NcCardHeader(
+              title: title,
+              icon: icon,
+              accent: _accent,
+              trailing: trailing,
+            ),
+            const SizedBox(height: NcSpace.sm),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  NcAccent get _accent => switch (widget.sections.first) {
+    AndroidNetworkSection.nearby => NcAccent.nearby,
+    AndroidNetworkSection.devices => NcAccent.tracker,
+    _ => NcAccent.wifi,
+  };
+
+  Widget _page(PageStorageKey<String> key, List<Widget> children) =>
+      ListView(key: key, padding: ncPagePadding(context), children: children);
+
+  Widget _sectionPage(AndroidNetworkSection section) {
+    _firstSection = true;
+    return switch (section) {
+      AndroidNetworkSection.wifi => _wifiPage(),
+      AndroidNetworkSection.nearby => _nearbyPage(),
+      AndroidNetworkSection.mobile => _mobilePage(),
+      AndroidNetworkSection.devices => _devicesPage(),
+    };
+  }
 
   Widget _permissionPrompt({
     required String description,
@@ -501,14 +538,14 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
           _row('wifiTxRate', wifi['txPhy'], ' Mbps'),
           Text(t('wifiLinkRateHint')),
         ],
-      ]),
+      ], icon: Icons.wifi_rounded),
       if (wifi.isNotEmpty) _signalHistory(_wifiTrend, 'signalStrength'),
       if (internet['transport'] == 'wifi')
         _section(t('networkDetails'), [
           _row('localIp', internet['addresses']),
           _row('gateway', internet['gateway']),
           _row('dns', internet['dns']),
-        ]),
+        ], icon: Icons.lan_outlined),
       if (wifi.isNotEmpty && widget.onRefreshNetwork != null)
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
@@ -580,18 +617,53 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     return _page(const PageStorageKey('androidNearby'), [
       _section(t('nearbyNetworks'), [
         if (!wifiOn)
-          Text(
-            t(_snapshot?['noAdapter'] == true ? 'noWifiAdapter' : 'radioOff'),
+          NcEmptyState(
+            icon: Icons.wifi_off_rounded,
+            message: t(
+              _snapshot?['noAdapter'] == true ? 'noWifiAdapter' : 'radioOff',
+            ),
+            action: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: NcSpace.sm,
+              runSpacing: NcSpace.sm,
+              children: [
+                FilledButton.icon(
+                  key: const ValueKey('turnOnWifi'),
+                  onPressed: () => _openSettings(
+                    _snapshot?['noAdapter'] == true
+                        ? 'openNetworkSettings'
+                        : 'openWifiSettings',
+                  ),
+                  icon: const Icon(Icons.wifi_rounded),
+                  label: Text(
+                    t(
+                      _snapshot?['noAdapter'] == true
+                          ? 'openNetworkSettingsAction'
+                          : 'turnOnWifi',
+                    ),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _refresh(),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(t('checkAgain')),
+                ),
+              ],
+            ),
           )
         else if (locationPrompt != null)
           locationPrompt
         else ...[
           Text(t('scanHint')),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _scanBusy ? null : _scanNetworks,
-            icon: const Icon(Icons.wifi_find),
-            label: Text(t(_scanBusy ? 'checking' : 'scanNow')),
+          NcActions(
+            children: [
+              FilledButton.icon(
+                onPressed: _scanBusy ? null : _scanNetworks,
+                icon: const Icon(Icons.wifi_find),
+                label: Text(t(_scanBusy ? 'checking' : 'scanNow')),
+              ),
+            ],
           ),
           if (scan?['state'] == 'cached') ...[
             const SizedBox(height: 8),
@@ -606,7 +678,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
             if (scan?['widthKnown'] != true) Text(t('scanWidthUnknown')),
           ],
         ],
-      ]),
+      ], icon: Icons.wifi_find_rounded),
       if (wifiOn && locationPrompt == null && networks.isNotEmpty)
         _channelPlan(networks, scan?['frequency'] as int?),
       if (wifiOn && locationPrompt == null && networks.isNotEmpty)
@@ -835,7 +907,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
               child: Text(t('openNetworkSettings')),
             ),
           ),
-      ]),
+      ], icon: Icons.sim_card_outlined),
       if (hasRadio)
         _section(t('cellSignal'), [
           if (locationPrompt != null) locationPrompt,
@@ -850,7 +922,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
             _row('rssi', cell['rssi'], ' dBm'),
             _row('sampleAge', _seconds(cell['ageMs']), ' s'),
           ],
-        ]),
+        ], icon: Icons.signal_cellular_alt_rounded),
       if (cell.isNotEmpty) _signalHistory(_cellTrend, 'rsrp'),
       if (cell.isNotEmpty || cells.isNotEmpty)
         _section(t('cellDetails'), [
@@ -872,7 +944,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
               entry['registered'] == true ? 'registeredCell' : 'observedCell',
               "${entry['radio']} · PCI ${_display(entry['pci'])} · ${_display(entry['rsrp'], ' dBm')}",
             ),
-        ]),
+        ], icon: Icons.cell_tower_rounded),
       _section(t('activeInternet'), [
         _row('connection', _label(internet['transport']) ?? t('noConnection')),
         _row('internetStatus', _label(internet['status'])),
@@ -887,7 +959,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
             child: Text(t('openSpeedTest')),
           ),
         ),
-      ]),
+      ], icon: Icons.public_rounded),
       _section(t('phoneSettings'), [
         _row('airplaneMode', phone['airplane']),
         _row('dataSaver', phone['dataSaver']),
@@ -905,7 +977,7 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
               ].join(' · '),
             ),
         ],
-      ]),
+      ], icon: Icons.settings_rounded),
     ]);
   }
 
@@ -916,13 +988,6 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
     AndroidNetworkSection.devices => t('deviceDiscovery'),
   };
 
-  Widget _sectionPage(AndroidNetworkSection section) => switch (section) {
-    AndroidNetworkSection.wifi => _wifiPage(),
-    AndroidNetworkSection.nearby => _nearbyPage(),
-    AndroidNetworkSection.mobile => _mobilePage(),
-    AndroidNetworkSection.devices => _devicesPage(),
-  };
-
   Widget _body() {
     final sections = widget.sections;
     return Column(
@@ -930,9 +995,24 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
         if (_busy) const LinearProgressIndicator(minHeight: 2),
         if (_error)
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(t('androidDiagnosticsUnavailable')),
+            padding: EdgeInsets.fromLTRB(
+              ncPageInset(context),
+              NcSpace.sm,
+              ncPageInset(context),
+              0,
+            ),
+            child: NcNotice(
+              text: t('androidDiagnosticsUnavailable'),
+              icon: Icons.error_outline_rounded,
+              tone: NcTone.fair,
+              action: TextButton(
+                onPressed: _busy ? null : () => _refresh(),
+                child: Text(t('refresh')),
+              ),
+            ),
           ),
+        if (_snapshot == null && _busy && !_error)
+          const Expanded(child: Center(child: CircularProgressIndicator())),
         if (_snapshot != null)
           Expanded(
             child: sections.length == 1
@@ -962,30 +1042,24 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
         : null;
     final Widget page;
     if (widget.embedded) {
-      page = Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-            child: Row(
+      page = tabs == null
+          ? _body()
+          : Column(
               children: [
-                Expanded(
-                  child:
-                      tabs ??
-                      Padding(
-                        padding: const EdgeInsets.only(left: 8),
-                        child: Text(
-                          _sectionLabel(sections.single),
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: ncPageInset(context) - NcSpace.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(child: tabs),
+                      _refreshButton(),
+                    ],
+                  ),
                 ),
-                _refreshButton(),
+                Expanded(child: _body()),
               ],
-            ),
-          ),
-          Expanded(child: _body()),
-        ],
-      );
+            );
     } else {
       page = Scaffold(
         appBar: AppBar(

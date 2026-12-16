@@ -70,7 +70,6 @@ class _LiveMeterCardState extends State<LiveMeterCard> {
     final blocked = enabled && usage?.notificationsAllowed == false;
     final tray = widget.meter.place == LiveMeterPlace.tray;
     return NcCard(
-      padding: const EdgeInsets.all(18),
       accent: NcAccent.home.color,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -80,14 +79,12 @@ class _LiveMeterCardState extends State<LiveMeterCard> {
               const NcIconBadge(
                 icon: Icons.speed_rounded,
                 accent: NcAccent.home,
-                size: 40,
               ),
               const SizedBox(width: NcSpace.md),
               Expanded(
                 child: Text(
                   strings.t('liveMeter'),
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
             ],

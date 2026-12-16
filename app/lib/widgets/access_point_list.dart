@@ -129,23 +129,17 @@ class _AccessPointListState extends State<AccessPointList> {
               const NcIconBadge(
                 icon: Icons.router_rounded,
                 accent: NcAccent.nearby,
-                size: 36,
               ),
               const SizedBox(width: NcSpace.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      t('accessPoints'),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                    Text(t('accessPoints'), style: theme.textTheme.titleMedium),
                     if (freshest != null)
                       Text(
                         t('scanAge').replaceAll('{s}', '$freshest'),
-                        style: theme.textTheme.labelSmall?.copyWith(
+                        style: theme.textTheme.bodySmall?.copyWith(
                           color: context.ncMuted,
                         ),
                       ),

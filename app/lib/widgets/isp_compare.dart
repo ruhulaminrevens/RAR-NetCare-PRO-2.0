@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/app_strings.dart';
+import '../core/bd_isps.dart';
 import '../core/isp_compare.dart';
 import '../core/isp_report.dart';
 import '../design/nc_components.dart';
@@ -11,9 +12,7 @@ import '../services/storage_service.dart';
 
 /// A plain search for internet providers near the user, in their own maps
 /// app. No key or account is needed, and nothing is sent but the search.
-final nearbyIspSearch = Uri.parse(
-  'https://www.google.com/maps/search/?api=1&query=internet%20service%20provider%20near%20me',
-);
+final nearbyIspSearch = ispMapSearch(null);
 
 String _money(double value) {
   final whole = value.round().toString();
@@ -36,6 +35,8 @@ class IspCompareCard extends StatefulWidget {
     required this.storage,
     required this.history,
     required this.current,
+    this.city,
+    this.countryCode,
     this.openSearch,
     super.key,
   });
@@ -44,6 +45,10 @@ class IspCompareCard extends StatefulWidget {
   final StorageService storage;
   final List<SpeedTestResult> history;
   final String? current;
+
+  /// The approximate city and country of the connection, from its public IP.
+  final String? city;
+  final String? countryCode;
 
   /// Opens the nearby-ISP map search; tests replace it.
   final Future<bool> Function(Uri uri)? openSearch;
@@ -82,10 +87,10 @@ class _IspCompareCardState extends State<IspCompareCard> {
     final open =
         widget.openSearch ??
         (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
-    await open(nearbyIspSearch);
+    await open(ispMapSearch(widget.city));
   }
 
-  Future<void> _edit(IspOption? option) async {
+  Future<void> _edit(IspOption? option, {String? name}) async {
     final note = option == null
         ? const IspNote()
         : _notes.entries
@@ -101,8 +106,18 @@ class _IspCompareCardState extends State<IspCompareCard> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) =>
-          _CandidateSheet(strings: widget.strings, option: option, note: note),
+      builder: (context) => _CandidateSheet(
+        strings: widget.strings,
+        option: option,
+        note: note,
+        initialName: name,
+        countryCode: widget.countryCode,
+        exclude: [
+          ..._notes.keys,
+          ...widget.history.map((result) => result.isp ?? ''),
+          ?widget.current,
+        ],
+      ),
     );
     if (result == null) return;
     if (result.remove) {
@@ -140,15 +155,12 @@ class _IspCompareCardState extends State<IspCompareCard> {
               const NcIconBadge(
                 icon: Icons.compare_arrows_rounded,
                 accent: NcAccent.isp,
-                size: 36,
               ),
               const SizedBox(width: NcSpace.md),
               Expanded(
                 child: Text(
                   t('ispCompareTitle'),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
               SizedBox(
@@ -190,6 +202,19 @@ class _IspCompareCardState extends State<IspCompareCard> {
                 onEdit: () => _edit(option),
               ),
             ),
+          _Suggestions(
+            strings: widget.strings,
+            city: widget.city,
+            suggestions: ispSuggestions(
+              countryCode: widget.countryCode,
+              exclude: [
+                ...options.map((option) => option.name),
+                ?widget.current,
+              ],
+              limit: 6,
+            ),
+            onPick: (name) => _edit(null, name: name),
+          ),
           const SizedBox(height: NcSpace.xs),
           Wrap(
             spacing: NcSpace.sm,
@@ -205,14 +230,73 @@ class _IspCompareCardState extends State<IspCompareCard> {
                 key: const ValueKey('ispFindNearby'),
                 onPressed: _openMap,
                 icon: const Icon(Icons.map_rounded),
-                label: Text(t('ispFindNearby')),
+                label: Text(
+                  widget.city == null || widget.city!.trim().isEmpty
+                      ? t('ispFindNearby')
+                      : t('ispFindInCity').replaceAll('{city}', widget.city!),
+                ),
               ),
             ],
           ),
           const SizedBox(height: NcSpace.sm),
           Text(
             t('ispCompareFootnote'),
-            style: theme.textTheme.labelSmall?.copyWith(color: context.ncMuted),
+            style: theme.textTheme.bodySmall?.copyWith(color: context.ncMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Providers the user might compare next, as chips that open the Add an ISP
+/// sheet with the name filled in.
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({
+    required this.strings,
+    required this.city,
+    required this.suggestions,
+    required this.onPick,
+  });
+
+  final AppStrings strings;
+  final String? city;
+  final List<KnownIsp> suggestions;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    if (suggestions.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final place = city?.trim();
+    return Padding(
+      padding: const EdgeInsets.only(top: NcSpace.sm, bottom: NcSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            place == null || place.isEmpty
+                ? strings.t('ispSuggestTitle')
+                : strings.t('ispSuggestTitleCity').replaceAll('{city}', place),
+            style: theme.textTheme.labelLarge,
+          ),
+          const SizedBox(height: NcSpace.sm),
+          Wrap(
+            spacing: NcSpace.sm,
+            runSpacing: NcSpace.sm,
+            children: [
+              for (final isp in suggestions)
+                ActionChip(
+                  key: ValueKey('ispSuggest:${isp.name}'),
+                  label: Text(isp.name),
+                  onPressed: () => onPick(isp.name),
+                ),
+            ],
+          ),
+          const SizedBox(height: NcSpace.sm),
+          Text(
+            strings.t('ispSuggestNote'),
+            style: theme.textTheme.bodySmall?.copyWith(color: context.ncMuted),
           ),
         ],
       ),
@@ -574,18 +658,26 @@ class _CandidateSheet extends StatefulWidget {
     required this.strings,
     required this.option,
     required this.note,
+    this.initialName,
+    this.countryCode,
+    this.exclude = const [],
   });
 
   final AppStrings strings;
   final IspOption? option;
   final IspNote note;
+  final String? initialName;
+  final String? countryCode;
+  final List<String> exclude;
 
   @override
   State<_CandidateSheet> createState() => _CandidateSheetState();
 }
 
 class _CandidateSheetState extends State<_CandidateSheet> {
-  late final _name = TextEditingController(text: widget.option?.name ?? '');
+  late final _name = TextEditingController(
+    text: widget.option?.name ?? widget.initialName ?? '',
+  );
   late final _price = TextEditingController(
     text: widget.note.monthlyPrice == null
         ? ''
@@ -658,6 +750,18 @@ class _CandidateSheetState extends State<_CandidateSheet> {
                   labelText: t('ispCandidateName'),
                   border: const OutlineInputBorder(),
                 ),
+                onChanged: (_) => setState(() {}),
+              ),
+              _NameSuggestions(
+                query: _name.text,
+                countryCode: widget.countryCode,
+                exclude: widget.exclude,
+                onPick: (name) => setState(() {
+                  _name.text = name;
+                  _name.selection = TextSelection.collapsed(
+                    offset: name.length,
+                  );
+                }),
               ),
               const SizedBox(height: NcSpace.md),
             ],
@@ -742,6 +846,53 @@ class _CandidateSheetState extends State<_CandidateSheet> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Matching provider names under the "ISP name" field. Hidden once the field
+/// already holds one of them exactly.
+class _NameSuggestions extends StatelessWidget {
+  const _NameSuggestions({
+    required this.query,
+    required this.countryCode,
+    required this.exclude,
+    required this.onPick,
+  });
+
+  final String query;
+  final String? countryCode;
+  final List<String> exclude;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final typed = query.trim();
+    final matches = ispSuggestions(
+      query: typed,
+      countryCode: countryCode,
+      exclude: exclude,
+      limit: 6,
+    );
+    if (matches.isEmpty ||
+        matches.any((isp) => isp.name.toLowerCase() == typed.toLowerCase())) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: NcSpace.sm),
+      child: Wrap(
+        spacing: NcSpace.xs,
+        runSpacing: NcSpace.xs,
+        children: [
+          for (final isp in matches)
+            ActionChip(
+              key: ValueKey('ispNameSuggest:${isp.name}'),
+              visualDensity: VisualDensity.compact,
+              label: Text(isp.name),
+              onPressed: () => onPick(isp.name),
+            ),
+        ],
       ),
     );
   }

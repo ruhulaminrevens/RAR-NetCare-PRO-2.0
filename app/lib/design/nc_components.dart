@@ -47,12 +47,12 @@ class _NcPressableState extends State<NcPressable> {
   }
 }
 
-/// The standard NetCare surface: rounded, outlined, with an optional accent
-/// stripe and glow.
+/// The standard NetCare surface: rounded and outlined. [accent] only shows
+/// when [highlight] is set, as a soft glow on the one card that matters most.
 class NcCard extends StatelessWidget {
   const NcCard({
     required this.child,
-    this.padding = const EdgeInsets.all(NcSpace.lg + 2),
+    this.padding = const EdgeInsets.all(NcSpace.card),
     this.accent,
     this.onTap,
     this.highlight = false,
@@ -102,25 +102,7 @@ class NcCard extends StatelessWidget {
         color: context.ncSurface,
         shape: shape,
         clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            if (accent != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: 3,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [accent!, accent!.withValues(alpha: 0)],
-                    ),
-                  ),
-                ),
-              ),
-            Padding(padding: padding, child: child),
-          ],
-        ),
+        child: Padding(padding: padding, child: child),
       ),
     );
     return NcPressable(onTap: onTap, child: card);
@@ -132,7 +114,7 @@ class NcIconBadge extends StatelessWidget {
   const NcIconBadge({
     required this.icon,
     required this.accent,
-    this.size = 44,
+    this.size = NcIconSize.card,
     super.key,
   });
 
@@ -179,8 +161,8 @@ class NcPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      NcIconBadge(icon: icon, accent: accent),
-      const SizedBox(width: NcSpace.md + 2),
+      NcIconBadge(icon: icon, accent: accent, size: NcIconSize.page),
+      const SizedBox(width: NcSpace.md),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -190,8 +172,7 @@ class NcPageHeader extends StatelessWidget {
               shaderCallback: accent.gradient.createShader,
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -.6),
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
             ),
             if (subtitle != null)
@@ -217,17 +198,14 @@ class NcSectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, NcSpace.lg, 4, NcSpace.sm),
+    padding: const EdgeInsets.fromLTRB(2, NcSpace.xl, 2, NcSpace.sm),
     child: Row(
       children: [
         Expanded(
           child: Text(
             text.toUpperCase(),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: context.ncMuted,
-              letterSpacing: 1.4,
-              fontWeight: FontWeight.w800,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: context.ncMuted, letterSpacing: 1.3),
           ),
         ),
         ?trailing,
@@ -513,14 +491,11 @@ class NcStat extends StatelessWidget {
               children: [
                 TextSpan(
                   text: value,
-                  style:
-                      (value.length > 12
-                              ? theme.textTheme.titleSmall
-                              : theme.textTheme.titleLarge)
-                          ?.copyWith(
-                            color: valueColor,
-                            fontWeight: FontWeight.w900,
-                          ),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: valueColor,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
                 if (unit != null)
                   TextSpan(
@@ -531,7 +506,7 @@ class NcStat extends StatelessWidget {
                   ),
               ],
             ),
-            maxLines: value.length > 12 ? 2 : 1,
+            maxLines: 4,
             overflow: TextOverflow.ellipsis,
           ),
         ),
@@ -554,6 +529,7 @@ class NcGrid extends StatelessWidget {
     this.minWidth = 150,
     this.spacing = NcSpace.md,
     this.maxColumns,
+    this.itemHeight,
     super.key,
   });
 
@@ -563,6 +539,10 @@ class NcGrid extends StatelessWidget {
 
   /// The most items to place side by side, whatever the width.
   final int? maxColumns;
+
+  /// When set, every item gets exactly this height, so tiles in every row
+  /// are the same size whatever their text.
+  final double? itemHeight;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -581,7 +561,8 @@ class NcGrid extends StatelessWidget {
         spacing: spacing,
         runSpacing: spacing + 4,
         children: [
-          for (final child in children) SizedBox(width: width, child: child),
+          for (final child in children)
+            SizedBox(width: width, height: itemHeight, child: child),
         ],
       );
     },
@@ -1022,4 +1003,412 @@ class NcNavBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Icon sizes for the three places an icon badge sits.
+abstract final class NcIconSize {
+  /// Beside a page title.
+  static const page = 44.0;
+
+  /// Beside a card title.
+  static const card = 36.0;
+
+  /// Beside a row inside a card.
+  static const row = 32.0;
+}
+
+/// The one way a card is titled: badge, title, optional line under it and an
+/// optional action on the right. Every titled card uses it, so titles line up
+/// and share one size across the app.
+class NcCardHeader extends StatelessWidget {
+  const NcCardHeader({
+    required this.title,
+    this.icon,
+    this.accent = NcAccent.home,
+    this.subtitle,
+    this.trailing,
+    super.key,
+  });
+
+  final String title;
+  final IconData? icon;
+  final NcAccent accent;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (icon != null) ...[
+          NcIconBadge(icon: icon!, accent: accent),
+          const SizedBox(width: NcSpace.md),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, style: theme.textTheme.titleMedium),
+              if (subtitle != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: context.ncMuted,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (trailing != null) ...[const SizedBox(width: NcSpace.sm), trailing!],
+      ],
+    );
+  }
+}
+
+/// The one metric tile: icon and label, the value in its tone, and a slot
+/// under it for a unit line or a sparkline. Every tile keeps the same height,
+/// so a row of them lines up whatever each one shows.
+class NcMetricTile extends StatelessWidget {
+  const NcMetricTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.unit,
+    this.tone = NcTone.neutral,
+    this.caption,
+    this.trend,
+    this.onTap,
+    super.key,
+  });
+
+  /// Height of every tile, so rows line up.
+  static const height = 104.0;
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String? unit;
+  final NcTone tone;
+
+  /// A short line under the value, such as the same speed in MB/s.
+  final String? caption;
+
+  /// Recent readings, drawn as a sparkline in place of [caption].
+  final List<double?>? trend;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final trend = this.trend;
+    final hasTrend = trend != null && trend.whereType<double>().length > 1;
+    final accent = tone == NcTone.neutral ? context.ncMuted : tone.color;
+    return NcPressable(
+      onTap: onTap,
+      child: Container(
+        height: height,
+        padding: const EdgeInsets.fromLTRB(
+          NcSpace.md,
+          NcSpace.md,
+          NcSpace.md,
+          NcSpace.sm,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.all(NcRadius.md),
+          color: tone == NcTone.neutral
+              ? context.ncRaised
+              : tone.color.withValues(alpha: context.ncDark ? .08 : .06),
+          border: Border.all(
+            color: tone == NcTone.neutral
+                ? context.ncLine
+                : tone.color.withValues(alpha: .3),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, size: 16, color: accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: context.ncMuted,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const Spacer(),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: value,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: tone == NcTone.neutral ? null : tone.color,
+                      ),
+                    ),
+                    if (unit != null)
+                      TextSpan(
+                        text: ' $unit',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: context.ncMuted,
+                        ),
+                      ),
+                  ],
+                ),
+                maxLines: 1,
+              ),
+            ),
+            SizedBox(
+              height: 22,
+              child: hasTrend
+                  ? NcSparkline(
+                      values: trend,
+                      color: accent,
+                      height: 22,
+                      invert: true,
+                    )
+                  : caption == null
+                  ? null
+                  : Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        caption!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: context.ncMuted,
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A label and its value on one line, with a hairline under it.
+class NcInfoRow extends StatelessWidget {
+  const NcInfoRow({
+    required this.label,
+    required this.value,
+    this.last = false,
+    super.key,
+  });
+
+  final String label;
+  final String value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: context.ncLine)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: MediaQuery.sizeOf(context).width < 430 ? 112 : 160,
+            child: Text(
+              label,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: context.ncMuted,
+              ),
+            ),
+          ),
+          Expanded(
+            child: SelectableText(
+              value,
+              textAlign: TextAlign.end,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A short tinted message inside a card: a tip, a warning or an error.
+class NcNotice extends StatelessWidget {
+  const NcNotice({
+    required this.text,
+    this.icon = Icons.info_outline_rounded,
+    this.tone = NcTone.neutral,
+    this.action,
+    super.key,
+  });
+
+  final String text;
+  final IconData icon;
+  final NcTone tone;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = tone == NcTone.neutral ? NcPalette.azure : tone.color;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(NcSpace.md),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .09),
+        borderRadius: const BorderRadius.all(NcRadius.sm),
+        border: Border.all(color: color.withValues(alpha: .28)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: NcSpace.sm),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+          ),
+          if (action != null) ...[const SizedBox(width: NcSpace.sm), action!],
+        ],
+      ),
+    );
+  }
+}
+
+/// What a card or page shows when it has nothing yet, is loading, or failed:
+/// one icon, one line, an optional next step.
+class NcEmptyState extends StatelessWidget {
+  const NcEmptyState({
+    required this.message,
+    this.icon = Icons.inbox_outlined,
+    this.title,
+    this.action,
+    this.loading = false,
+    super.key,
+  });
+
+  final String message;
+  final IconData icon;
+  final String? title;
+  final Widget? action;
+
+  /// Shows a spinner in place of the icon.
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: NcSpace.xl),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.ncRaised,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: context.ncLine),
+                  ),
+                  child: loading
+                      ? const Padding(
+                          padding: EdgeInsets.all(14),
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(icon, color: context.ncMuted, size: 22),
+                ),
+              ),
+              const SizedBox(height: NcSpace.md),
+              if (title != null) ...[
+                Text(
+                  title!,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: NcSpace.xs),
+              ],
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: context.ncMuted,
+                ),
+              ),
+              if (action != null) ...[
+                const SizedBox(height: NcSpace.md),
+                action!,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The horizontal inset of a page's content: the gutter for the window size,
+/// plus whatever keeps the content at most [NcSpace.maxWidth] wide.
+double ncPageInset(BuildContext context) {
+  final width = MediaQuery.sizeOf(context).width;
+  final gutter = NcSpace.page(width);
+  // The shell's side rail takes about 112 px on wide windows; centre what is
+  // left.
+  final available = width >= 760 ? width - 112 : width;
+  return gutter +
+      math.max(0.0, (available - gutter * 2 - NcSpace.maxWidth) / 2);
+}
+
+/// Padding for a page's scrolling body: the same inset, top gap and bottom
+/// room on every page, so content lines up with the page header above it.
+EdgeInsets ncPagePadding(BuildContext context, {double top = NcSpace.sm}) {
+  final inset = ncPageInset(context);
+  return EdgeInsets.fromLTRB(inset, top, inset, NcSpace.xxl * 3);
+}
+
+/// A row of action buttons. Each button keeps the width of its label and
+/// the row starts at the leading edge, so no button stretches across a
+/// laptop or desktop screen. Buttons wrap to a new line when space runs out.
+class NcActions extends StatelessWidget {
+  const NcActions({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Wrap(
+      spacing: NcSpace.sm,
+      runSpacing: NcSpace.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final child in children)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: NcButton.maxWidth),
+            child: child,
+          ),
+      ],
+    ),
+  );
 }
