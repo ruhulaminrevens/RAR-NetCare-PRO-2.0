@@ -79,10 +79,9 @@ class _DesktopConnection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final snapshot = this.snapshot;
-    final pad = NcSpace.page(MediaQuery.sizeOf(context).width);
     final dns = snapshot?.dnsLatencyMs;
     return ListView(
-      padding: EdgeInsets.fromLTRB(pad, NcSpace.sm, pad, 120),
+      padding: ncPagePadding(context),
       children: [
         NcCard(
           accent: NcAccent.wifi.color,
@@ -90,9 +89,10 @@ class _DesktopConnection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                strings.t('connectionFacts'),
-                style: Theme.of(context).textTheme.titleMedium,
+              NcCardHeader(
+                icon: Icons.lan_rounded,
+                accent: NcAccent.wifi,
+                title: strings.t('connectionFacts'),
               ),
               const SizedBox(height: NcSpace.lg),
               NcGrid(
@@ -149,14 +149,13 @@ class _DesktopConnection extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: NcSpace.lg),
+        const SizedBox(height: NcSpace.gap),
         NcCard(
           child: Row(
             children: [
               const NcIconBadge(
                 icon: Icons.smartphone_rounded,
                 accent: NcAccent.wifi,
-                size: 36,
               ),
               const SizedBox(width: NcSpace.md),
               Expanded(child: Text(strings.t('desktopSignalNote'))),
@@ -164,7 +163,7 @@ class _DesktopConnection extends StatelessWidget {
           ),
         ),
         if (onRefreshNetwork != null && snapshot?.isMobile != true) ...[
-          const SizedBox(height: NcSpace.lg),
+          const SizedBox(height: NcSpace.gap),
           RouterGuideCard(
             strings: strings,
             gateway: snapshot?.gateway,

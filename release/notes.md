@@ -1,4 +1,12 @@
-## A new Home page: live health at a glance
+## 1.0.0: the first full release
+
+- **One look across the app:** every page now uses the same cards, headings, spacing, text sizes and icon sizes. Card titles sit in one place with one icon size, numbers line up, and pages keep the same width on a wide PC screen.
+- **Clear empty and error states:** pages with nothing to show yet, such as Nearby without a Wi-Fi adapter, Route trace and CDN before a check, or ISP before a speed test, now say what to do next instead of showing a blank space.
+- **History you can use:** History now opens with a summary of your tests (average and best download, average upload, typical ping) and a download trend line. You can filter by connection type, copy every test as CSV for a spreadsheet (your public IP is left out), and clearing history now asks first.
+- **Settings in groups:** General, Testing, Account and backup, App, and About and privacy, with links to the privacy policy and these release notes.
+- **Tidier top bar:** the app name stays in the top bar on every page, and the page's own heading shows its title once.
+
+## Earlier in 0.9.5: a new Home page with live health at a glance
 
 - **Network health score:** Home now opens with a score out of 100 in a glowing ring, graded Excellent, Good, Fair or Poor. It weighs live ping, jitter, packet loss, the router's answer time and DNS.
 - **What's wrong, in one line:** under the score, one sentence names the biggest problem, for example a slow router or lost packets, or says everything looks fine.

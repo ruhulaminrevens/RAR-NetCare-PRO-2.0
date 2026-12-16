@@ -39,9 +39,7 @@ class DayPartCard extends StatelessWidget {
                     'fast': strings.t(timing.$1.key),
                     'slow': strings.t(timing.$2.key),
                   }),
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: theme.textTheme.titleSmall,
           ),
           const SizedBox(height: NcSpace.lg),
           SizedBox(
@@ -149,10 +147,7 @@ class _DayBar extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.labelMedium,
           ),
-          Text(
-            hours,
-            style: theme.textTheme.labelSmall?.copyWith(color: muted),
-          ),
+          Text(hours, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
         ],
       ),
     );
@@ -278,25 +273,11 @@ class _IspNotesCardState extends State<IspNotesCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  t('myRating'),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              Icon(Icons.lock_rounded, size: 14, color: context.ncMuted),
-              const SizedBox(width: 4),
-              Text(
-                t('savedOnDevice'),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: context.ncMuted,
-                ),
-              ),
-            ],
+          NcCardHeader(
+            title: t('myRating'),
+            icon: Icons.rate_review_rounded,
+            accent: NcAccent.isp,
+            subtitle: t('savedOnDevice'),
           ),
           const SizedBox(height: NcSpace.sm),
           Wrap(
@@ -446,7 +427,7 @@ class _IspNotesCardState extends State<IspNotesCard> {
           const SizedBox(height: NcSpace.sm),
           Text(
             t('ispReportPrivacy'),
-            style: theme.textTheme.labelSmall?.copyWith(color: context.ncMuted),
+            style: theme.textTheme.bodySmall?.copyWith(color: context.ncMuted),
           ),
         ],
       ),

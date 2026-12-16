@@ -66,7 +66,6 @@ class AccountCard extends StatelessWidget {
       final busy = account.state == AccountState.working;
       final error = account.error;
       return NcCard(
-        padding: const EdgeInsets.all(18),
         accent: NcAccent.isp.color,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,7 +76,6 @@ class AccountCard extends StatelessWidget {
                   const NcIconBadge(
                     icon: Icons.account_circle_rounded,
                     accent: NcAccent.isp,
-                    size: 40,
                   )
                 else
                   CircleAvatar(
@@ -98,9 +96,7 @@ class AccountCard extends StatelessWidget {
                     children: [
                       Text(
                         user?.name ?? strings.t('account'),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: theme.textTheme.titleMedium,
                       ),
                       if (user != null)
                         Text(user.email, style: theme.textTheme.bodySmall),

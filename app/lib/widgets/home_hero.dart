@@ -375,26 +375,31 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
     final gateway = _gatewayMs;
     final dns = widget.snapshot?.dnsLatencyMs;
     final measuring = strings.t('homeMeasuring');
+    String? num1(double? v) => v?.toStringAsFixed(v < 10 ? 1 : 0);
+    final ms = strings.t('ms');
     return NcGrid(
-      minWidth: 150,
+      minWidth: 104,
+      maxColumns: 5,
       spacing: NcSpace.sm,
       children: [
-        _MetricTile(
+        NcMetricTile(
           icon: Icons.network_ping_rounded,
           label: strings.t('trayPing'),
-          value: ping == null ? measuring : pingText(ping),
+          value: num1(ping) ?? measuring,
+          unit: ping == null ? null : ms,
           tone: NcTone.latency(ping),
           trend: _probe.results,
           onTap: widget.onOpenLatency,
         ),
-        _MetricTile(
+        NcMetricTile(
           icon: Icons.ssid_chart_rounded,
           label: strings.t('jitter'),
-          value: jitter == null ? measuring : _ms(jitter, null)!,
+          value: num1(jitter) ?? measuring,
+          unit: jitter == null ? null : ms,
           tone: NcTone.latency(jitter, good: 10, fair: 30),
           onTap: widget.onOpenLatency,
         ),
-        _MetricTile(
+        NcMetricTile(
           icon: Icons.sync_problem_rounded,
           label: strings.t('trayLoss'),
           value: loss == null ? measuring : lossText(loss),
@@ -407,17 +412,19 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
               : NcTone.poor,
           onTap: widget.onOpenLatency,
         ),
-        _MetricTile(
+        NcMetricTile(
           icon: Icons.router_rounded,
           label: strings.t('routerNode'),
-          value: gateway == null ? '–' : _ms(gateway, null)!,
+          value: num1(gateway) ?? '–',
+          unit: gateway == null ? null : ms,
           tone: NcTone.latency(gateway, good: 10, fair: 40),
           onTap: widget.onOpenLatency,
         ),
-        _MetricTile(
+        NcMetricTile(
           icon: Icons.dns_rounded,
           label: strings.t('dns'),
-          value: dns == null ? '–' : _ms(dns, null)!,
+          value: num1(dns) ?? '–',
+          unit: dns == null ? null : ms,
           tone: NcTone.latency(dns),
           onTap: widget.onOpenLatency,
         ),
@@ -703,81 +710,6 @@ class _HealthLine extends StatelessWidget {
   }
 }
 
-class _MetricTile extends StatelessWidget {
-  const _MetricTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.tone,
-    this.trend,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final NcTone tone;
-  final List<double?>? trend;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final trend = this.trend;
-    return NcPressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(NcSpace.md),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: tone.color.withValues(alpha: context.ncDark ? .08 : .06),
-          border: Border.all(color: tone.color.withValues(alpha: .3)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: tone.color),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: context.ncMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: tone == NcTone.neutral ? null : tone.color,
-              ),
-            ),
-            if (trend != null && trend.whereType<double>().length > 1) ...[
-              const SizedBox(height: 4),
-              NcSparkline(
-                values: trend,
-                color: tone.color,
-                height: 22,
-                invert: true,
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _Insight {
   const _Insight(this.icon, this.titleKey, this.bodyKey, this.color);
 
@@ -890,7 +822,7 @@ class _ShortcutTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            NcIconBadge(icon: shortcut.icon, accent: shortcut.accent, size: 38),
+            NcIconBadge(icon: shortcut.icon, accent: shortcut.accent),
             const SizedBox(width: NcSpace.md),
             Expanded(
               child: Column(

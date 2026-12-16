@@ -1,11 +1,16 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
+import '../core/history_summary.dart';
+import '../design/nc_components.dart';
+import '../design/nc_tokens.dart';
 import '../models/speed_test_result.dart';
 import '../widgets/netcare_widgets.dart';
 
-class HistoryPage extends StatelessWidget {
+/// Every saved speed test: a summary with the download trend, a filter by
+/// connection, and one card per test.
+class HistoryPage extends StatefulWidget {
   const HistoryPage({
     required this.strings,
     required this.history,
@@ -18,176 +23,306 @@ class HistoryPage extends StatelessWidget {
   final Future<void> Function() onClear;
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.fromLTRB(
-        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-        20,
-        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-        120,
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends State<HistoryPage> {
+  /// The connection kind shown, or null for all.
+  String? _connection;
+
+  AppStrings get strings => widget.strings;
+
+  Future<void> _export() async {
+    await Clipboard.setData(ClipboardData(text: historyCsv(widget.history)));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(strings.t('historyExported'))));
+  }
+
+  Future<void> _confirmClear() async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(strings.t('historyClearTitle')),
+        content: Text(strings.t('historyClearBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(strings.t('cancel')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: NcPalette.poor),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(strings.t('clearHistory')),
+          ),
+        ],
       ),
+    );
+    if (yes == true) await widget.onClear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final history = widget.history;
+    final connections = historyConnections(history);
+    final connection = connections.contains(_connection) ? _connection : null;
+    final shown = connection == null
+        ? history
+        : history.where((r) => r.connectionType?.trim() == connection).toList();
+    return ListView(
+      padding: ncPagePadding(context, top: NcSpace.lg),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                strings.t('history'),
-                style: Theme.of(context).textTheme.headlineMedium
-                    ?.copyWith(fontWeight: FontWeight.w900),
-              ),
-            ),
-            if (history.isNotEmpty)
-              TextButton.icon(
-                onPressed: onClear,
-                icon: const Icon(Icons.delete_outline_rounded),
-                label: Text(strings.t('clearHistory')),
-              ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        if (history.isEmpty)
-          SectionCard(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 42),
-              child: Column(
-                children: [
-                  const Icon(Icons.query_stats_rounded, size: 54),
-                  const SizedBox(height: 12),
-                  Text(strings.t('noHistory')),
-                ],
-              ),
-            ),
-          )
-        else
-          ...history.map(
-            (result) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SectionCard(
-                child: Column(
+        NcPageHeader(
+          title: strings.t('history'),
+          subtitle: strings.t('historySubtitle'),
+          icon: Icons.history_rounded,
+          accent: NcAccent.wifi,
+          trailing: history.isEmpty
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _formatDate(result.timestamp),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                [
-                                      result.mode == 'local_demo'
-                                          ? strings.t('localDemo')
-                                          : result.connectionType,
-                                      result.isp,
-                                      result.location,
-                                    ]
-                                    .whereType<String>()
-                                    .where((value) => value.isNotEmpty)
-                                    .join(' · '),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: strings.t('copyReport'),
-                          onPressed: () async {
-                            await Clipboard.setData(
-                              ClipboardData(text: result.toPrettyJson()),
-                            );
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(strings.t('copied'))),
-                            );
-                          },
-                          icon: const Icon(Icons.copy_rounded),
-                        ),
-                      ],
+                    IconButton(
+                      tooltip: strings.t('historyExport'),
+                      onPressed: _export,
+                      icon: const Icon(Icons.table_view_rounded),
                     ),
-                    const Divider(height: 24),
-                    Wrap(
-                      spacing: 22,
-                      runSpacing: 12,
-                      children: [
-                        _CompactMetric(
-                          label: strings.t('download'),
-                          value: result.downloadMbps == null
-                              ? _reading(result.downloadMbps, 'Mbps')
-                              : '${_reading(result.downloadMbps, 'Mbps')} · '
-                                    '${megabytesPerSecond(result.downloadMbps).substring(2)}',
-                        ),
-                        _CompactMetric(
-                          label: strings.t('upload'),
-                          value: result.uploadMbps == null
-                              ? _reading(result.uploadMbps, 'Mbps')
-                              : '${_reading(result.uploadMbps, 'Mbps')} · '
-                                    '${megabytesPerSecond(result.uploadMbps).substring(2)}',
-                        ),
-                        _CompactMetric(
-                          label: strings.t('latency'),
-                          value: _reading(result.pingMs, 'ms'),
-                        ),
-                        _CompactMetric(
-                          label: strings.t('jitter'),
-                          value: _reading(result.jitterMs, 'ms'),
-                        ),
-                        _CompactMetric(
-                          label: strings.t('healthScore'),
-                          value: result.healthScore == null
-                              ? '—'
-                              : '${result.healthScore}/100',
-                        ),
-                        if (result.transferredMegabytes > 0)
-                          _CompactMetric(
-                            label: strings.t('dataTransferred'),
-                            value:
-                                '${result.transferredMegabytes.toStringAsFixed(1)} MiB',
-                          ),
-                      ],
+                    IconButton(
+                      tooltip: strings.t('clearHistory'),
+                      onPressed: _confirmClear,
+                      icon: const Icon(Icons.delete_outline_rounded),
                     ),
                   ],
                 ),
-              ),
+        ),
+        if (history.isEmpty) ...[
+          const SizedBox(height: NcSpace.lg),
+          NcCard(
+            child: NcEmptyState(
+              icon: Icons.query_stats_rounded,
+              title: strings.t('noHistory'),
+              message: strings.t('historyEmptyBody'),
             ),
           ),
-        const SizedBox(height: 28),
+        ] else ...[
+          NcSectionLabel(strings.t('historySummary')),
+          _SummaryCard(strings: strings, summary: HistorySummary.of(shown)),
+          NcSectionLabel(strings.t('historyTests2')),
+          if (connections.length > 1) ...[
+            Wrap(
+              spacing: NcSpace.sm,
+              runSpacing: NcSpace.sm,
+              children: [
+                ChoiceChip(
+                  label: Text(strings.t('historyAll')),
+                  selected: connection == null,
+                  onSelected: (_) => setState(() => _connection = null),
+                ),
+                for (final kind in connections)
+                  ChoiceChip(
+                    label: Text(kind),
+                    selected: connection == kind,
+                    onSelected: (_) => setState(() => _connection = kind),
+                  ),
+              ],
+            ),
+            const SizedBox(height: NcSpace.md),
+          ],
+          if (shown.isEmpty)
+            NcCard(
+              child: NcEmptyState(
+                icon: Icons.filter_alt_off_rounded,
+                message: strings.t('historyFilterEmpty'),
+              ),
+            ),
+          for (final result in shown)
+            Padding(
+              padding: const EdgeInsets.only(bottom: NcSpace.gap),
+              child: _TestCard(strings: strings, result: result),
+            ),
+        ],
       ],
     );
   }
+}
 
-  String _reading(double? value, String unit) =>
-      value == null ? '—' : '${value.toStringAsFixed(1)} $unit';
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.strings, required this.summary});
 
-  String _formatDate(DateTime date) {
+  final AppStrings strings;
+  final HistorySummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    String reading(double? v) => v == null ? '—' : v.toStringAsFixed(1);
+    final trend = summary.downloadTrend;
+    return NcCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NcGrid(
+            minWidth: 130,
+            maxColumns: 5,
+            children: [
+              NcStat(
+                label: strings.t('historyTests'),
+                value: '${summary.count}',
+                icon: Icons.tag_rounded,
+              ),
+              NcStat(
+                label: strings.t('historyAvgDown'),
+                value: reading(summary.averageDownload),
+                unit: summary.averageDownload == null ? null : 'Mbps',
+                tone: NcTone.throughput(summary.averageDownload),
+                icon: Icons.download_rounded,
+              ),
+              NcStat(
+                label: strings.t('historyBestDown'),
+                value: reading(summary.bestDownload),
+                unit: summary.bestDownload == null ? null : 'Mbps',
+                icon: Icons.emoji_events_outlined,
+              ),
+              NcStat(
+                label: strings.t('historyAvgUp'),
+                value: reading(summary.averageUpload),
+                unit: summary.averageUpload == null ? null : 'Mbps',
+                tone: NcTone.throughput(summary.averageUpload),
+                icon: Icons.upload_rounded,
+              ),
+              NcStat(
+                label: strings.t('historyMedianPing'),
+                value: reading(summary.medianPing),
+                unit: summary.medianPing == null ? null : 'ms',
+                tone: NcTone.latency(summary.medianPing),
+                icon: Icons.network_ping_rounded,
+              ),
+            ],
+          ),
+          if (trend.whereType<double>().length > 1) ...[
+            const SizedBox(height: NcSpace.lg),
+            Text(
+              strings.t('historyTrend').replaceAll('{n}', '${trend.length}'),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: context.ncMuted),
+            ),
+            const SizedBox(height: NcSpace.sm),
+            NcSparkline(values: trend, color: NcPalette.teal, height: 56),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TestCard extends StatelessWidget {
+  const _TestCard({required this.strings, required this.result});
+
+  final AppStrings strings;
+  final SpeedTestResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    String reading(double? value) => value?.toStringAsFixed(1) ?? '—';
+    final score = result.healthScore;
+    final meta = [
+      result.mode == 'local_demo'
+          ? strings.t('localDemo')
+          : result.connectionType,
+      result.isp,
+      result.location,
+    ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
+    return NcCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _formatDate(result.timestamp),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    if (meta.isNotEmpty)
+                      Text(
+                        meta,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: context.ncMuted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (score != null)
+                NcTag(
+                  '$score/100',
+                  color: score >= 75
+                      ? NcPalette.good
+                      : score >= 55
+                      ? NcPalette.fair
+                      : NcPalette.poor,
+                ),
+              IconButton(
+                tooltip: strings.t('copyReport'),
+                onPressed: () async {
+                  await Clipboard.setData(
+                    ClipboardData(text: result.toPrettyJson()),
+                  );
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(SnackBar(content: Text(strings.t('copied'))));
+                },
+                icon: const Icon(Icons.copy_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: NcSpace.md),
+          NcGrid(
+            minWidth: 120,
+            maxColumns: 4,
+            children: [
+              NcStat(
+                label: strings.t('download'),
+                value: reading(result.downloadMbps),
+                unit: result.downloadMbps == null ? null : 'Mbps',
+                caption: result.downloadMbps == null
+                    ? null
+                    : megabytesPerSecond(result.downloadMbps),
+                tone: NcTone.throughput(result.downloadMbps),
+              ),
+              NcStat(
+                label: strings.t('upload'),
+                value: reading(result.uploadMbps),
+                unit: result.uploadMbps == null ? null : 'Mbps',
+                tone: NcTone.throughput(result.uploadMbps),
+              ),
+              NcStat(
+                label: strings.t('latency'),
+                value: reading(result.pingMs),
+                unit: result.pingMs == null ? null : 'ms',
+                tone: NcTone.latency(result.pingMs),
+              ),
+              NcStat(
+                label: strings.t('jitter'),
+                value: reading(result.jitterMs),
+                unit: result.jitterMs == null ? null : 'ms',
+                tone: NcTone.latency(result.jitterMs, good: 10, fair: 30),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _formatDate(DateTime date) {
     final local = date.toLocal();
     String two(int value) => value.toString().padLeft(2, '0');
     return '${local.year}-${two(local.month)}-${two(local.day)} '
         '${two(local.hour)}:${two(local.minute)}';
-  }
-}
-
-class _CompactMetric extends StatelessWidget {
-  const _CompactMetric({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 135,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: Theme.of(context).textTheme.labelMedium),
-          const SizedBox(height: 3),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
-        ],
-      ),
-    );
   }
 }

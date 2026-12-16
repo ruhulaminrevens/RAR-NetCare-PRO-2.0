@@ -452,14 +452,10 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
 
   Widget _cardTitle(IconData icon, String title, {Widget? trailing}) => Row(
     children: [
-      NcIconBadge(icon: icon, accent: NcAccent.tracker, size: 36),
+      NcIconBadge(icon: icon, accent: NcAccent.tracker),
       const SizedBox(width: NcSpace.md),
       Expanded(
-        child: Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium
-              ?.copyWith(fontWeight: FontWeight.w900),
-        ),
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium),
       ),
       ?trailing,
     ],
@@ -474,16 +470,18 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
     final vpn = widget.snapshot?.hasVpn == true;
     final tailscale = widget.snapshot?.tailscaleDetected == true;
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        NcSpace.page(MediaQuery.sizeOf(context).width),
-        widget.showHeading ? 20 : 8,
-        NcSpace.page(MediaQuery.sizeOf(context).width),
-        120,
+      padding: ncPagePadding(
+        context,
+        top: widget.showHeading ? NcSpace.lg : NcSpace.sm,
       ),
       children: [
         if (widget.showHeading) ...[
-          Text(t('monitor'), style: theme.textTheme.headlineMedium),
-          const SizedBox(height: 18),
+          NcPageHeader(
+            title: t('monitor'),
+            icon: Icons.monitor_heart_outlined,
+            accent: NcAccent.tracker,
+          ),
+          const SizedBox(height: NcSpace.lg),
         ],
         NcCard(
           accent: NcAccent.tracker.color,

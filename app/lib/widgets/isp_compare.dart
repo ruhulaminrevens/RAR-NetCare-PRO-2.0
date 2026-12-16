@@ -140,15 +140,12 @@ class _IspCompareCardState extends State<IspCompareCard> {
               const NcIconBadge(
                 icon: Icons.compare_arrows_rounded,
                 accent: NcAccent.isp,
-                size: 36,
               ),
               const SizedBox(width: NcSpace.md),
               Expanded(
                 child: Text(
                   t('ispCompareTitle'),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: theme.textTheme.titleMedium,
                 ),
               ),
               SizedBox(
@@ -212,7 +209,7 @@ class _IspCompareCardState extends State<IspCompareCard> {
           const SizedBox(height: NcSpace.sm),
           Text(
             t('ispCompareFootnote'),
-            style: theme.textTheme.labelSmall?.copyWith(color: context.ncMuted),
+            style: theme.textTheme.bodySmall?.copyWith(color: context.ncMuted),
           ),
         ],
       ),

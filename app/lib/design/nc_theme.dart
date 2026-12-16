@@ -28,20 +28,62 @@ ThemeData buildNetCareTheme(Brightness brightness) {
     scaffoldBackgroundColor: dark ? NcPalette.night : NcPalette.day,
     visualDensity: VisualDensity.standard,
   );
-  final text = base.textTheme.copyWith(
-    headlineMedium: base.textTheme.headlineMedium?.copyWith(
-      fontWeight: FontWeight.w800,
-      letterSpacing: -.6,
+  // One type scale for the whole app. Each role has one job, so a card title
+  // is the same size everywhere and a number always reads as a number.
+  const tabular = [FontFeature.tabularFigures()];
+  final t = base.textTheme;
+  final text = t.copyWith(
+    // The hero reading: health score, gauge speed, signal strength.
+    displaySmall: t.displaySmall?.copyWith(
+      fontSize: NcType.hero,
+      height: 1.05,
+      fontWeight: FontWeight.w900,
+      letterSpacing: -1,
+      fontFeatures: tabular,
     ),
-    titleLarge: base.textTheme.titleLarge?.copyWith(
+    // Page titles, and only page titles.
+    headlineSmall: t.headlineSmall?.copyWith(
+      fontSize: NcType.page,
+      height: 1.15,
+      fontWeight: FontWeight.w900,
+      letterSpacing: -.5,
+    ),
+    // A metric's value.
+    titleLarge: t.titleLarge?.copyWith(
+      fontSize: NcType.value,
+      height: 1.15,
       fontWeight: FontWeight.w800,
       letterSpacing: -.3,
+      fontFeatures: tabular,
     ),
-    titleMedium: base.textTheme.titleMedium?.copyWith(
+    // Card titles.
+    titleMedium: t.titleMedium?.copyWith(
+      fontSize: NcType.card,
+      height: 1.25,
       fontWeight: FontWeight.w700,
     ),
-    labelLarge: base.textTheme.labelLarge?.copyWith(
+    // Row and item titles inside a card.
+    titleSmall: t.titleSmall?.copyWith(
+      fontSize: NcType.item,
+      height: 1.3,
       fontWeight: FontWeight.w700,
+    ),
+    bodyLarge: t.bodyLarge?.copyWith(fontSize: 15, height: 1.45),
+    bodyMedium: t.bodyMedium?.copyWith(fontSize: NcType.body, height: 1.45),
+    bodySmall: t.bodySmall?.copyWith(fontSize: NcType.caption, height: 1.4),
+    labelLarge: t.labelLarge?.copyWith(
+      fontSize: NcType.item,
+      fontWeight: FontWeight.w700,
+    ),
+    labelMedium: t.labelMedium?.copyWith(
+      fontSize: NcType.caption,
+      fontWeight: FontWeight.w600,
+    ),
+    // Small-caps section labels and tags.
+    labelSmall: t.labelSmall?.copyWith(
+      fontSize: NcType.tag,
+      fontWeight: FontWeight.w800,
+      letterSpacing: .4,
     ),
   );
   const shape = RoundedRectangleBorder(

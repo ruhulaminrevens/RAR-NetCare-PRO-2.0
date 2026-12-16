@@ -349,24 +349,21 @@ class _HomeShellState extends State<HomeShell> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (mainPage) ...[
-              const NcIconBadge(
-                icon: Icons.monitor_heart_rounded,
-                accent: NcAccent.home,
-                size: 32,
-              ),
-              const SizedBox(width: 10),
-            ],
+            const NcIconBadge(
+              icon: Icons.monitor_heart_rounded,
+              accent: NcAccent.home,
+              size: NcIconSize.row,
+            ),
+            const SizedBox(width: NcSpace.sm + 2),
+            // The brand stays in the bar on every page; each page names
+            // itself in its own header below.
             Flexible(
               child: Text(
-                switch (_page) {
-                  ShellPage.history => strings.t('history'),
-                  ShellPage.settings => strings.t('settings'),
-                  _ => 'RAR NetCare PRO',
-                },
+                'RAR NetCare PRO',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontWeight: FontWeight.w900),
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w900),
               ),
             ),
           ],

@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ০.৯.৫', 'Version 0.9.5'],
+    'version': ['সংস্করণ ১.০.০', 'Version 1.0.0'],
     'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
     'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
     'autoUpdateCheck': [
@@ -1327,5 +1327,62 @@ class AppStrings {
     'ispCaption': ['Provider ও IP', 'Provider and IP'],
     'openTracker': ['Live latency খুলুন', 'Open live latency'],
     'close': ['বন্ধ করুন', 'Close'],
+    'connectionDetails': ['সংযোগের বিস্তারিত', 'Connection details'],
+    'otherLocalIpv4Short': ['অন্য IPv4', 'Other IPv4'],
+    'historySubtitle': [
+      'এই device-এ সংরক্ষিত সব speed test',
+      'Every speed test saved on this device',
+    ],
+    'settingsSubtitle': [
+      'Language, theme, server আর account',
+      'Language, theme, server and account',
+    ],
+    'historySummary': ['সারসংক্ষেপ', 'Summary'],
+    'historyTests': ['টেস্ট', 'Tests'],
+    'historyAvgDown': ['গড় download', 'Average download'],
+    'historyBestDown': ['সেরা download', 'Best download'],
+    'historyAvgUp': ['গড় upload', 'Average upload'],
+    'historyMedianPing': ['মাঝামাঝি ping', 'Typical ping'],
+    'historyTrend': [
+      'শেষ {n}টি টেস্টে download',
+      'Download over the last {n} tests',
+    ],
+    'historyAll': ['সব', 'All'],
+    'historyTests2': ['টেস্টগুলো', 'Tests'],
+    'historyExport': ['CSV copy করুন', 'Copy as CSV'],
+    'historyExported': [
+      'CSV copy হয়েছে। Excel বা Google Sheets-এ paste করুন।',
+      'CSV copied. Paste it into Excel or Google Sheets.',
+    ],
+    'historyClearTitle': ['সব ইতিহাস মুছবেন?', 'Clear all history?'],
+    'historyClearBody': [
+      'এই device-এর সব সংরক্ষিত speed test মুছে যাবে। এটা ফেরানো যাবে না।',
+      'Every speed test saved on this device will be deleted. This can\'t be undone.',
+    ],
+    'historyEmptyBody': [
+      'Home থেকে একটি speed test চালান, ফল এখানে জমা থাকবে।',
+      'Run a speed test from Home and the result is kept here.',
+    ],
+    'historyFilterEmpty': [
+      'এই ধরনের connection-এ কোনো টেস্ট নেই।',
+      'No tests on this kind of connection.',
+    ],
+    'settingsGeneral': ['সাধারণ', 'General'],
+    'settingsTesting': ['টেস্ট', 'Testing'],
+    'settingsAccount': ['Account ও backup', 'Account and backup'],
+    'settingsApp': ['App', 'App'],
+    'settingsAbout': ['তথ্য ও গোপনীয়তা', 'About and privacy'],
+    'privacyPolicy': ['Privacy policy', 'Privacy policy'],
+    'releaseNotes': ['নতুন কী আছে', 'What\'s new'],
+    'openFailed': ['Link খোলা গেল না।', 'Couldn\'t open the link.'],
+    'cdnTitle': ['CDN ও সার্ভারের অবস্থান', 'CDN and server locations'],
+    'traceEmpty': [
+      'একটি ঠিকানা লিখে রুট ট্রেস চালান। প্রতিটি hop এখানে দেখাবে।',
+      'Enter an address and run the trace. Each hop shows up here.',
+    ],
+    'cdnEmpty': [
+      'চেক চালালে প্রতিটি provider-এর DNS উত্তর ও latency এখানে দেখাবে।',
+      'Run the check to see each provider\'s DNS answer and latency here.',
+    ],
   };
 }

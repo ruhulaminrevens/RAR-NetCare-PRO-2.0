@@ -179,14 +179,19 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
   }
 
   Widget _traceView() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+    padding: ncPagePadding(context),
     children: [
       SectionCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(t('traceDescription')),
-            const SizedBox(height: 10),
+            NcCardHeader(
+              title: t('routeTrace'),
+              subtitle: t('traceDescription'),
+              icon: Icons.alt_route_rounded,
+              accent: NcAccent.tracker,
+            ),
+            const SizedBox(height: NcSpace.md),
             TextField(
               controller: _destination,
               enabled: !_running,
@@ -195,16 +200,31 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
                 if (!_running) _trace();
               },
             ),
-            const SizedBox(height: 10),
-            FilledButton(
+            const SizedBox(height: NcSpace.md),
+            FilledButton.icon(
               onPressed: _running ? _stop : _trace,
-              child: Text(t(_running ? 'stopMonitor' : 'runTrace')),
+              icon: Icon(
+                _running ? Icons.stop_rounded : Icons.play_arrow_rounded,
+              ),
+              label: Text(t(_running ? 'stopMonitor' : 'runTrace')),
             ),
-            if (_running) const LinearProgressIndicator(),
-            if (_traceError != null) Text(t(_traceError!)),
+            if (_running) ...[
+              const SizedBox(height: NcSpace.sm),
+              const LinearProgressIndicator(),
+            ],
+            if (_traceError != null) ...[
+              const SizedBox(height: NcSpace.md),
+              NcNotice(
+                text: t(_traceError!),
+                icon: Icons.error_outline_rounded,
+                tone: NcTone.poor,
+              ),
+            ],
           ],
         ),
       ),
+      if (_hops.isEmpty && !_running && _traceError == null)
+        NcEmptyState(message: t('traceEmpty'), icon: Icons.alt_route_rounded),
       ..._traceResult(),
     ],
   );
@@ -300,21 +320,33 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
   }
 
   Widget _cdnView() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+    padding: ncPagePadding(context),
     children: [
       SectionCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(t('cdnDescription')),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _checking ? null : _checkProviders,
-              child: Text(t(_checking ? 'checking' : 'checkProviders')),
+            NcCardHeader(
+              title: t('cdnTitle'),
+              subtitle: t('cdnDescription'),
+              icon: Icons.dns_rounded,
+              accent: NcAccent.tracker,
             ),
+            const SizedBox(height: NcSpace.md),
+            FilledButton.icon(
+              onPressed: _checking ? null : _checkProviders,
+              icon: const Icon(Icons.travel_explore_rounded),
+              label: Text(t(_checking ? 'checking' : 'checkProviders')),
+            ),
+            if (_checking) ...[
+              const SizedBox(height: NcSpace.sm),
+              const LinearProgressIndicator(),
+            ],
           ],
         ),
       ),
+      if (_providers == null && !_checking)
+        NcEmptyState(message: t('cdnEmpty'), icon: Icons.dns_rounded),
       if (_providers case final readings? when _providerOwners.isNotEmpty)
         _placeSummary(readings),
       for (final reading in _providers ?? const <ProviderReading>[])

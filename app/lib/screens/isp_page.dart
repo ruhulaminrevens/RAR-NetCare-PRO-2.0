@@ -39,7 +39,6 @@ class IspPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final info = snapshot?.publicInfo;
     final provider = info?.providerName;
-    final pad = NcSpace.page(MediaQuery.sizeOf(context).width);
     final groups = <String, List<SpeedTestResult>>{};
     for (final result in history) {
       final name = result.isp?.trim();
@@ -69,7 +68,7 @@ class IspPage extends StatelessWidget {
           child: RefreshIndicator(
             onRefresh: onRefresh,
             child: ListView(
-              padding: EdgeInsets.fromLTRB(pad, NcSpace.sm, pad, 120),
+              padding: ncPagePadding(context),
               children: [
                 _ProviderCard(strings: strings, snapshot: snapshot),
                 NcSectionLabel(strings.t('ipCardTitle')),
@@ -79,7 +78,7 @@ class IspPage extends StatelessWidget {
                   results: mine ?? const [],
                   onSaveWan: onSaveWan,
                 ),
-                NcSectionLabel(strings.t('ispCompareTitle')),
+                const SizedBox(height: NcSpace.xl),
                 IspCompareCard(
                   strings: strings,
                   storage: storage,
@@ -128,8 +127,10 @@ class _ProviderCard extends StatelessWidget {
     final theme = Theme.of(context);
     if (info == null) {
       return NcCard(
-        accent: NcAccent.isp.color,
-        child: Text(strings.t('ispUnknown')),
+        child: NcEmptyState(
+          icon: Icons.cell_tower_rounded,
+          message: strings.t('ispUnknown'),
+        ),
       );
     }
     final version = info.version;
@@ -144,7 +145,7 @@ class _ProviderCard extends StatelessWidget {
               const NcIconBadge(
                 icon: Icons.cell_tower_rounded,
                 accent: NcAccent.isp,
-                size: 52,
+                size: NcIconSize.page,
               ),
               const SizedBox(width: NcSpace.md),
               Expanded(
@@ -153,9 +154,7 @@ class _ProviderCard extends StatelessWidget {
                   children: [
                     Text(
                       info.providerName ?? strings.t('unknown'),
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: theme.textTheme.titleLarge,
                     ),
                     const SizedBox(height: 6),
                     Wrap(
@@ -227,7 +226,12 @@ class _RecordCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (results.isEmpty) {
-      return NcCard(child: Text(strings.t('noTestsForIsp')));
+      return NcCard(
+        child: NcEmptyState(
+          icon: Icons.speed_rounded,
+          message: strings.t('noTestsForIsp'),
+        ),
+      );
     }
     final downloads = results
         .map((result) => result.downloadMbps)

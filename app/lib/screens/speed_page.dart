@@ -123,12 +123,7 @@ class _SpeedPageState extends State<SpeedPage> {
       onRefresh: widget.onRefreshNetwork,
       child: ListView(
         key: const PageStorageKey('homePage'),
-        padding: EdgeInsets.fromLTRB(
-          MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-          20,
-          MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-          120,
-        ),
+        padding: ncPagePadding(context, top: NcSpace.lg),
         children: [
           if (widget.hero != null) ...[widget.hero!, const SizedBox(height: 6)],
           NcSectionLabel(
@@ -204,10 +199,10 @@ class _SpeedPageState extends State<SpeedPage> {
                       ),
                     if (widget.snapshot?.isMobile == true) ...[
                       const SizedBox(height: 12),
-                      _Notice(
+                      NcNotice(
                         icon: Icons.signal_cellular_alt_rounded,
                         text: strings.t('mobileDataWarning'),
-                        color: const Color(0xFFFFC857),
+                        tone: NcTone.fair,
                       ),
                     ],
                     const SizedBox(height: 16),
@@ -246,7 +241,7 @@ class _SpeedPageState extends State<SpeedPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(flex: 5, child: gauge),
-                        const SizedBox(width: 18),
+                        const SizedBox(width: NcSpace.gap),
                         Expanded(
                           flex: 6,
                           child: Column(
@@ -257,7 +252,7 @@ class _SpeedPageState extends State<SpeedPage> {
                                 result: _result,
                                 maxColumns: 2,
                               ),
-                              const SizedBox(height: 18),
+                              const SizedBox(height: NcSpace.gap),
                               uses,
                             ],
                           ),
@@ -267,21 +262,21 @@ class _SpeedPageState extends State<SpeedPage> {
                   : Column(
                       children: [
                         gauge,
-                        const SizedBox(height: 18),
+                        const SizedBox(height: NcSpace.gap),
                         _ResultMetrics(strings: strings, result: _result),
-                        const SizedBox(height: 18),
+                        const SizedBox(height: NcSpace.gap),
                         uses,
                       ],
                     );
             },
           ),
           if (_result != null) ...[
-            const SizedBox(height: 18),
+            const SizedBox(height: NcSpace.gap),
             _TestFactsCard(strings: strings, result: _result!),
           ],
-          const SizedBox(height: 18),
-          LayoutBuilder(
-            builder: (context, constraints) {
+          NcSectionLabel(strings.t('connectionDetails')),
+          Builder(
+            builder: (context) {
               final ip = _IpIntelligenceCard(
                 strings: strings,
                 info: publicInfo,
@@ -299,24 +294,16 @@ class _SpeedPageState extends State<SpeedPage> {
                 loading: widget.loadingNetwork,
                 onRefresh: widget.onRefreshNetwork,
               );
-              // Side by side on wide screens, so both fit in one view.
-              if (constraints.maxWidth >= 980) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: ip),
-                    const SizedBox(width: 18),
-                    Expanded(child: network),
-                  ],
-                );
-              }
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [ip, const SizedBox(height: 18), network],
+                children: [
+                  ip,
+                  const SizedBox(height: NcSpace.gap),
+                  network,
+                ],
               );
             },
           ),
-          const SizedBox(height: 28),
         ],
       ),
     );
@@ -358,7 +345,6 @@ class _ResultMetrics extends StatelessWidget {
           value: speed(result?.uploadMbps),
           unit: strings.t('mbps'),
           icon: Icons.upload_rounded,
-          color: const Color(0xFF35A7FF),
           tone: NcTone.throughput(result?.uploadMbps),
           caption: result?.uploadMbps == null
               ? null
@@ -369,7 +355,6 @@ class _ResultMetrics extends StatelessWidget {
           value: speed(result?.pingMs),
           unit: strings.t('ms'),
           icon: Icons.network_ping_rounded,
-          color: const Color(0xFFFFC857),
           tone: NcTone.latency(result?.pingMs),
         ),
         MetricTile(
@@ -377,7 +362,6 @@ class _ResultMetrics extends StatelessWidget {
           value: speed(result?.jitterMs),
           unit: strings.t('ms'),
           icon: Icons.show_chart_rounded,
-          color: const Color(0xFFB892FF),
           tone: NcTone.latency(result?.jitterMs, good: 10, fair: 30),
         ),
       ],
@@ -416,46 +400,45 @@ class _IpIntelligenceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.public_rounded, color: Color(0xFF31D6C4)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  strings.isBangla
-                      ? 'পাবলিক IP ও ISP তথ্য'
-                      : 'Public IP & ISP intelligence',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
+          NcCardHeader(
+            icon: Icons.public_rounded,
+            accent: NcAccent.isp,
+            title: strings.isBangla
+                ? 'পাবলিক IP ও ISP'
+                : 'Public IP and provider',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (loading)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                IconButton(
+                  tooltip: strings.t(showPublicIp ? 'hideIp' : 'showIp'),
+                  onPressed: info?.ip.isNotEmpty == true
+                      ? onTogglePublicIp
+                      : null,
+                  icon: Icon(
+                    showPublicIp
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
                 ),
-              ),
-              if (loading)
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                IconButton(
+                  tooltip: strings.t('copyIp'),
+                  onPressed: info?.ip.isNotEmpty == true
+                      ? onCopyPublicIp
+                      : null,
+                  icon: const Icon(Icons.copy_rounded),
                 ),
-              IconButton(
-                tooltip: strings.t(showPublicIp ? 'hideIp' : 'showIp'),
-                onPressed: info?.ip.isNotEmpty == true
-                    ? onTogglePublicIp
-                    : null,
-                icon: Icon(
-                  showPublicIp
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                ),
-              ),
-              IconButton(
-                tooltip: strings.t('copyIp'),
-                onPressed: info?.ip.isNotEmpty == true ? onCopyPublicIp : null,
-                icon: const Icon(Icons.copy_rounded),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: NcSpace.lg),
           NcGrid(
-            minWidth: 170,
+            minWidth: 150,
             children: [
               NcStat(
                 label: strings.t('publicIp'),
@@ -506,10 +489,11 @@ class _IpIntelligenceCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: NcSpace.lg),
           Text(
             strings.t('locationHint'),
-            style: Theme.of(context).textTheme.bodySmall,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.ncMuted),
           ),
         ],
       ),
@@ -539,61 +523,54 @@ class _TestFactsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.fact_check_outlined, color: Color(0xFF35A7FF)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  strings.t('testFacts'),
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
-              if (score != null)
-                StatusPill(
-                  label: '$score/100 · ${_healthGradeLabel(strings, result)}',
-                  positive: score >= 75,
-                  color: _healthColor(score),
-                ),
-            ],
+          NcCardHeader(
+            icon: Icons.fact_check_outlined,
+            accent: NcAccent.wifi,
+            title: strings.t('testFacts'),
+            trailing: score == null
+                ? null
+                : StatusPill(
+                    label: '$score/100 · ${_healthGradeLabel(strings, result)}',
+                    positive: score >= 75,
+                    color: _healthColor(score),
+                  ),
           ),
-          const SizedBox(height: 10),
-          _InfoRow(
+          const SizedBox(height: NcSpace.sm),
+          NcInfoRow(
             label: strings.t('connection'),
             value: result.connectionType ?? '—',
           ),
-          _InfoRow(label: strings.t('server'), value: result.server ?? '—'),
-          _InfoRow(
+          NcInfoRow(label: strings.t('server'), value: result.server ?? '—'),
+          NcInfoRow(
             label: strings.t('dataTransferred'),
             value: '${result.transferredMegabytes.toStringAsFixed(1)} MiB',
           ),
-          _InfoRow(
+          NcInfoRow(
             label: strings.t('duration'),
             value: '${result.testDurationSeconds.toStringAsFixed(1)} s',
           ),
-          _InfoRow(
+          NcInfoRow(
             label: strings.t('requestLoss'),
             value: result.packetLossPercent == null
                 ? '—'
                 : '${result.packetLossPercent!.toStringAsFixed(1)}%',
           ),
-          _InfoRow(
+          NcInfoRow(
             label: strings.t('latencyMethod'),
             value: strings.t('latencyMethodValue'),
           ),
           if (latency != null) ...[
-            _InfoRow(
+            NcInfoRow(
               label: strings.t('downloadLatency'),
               value: latencyValue('during_download_request'),
             ),
-            _InfoRow(
+            NcInfoRow(
               label: strings.t('uploadLatency'),
               value: latencyValue('during_upload_request'),
             ),
           ],
           if (rise != null && riseTone != null) ...[
-            _InfoRow(
+            NcInfoRow(
               label: strings.t('loadedLatency'),
               value: '+${rise.round()} ms',
             ),
@@ -615,7 +592,7 @@ class _TestFactsCard extends StatelessWidget {
             ),
           ],
           if (score != null)
-            _InfoRow(
+            NcInfoRow(
               label: strings.t('healthBreakdown'),
               value:
                   '${strings.t('speedQuality')} ${result.speedHealthScore}/40 · '
@@ -689,32 +666,26 @@ class _NetworkSnapshotCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  strings.t('networkSnapshot'),
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-              ),
-              IconButton(
-                tooltip: strings.t('refresh'),
-                onPressed: loading ? null : onRefresh,
-                icon: loading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.refresh_rounded),
-              ),
-            ],
+          NcCardHeader(
+            icon: Icons.lan_rounded,
+            accent: NcAccent.home,
+            title: strings.t('networkSnapshot'),
+            trailing: IconButton(
+              tooltip: strings.t('refresh'),
+              onPressed: loading ? null : onRefresh,
+              icon: loading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh_rounded),
+            ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: NcSpace.lg),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: NcSpace.sm,
+            runSpacing: NcSpace.sm,
             children: [
               StatusPill(
                 label: snapshot?.internetAvailable == true
@@ -738,99 +709,47 @@ class _NetworkSnapshotCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _InfoRow(label: strings.t('localIp'), value: activeIp ?? '—'),
-          _InfoRow(
-            label: strings.t('gateway'),
-            value: snapshot?.gateway ?? '—',
-          ),
-          _InfoRow(
-            label: strings.t('dns'),
-            value: snapshot?.dnsLatencyMs == null
-                ? '—'
-                : '${snapshot!.dnsLatencyMs!.toStringAsFixed(1)} ms',
-          ),
-          if (otherIpv4.isNotEmpty)
-            _InfoRow(
-              label: strings.t('otherLocalIpv4'),
-              value: otherIpv4.join('\n'),
-            ),
-          if (tailscaleAddresses.isNotEmpty)
-            _InfoRow(
-              label: strings.t('tailscaleAddresses'),
-              value: tailscaleAddresses.join('\n'),
-            ),
-          _InfoRow(
-            label: strings.t('ipv6Addresses'),
-            value: ipv6Addresses.isEmpty ? '—' : ipv6Addresses.join('\n'),
-            last: true,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice({required this.icon, required this.text, required this.color});
-
-  final IconData icon;
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .09),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: .28)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 19),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Text(text, style: Theme.of(context).textTheme.bodySmall),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value, this.last = false});
-
-  final String label;
-  final String value;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: MediaQuery.sizeOf(context).width < 430 ? 112 : 155,
-            child: Text(label, style: Theme.of(context).textTheme.labelMedium),
-          ),
-          Expanded(
-            child: SelectableText(
-              value,
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
+          const SizedBox(height: NcSpace.lg),
+          NcGrid(
+            minWidth: 150,
+            children: [
+              NcStat(
+                label: strings.t('localIp'),
+                value: activeIp ?? '—',
+                icon: Icons.computer_rounded,
+              ),
+              NcStat(
+                label: strings.t('gateway'),
+                value: snapshot?.gateway ?? '—',
+                icon: Icons.router_rounded,
+              ),
+              NcStat(
+                label: strings.t('dns'),
+                value: snapshot?.dnsLatencyMs == null
+                    ? '—'
+                    : snapshot!.dnsLatencyMs!.toStringAsFixed(1),
+                unit: snapshot?.dnsLatencyMs == null ? null : 'ms',
+                tone: NcTone.latency(snapshot?.dnsLatencyMs),
+                icon: Icons.dns_rounded,
+              ),
+              NcStat(
+                label: strings.t('ipv6Addresses'),
+                value: ipv6Addresses.isEmpty ? '—' : ipv6Addresses.join('\n'),
+                icon: Icons.numbers_rounded,
+              ),
+              if (otherIpv4.isNotEmpty)
+                NcStat(
+                  label: strings.t('otherLocalIpv4Short'),
+                  value: otherIpv4.join('\n'),
+                  icon: Icons.lan_outlined,
+                ),
+              if (tailscaleAddresses.isNotEmpty)
+                NcStat(
+                  label: strings.t('tailscaleAddresses'),
+                  value: tailscaleAddresses.join('\n'),
+                  icon: Icons.vpn_lock_rounded,
+                ),
+            ],
           ),
         ],
       ),

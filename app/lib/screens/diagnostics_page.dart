@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_strings.dart';
 import '../models/network_profile.dart';
+import '../design/nc_components.dart';
+import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
 
 class DiagnosticsPage extends StatefulWidget {
@@ -117,23 +119,26 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
   Widget build(BuildContext context) {
     final strings = widget.strings;
     return ListView(
-      padding: EdgeInsets.fromLTRB(
-        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-        widget.showHeading ? 20 : 8,
-        MediaQuery.sizeOf(context).width >= 700 ? 28 : 16,
-        120,
+      padding: ncPagePadding(
+        context,
+        top: widget.showHeading ? NcSpace.lg : NcSpace.sm,
       ),
       children: [
         if (widget.showHeading) ...[
-          Text(
-            strings.t('diagnostics'),
-            style: Theme.of(context).textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w900),
+          NcPageHeader(
+            title: strings.t('diagnostics'),
+            subtitle: strings.t('profileHint'),
+            icon: Icons.fact_check_outlined,
+            accent: NcAccent.tracker,
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: NcSpace.lg),
+        ] else ...[
+          NcNotice(
+            text: strings.t('profileHint'),
+            icon: Icons.verified_user_outlined,
+          ),
+          const SizedBox(height: NcSpace.gap),
         ],
-        Text(strings.t('profileHint')),
-        const SizedBox(height: 18),
         if (widget.onOpenAndroidNetwork != null) ...[
           SectionCard(
             child: ListTile(
@@ -145,7 +150,7 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
               onTap: widget.onOpenAndroidNetwork,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: NcSpace.gap),
         ],
         if (widget.onOpenRouteDiagnostics != null) ...[
           SectionCard(
@@ -157,18 +162,18 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
               onTap: widget.onOpenRouteDiagnostics,
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: NcSpace.gap),
         ],
         SectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                strings.t('profile'),
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+              NcCardHeader(
+                icon: Icons.badge_outlined,
+                accent: NcAccent.tracker,
+                title: strings.t('profile'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: NcSpace.lg),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 650;
@@ -236,17 +241,17 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
             ],
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: NcSpace.gap),
         SectionCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                strings.t('results'),
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+              NcCardHeader(
+                icon: Icons.checklist_rounded,
+                accent: NcAccent.tracker,
+                title: strings.t('results'),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: NcSpace.md),
               if (widget.loading)
                 const LinearProgressIndicator()
               else if (widget.snapshot?.checks.isEmpty ?? true)

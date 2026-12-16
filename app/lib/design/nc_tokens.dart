@@ -77,18 +77,56 @@ abstract final class NcSpace {
   static const xl = 20.0;
   static const xxl = 28.0;
 
+  /// Inside every card.
+  static const card = lg;
+
+  /// Between cards in a column or grid.
+  static const gap = md;
+
+  /// Widest a page's content grows on large windows.
+  static const maxWidth = 1180.0;
+
   /// Horizontal page padding that grows on wide windows.
   static double page(double width) => width >= 1100
-      ? 36
+      ? 32
       : width >= 700
-      ? 28
+      ? 24
       : 16;
 }
 
+/// Font sizes, one per text role. The theme maps them onto Material's text
+/// styles, so widgets pick a role from the theme, never a raw size.
+abstract final class NcType {
+  /// The one big reading on a page.
+  static const hero = 34.0;
+
+  /// A page title.
+  static const page = 24.0;
+
+  /// A metric's value.
+  static const value = 20.0;
+
+  /// A card title.
+  static const card = 16.0;
+
+  /// A row or item title, and button text.
+  static const item = 14.0;
+
+  /// Body copy.
+  static const body = 14.0;
+
+  /// Captions and field labels.
+  static const caption = 12.5;
+
+  /// Section labels and tags.
+  static const tag = 11.0;
+}
+
+/// Corner radii: cards, the tiles and inputs inside them, and pills.
 abstract final class NcRadius {
   static const sm = Radius.circular(12);
-  static const md = Radius.circular(18);
-  static const lg = Radius.circular(24);
+  static const md = Radius.circular(16);
+  static const lg = Radius.circular(20);
   static const pill = Radius.circular(999);
 }
 
@@ -149,6 +187,11 @@ extension NcContext on BuildContext {
   Color get ncSurface => ncDark ? NcPalette.nightSurface : NcPalette.daySurface;
 
   Color get ncLine => ncDark ? NcPalette.nightLine : NcPalette.dayLine;
+
+  /// A raised surface inside a card, for tiles and inputs.
+  Color get ncRaised => ncDark
+      ? NcPalette.nightRaised.withValues(alpha: .55)
+      : const Color(0xFFF4F7FB);
 
   Color get ncMuted => Theme.of(this).colorScheme.onSurfaceVariant;
 }
