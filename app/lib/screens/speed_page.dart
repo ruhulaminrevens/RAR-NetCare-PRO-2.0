@@ -13,6 +13,8 @@ import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../widgets/netcare_widgets.dart';
 import '../widgets/speed_uses_card.dart';
+import '../widgets/device_info_card.dart';
+import '../services/device_info_service.dart';
 
 class SpeedPage extends StatefulWidget {
   const SpeedPage({
@@ -24,6 +26,9 @@ class SpeedPage extends StatefulWidget {
     required this.onResult,
     this.onOpenFullCheck,
     this.hero,
+    this.recent = const [],
+    this.onOpenRecords,
+    this.deviceInfo,
     super.key,
   });
 
@@ -37,6 +42,13 @@ class SpeedPage extends StatefulWidget {
 
   /// Shown above the speed test, for the Home tab's live summary.
   final Widget? hero;
+
+  /// Saved tests, newest first, for the Recent tests card under the gauge.
+  final List<SpeedTestResult> recent;
+  final VoidCallback? onOpenRecords;
+
+  /// Reads this device's details for the card at the bottom of Home.
+  final DeviceInfoService? deviceInfo;
 
   @override
   State<SpeedPage> createState() => _SpeedPageState();
@@ -249,7 +261,21 @@ class _SpeedPageState extends State<SpeedPage> {
                   ? Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(flex: 5, child: gauge),
+                        Expanded(
+                          flex: 5,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              gauge,
+                              const SizedBox(height: NcSpace.gap),
+                              _RecentTests(
+                                strings: strings,
+                                recent: widget.recent,
+                                onOpenRecords: widget.onOpenRecords,
+                              ),
+                            ],
+                          ),
+                        ),
                         const SizedBox(width: NcSpace.gap),
                         Expanded(
                           flex: 6,
@@ -313,8 +339,154 @@ class _SpeedPageState extends State<SpeedPage> {
               );
             },
           ),
+          NcSectionLabel(strings.t('thisDeviceLabel')),
+          DeviceInfoCard(strings: strings, service: widget.deviceInfo),
         ],
       ),
+    );
+  }
+}
+
+/// The last few saved tests, so the column under the gauge on a wide
+/// screen carries something useful instead of empty space.
+class _RecentTests extends StatelessWidget {
+  const _RecentTests({
+    required this.strings,
+    required this.recent,
+    required this.onOpenRecords,
+  });
+
+  final AppStrings strings;
+  final List<SpeedTestResult> recent;
+  final VoidCallback? onOpenRecords;
+
+  static String _when(DateTime time) {
+    final local = time.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${local.day} ${months[local.month - 1]}, '
+        '${two(local.hour)}:${two(local.minute)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shown = recent.take(3).toList();
+    String reading(double? value) => value?.toStringAsFixed(1) ?? '—';
+    return NcCard(
+      key: const ValueKey('recentTests'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NcCardHeader(
+            title: strings.t('recentTests'),
+            icon: Icons.history_rounded,
+            accent: NcAccent.records,
+            trailing: onOpenRecords == null
+                ? null
+                : TextButton(
+                    onPressed: onOpenRecords,
+                    child: Text(strings.t('seeAllRecords')),
+                  ),
+          ),
+          const SizedBox(height: NcSpace.md),
+          if (shown.isEmpty)
+            Text(
+              strings.t('recentTestsEmpty'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: context.ncMuted,
+              ),
+            )
+          else
+            for (final (index, result) in shown.indexed)
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: NcSpace.sm),
+                decoration: BoxDecoration(
+                  border: index == shown.length - 1
+                      ? null
+                      : Border(
+                          bottom: BorderSide(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
+                        ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _when(result.timestamp),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: context.ncMuted,
+                        ),
+                      ),
+                    ),
+                    _Reading(
+                      icon: Icons.south_rounded,
+                      value: '${reading(result.downloadMbps)} Mbps',
+                      color: NcPalette.teal,
+                    ),
+                    const SizedBox(width: NcSpace.md),
+                    _Reading(
+                      icon: Icons.north_rounded,
+                      value: '${reading(result.uploadMbps)} Mbps',
+                      color: NcPalette.violet,
+                    ),
+                    const SizedBox(width: NcSpace.md),
+                    _Reading(
+                      icon: Icons.timer_outlined,
+                      value: '${result.pingMs?.round() ?? '—'} ms',
+                      color: NcTone.latency(result.pingMs).color,
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Reading extends StatelessWidget {
+  const _Reading({
+    required this.icon,
+    required this.value,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 2),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
     );
   }
 }

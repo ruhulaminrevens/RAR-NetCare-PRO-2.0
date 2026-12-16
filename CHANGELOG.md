@@ -24,6 +24,11 @@ Full user-facing notes for each release are in `release/notes.md`.
 - ISP page: built-in list of Bangladesh providers as suggestions in the
   compare card and the Add an ISP sheet, offered when the IP is in Bangladesh;
   the map search uses the IP's city.
+- Home: Device information card (model, OS, RAM, storage, CPU, cache,
+  processes, GPU, battery, screen, up time, Wi-Fi standard) read on the device
+  only: Android through the app's channel, Windows through PowerShell and
+  netsh, Linux through /proc and /sys.
+- Home on wide screens: Recent tests card under the speed gauge.
 - Nearby: buttons to open Wi-Fi or network settings and to check again.
 - `NcButton` sizing token, `NcActions` button row and fixed-height `NcGrid`
   items.

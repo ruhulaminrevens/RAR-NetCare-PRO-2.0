@@ -26,6 +26,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "snapshot" -> result.success(diagnostics.snapshot())
                 "monitorSample" -> result.success(diagnostics.monitorSample())
+                "deviceInfo" -> result.success(diagnostics.deviceInfo())
                 "installedSigningFingerprint" -> result.success(installedSigningFingerprint())
                 "scanDevices" -> discovery.start(call.argument<Boolean>("bluetooth") == true) {
                     result.success(it)

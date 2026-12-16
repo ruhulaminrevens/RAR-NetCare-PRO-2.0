@@ -7,6 +7,7 @@ import '../design/nc_tokens.dart';
 import '../measurement.dart';
 import '../models/network_profile.dart';
 import '../models/speed_test_result.dart';
+import '../services/device_info_service.dart';
 import '../services/network_check_service.dart';
 import '../services/account_service.dart';
 import '../services/desktop_tray.dart';
@@ -40,6 +41,7 @@ class HomeShell extends StatefulWidget {
     this.checkService,
     this.updates,
     this.latencyProbe,
+    this.deviceInfo,
     super.key,
   });
 
@@ -54,6 +56,9 @@ class HomeShell extends StatefulWidget {
 
   /// For tests; Home makes its own live ping otherwise.
   final LatencyProbe? latencyProbe;
+
+  /// For tests; Home reads the real device otherwise.
+  final DeviceInfoService? deviceInfo;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -205,6 +210,9 @@ class _HomeShellState extends State<HomeShell> {
         onRefreshNetwork: _refreshNetwork,
         onResult: _onResult,
         onOpenFullCheck: () => _openTracker(0),
+        recent: _history,
+        onOpenRecords: () => _open(ShellPage.history),
+        deviceInfo: widget.deviceInfo,
         hero: HomeHero(
           strings: strings,
           snapshot: _snapshot,

@@ -7,6 +7,7 @@ import 'package:netcare_pro/measurement.dart';
 import 'package:netcare_pro/models/network_profile.dart';
 import 'package:netcare_pro/screens/home_shell.dart';
 import 'package:netcare_pro/screens/monitor_page.dart';
+import 'package:netcare_pro/services/device_info_service.dart';
 import 'package:netcare_pro/services/latency_probe.dart';
 import 'package:netcare_pro/services/network_check_service.dart';
 import 'package:netcare_pro/services/route_diagnostics_service.dart';
@@ -165,6 +166,7 @@ void main() {
           home: HomeShell(
             storage: StorageService(),
             diagnostics: TestDiagnostics(),
+            deviceInfo: _NoDevice(),
             latencyProbe: LatencyProbe(
               connect: (_) async => const Duration(milliseconds: 4),
             ),
@@ -233,6 +235,7 @@ void main() {
           home: HomeShell(
             storage: StorageService(),
             diagnostics: TestDiagnostics(),
+            deviceInfo: _NoDevice(),
             latencyProbe: LatencyProbe(
               connect: (_) async => const Duration(milliseconds: 4),
             ),
@@ -316,4 +319,9 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   }
+}
+
+class _NoDevice extends DeviceInfoService {
+  @override
+  Future<DeviceInfo> load() async => const DeviceInfo(model: 'Test device');
 }
