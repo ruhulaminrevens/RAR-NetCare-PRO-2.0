@@ -178,6 +178,42 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
     );
   }
 
+  /// The address box and the trace button: side by side on a wide screen,
+  /// stacked on a phone.
+  Widget _traceInput() {
+    final field = TextField(
+      controller: _destination,
+      enabled: !_running,
+      decoration: InputDecoration(labelText: t('traceHost')),
+      onSubmitted: (_) {
+        if (!_running) _trace();
+      },
+    );
+    final button = FilledButton.icon(
+      onPressed: _running ? _stop : _trace,
+      icon: Icon(_running ? Icons.stop_rounded : Icons.play_arrow_rounded),
+      label: Text(t(_running ? 'stopMonitor' : 'runTrace')),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxWidth >= 560
+          ? Row(
+              children: [
+                Expanded(child: field),
+                const SizedBox(width: NcSpace.md),
+                button,
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                field,
+                const SizedBox(height: NcSpace.md),
+                NcActions(children: [button]),
+              ],
+            ),
+    );
+  }
+
   Widget _traceView() => ListView(
     padding: ncPagePadding(context),
     children: [
@@ -192,22 +228,7 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
               accent: NcAccent.tracker,
             ),
             const SizedBox(height: NcSpace.md),
-            TextField(
-              controller: _destination,
-              enabled: !_running,
-              decoration: InputDecoration(labelText: t('traceHost')),
-              onSubmitted: (_) {
-                if (!_running) _trace();
-              },
-            ),
-            const SizedBox(height: NcSpace.md),
-            FilledButton.icon(
-              onPressed: _running ? _stop : _trace,
-              icon: Icon(
-                _running ? Icons.stop_rounded : Icons.play_arrow_rounded,
-              ),
-              label: Text(t(_running ? 'stopMonitor' : 'runTrace')),
-            ),
+            _traceInput(),
             if (_running) ...[
               const SizedBox(height: NcSpace.sm),
               const LinearProgressIndicator(),
@@ -262,10 +283,14 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
             ),
             if (canLookUp) ...[
               const SizedBox(height: NcSpace.md),
-              OutlinedButton.icon(
-                onPressed: _lookingUp ? null : () => _lookUpHops(hops),
-                icon: const Icon(Icons.travel_explore_rounded),
-                label: Text(t(_lookingUp ? 'checking' : 'lookUpHopOwners')),
+              NcActions(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _lookingUp ? null : () => _lookUpHops(hops),
+                    icon: const Icon(Icons.travel_explore_rounded),
+                    label: Text(t(_lookingUp ? 'checking' : 'lookUpHopOwners')),
+                  ),
+                ],
               ),
               const SizedBox(height: NcSpace.xs),
               Text(
@@ -333,10 +358,14 @@ class _RouteDiagnosticsPageState extends State<RouteDiagnosticsPage> {
               accent: NcAccent.tracker,
             ),
             const SizedBox(height: NcSpace.md),
-            FilledButton.icon(
-              onPressed: _checking ? null : _checkProviders,
-              icon: const Icon(Icons.travel_explore_rounded),
-              label: Text(t(_checking ? 'checking' : 'checkProviders')),
+            NcActions(
+              children: [
+                FilledButton.icon(
+                  onPressed: _checking ? null : _checkProviders,
+                  icon: const Icon(Icons.travel_explore_rounded),
+                  label: Text(t(_checking ? 'checking' : 'checkProviders')),
+                ),
+              ],
             ),
             if (_checking) ...[
               const SizedBox(height: NcSpace.sm),

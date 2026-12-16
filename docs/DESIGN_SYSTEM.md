@@ -37,7 +37,8 @@ font size or icon size.
 | `NcCard` | Every card. `highlight` only for the page's main card. |
 | `NcCardHeader` | Card title row: 36 px icon badge, title, optional subtitle and one trailing action. |
 | `NcMetricTile` | A live number with a label, unit, tone and a small trend line. Fixed height, so a row of tiles lines up. |
-| `NcStat` / `NcGrid` | A label and value in a responsive grid. |
+| `NcStat` / `NcGrid` | A label and value in a responsive grid. Pass `itemHeight` so every tile in a grid is the same height. |
+| `NcActions` | A row of buttons that wraps on narrow screens. Each button keeps its own width, up to `NcButton.maxWidth`, instead of stretching across a wide page. |
 | `NcInfoRow` | A label on the left and a value on the right, in a list. |
 | `NcNotice` | A one-line note, warning or error inside or above a card, with an optional action. |
 | `NcEmptyState` | What to show when there is nothing yet, or while loading. Always says what to do next. |

@@ -299,10 +299,11 @@ void main() {
       );
       expect(find.textContaining('No speed tests on this ISP'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('History'));
+      await tester.tap(navItem(5));
       await tester.pumpAndSettle();
       expect(find.text('No tests yet'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back'));
+      expect(find.text('Only on this device'), findsOneWidget);
+      await tester.tap(navItem(4));
       await tester.pumpAndSettle();
       expect(find.textContaining('No speed tests on this ISP'), findsOneWidget);
 

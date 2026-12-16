@@ -16,6 +16,14 @@ Full user-facing notes for each release are in `release/notes.md`.
   and versions with a suffix (for example `1.1.0-beta`) stay prereleases.
 
 ### Added
+- Email and password log in and registration on every platform (Firebase Auth
+  REST, free plan), with email verification and password reset. Google sign-in
+  stays on Android.
+- Records (formerly History) in the main menu, automatic cloud backup of each
+  new test while logged in, and a backup status line.
+- Nearby: buttons to open Wi-Fi or network settings and to check again.
+- `NcButton` sizing token, `NcActions` button row and fixed-height `NcGrid`
+  items.
 - History summary (average and best download, average upload, median ping),
   download trend line, connection filter, CSV copy without the public IP, and a
   confirmation before clearing.

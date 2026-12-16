@@ -2,6 +2,10 @@
 
 - **One look across the app:** every page now uses the same cards, headings, spacing, text sizes and icon sizes. Card titles sit in one place with one icon size, numbers line up, and pages keep the same width on a wide PC screen.
 - **Clear empty and error states:** pages with nothing to show yet, such as Nearby without a Wi-Fi adapter, Route trace and CDN before a check, or ISP before a speed test, now say what to do next instead of showing a blank space.
+- **Log in or register on PC and phone:** make a NetCare PRO account with your email and a password, or sign in with Google on Android. Tap the account icon in the top bar, or Settings › Account and backup. A new account gets an email to confirm the address, and Forgot password sends a reset link.
+- **Records in the menu, backed up for you:** History is now Records, with its own place in the menu. When you're logged in, each new speed test is backed up to your account by itself, and Records shows whether your tests are only on this device or backed up. Public IP addresses are not backed up.
+- **Even tiles and tidy buttons:** the "What this speed handles" tiles are now all the same size, buttons share one height, and on a wide PC screen buttons keep a sensible width instead of stretching across the page. On Route trace the address box and the Trace button sit on one line.
+- **Turn on Wi-Fi from Nearby:** when no Wi-Fi adapter is working, Nearby now has a button that opens your Wi-Fi or network settings, and a Check again button.
 - **History you can use:** History now opens with a summary of your tests (average and best download, average upload, typical ping) and a download trend line. You can filter by connection type, copy every test as CSV for a spreadsheet (your public IP is left out), and clearing history now asks first.
 - **Settings in groups:** General, Testing, Account and backup, App, and About and privacy, with links to the privacy policy and these release notes.
 - **Tidier top bar:** the app name stays in the top bar on every page, and the page's own heading shows its title once.

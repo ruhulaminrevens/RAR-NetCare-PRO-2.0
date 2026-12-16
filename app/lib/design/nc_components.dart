@@ -529,6 +529,7 @@ class NcGrid extends StatelessWidget {
     this.minWidth = 150,
     this.spacing = NcSpace.md,
     this.maxColumns,
+    this.itemHeight,
     super.key,
   });
 
@@ -538,6 +539,10 @@ class NcGrid extends StatelessWidget {
 
   /// The most items to place side by side, whatever the width.
   final int? maxColumns;
+
+  /// When set, every item gets exactly this height, so tiles in every row
+  /// are the same size whatever their text.
+  final double? itemHeight;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -556,7 +561,8 @@ class NcGrid extends StatelessWidget {
         spacing: spacing,
         runSpacing: spacing + 4,
         children: [
-          for (final child in children) SizedBox(width: width, child: child),
+          for (final child in children)
+            SizedBox(width: width, height: itemHeight, child: child),
         ],
       );
     },
@@ -1379,4 +1385,30 @@ double ncPageInset(BuildContext context) {
 EdgeInsets ncPagePadding(BuildContext context, {double top = NcSpace.sm}) {
   final inset = ncPageInset(context);
   return EdgeInsets.fromLTRB(inset, top, inset, NcSpace.xxl * 3);
+}
+
+/// A row of action buttons. Each button keeps the width of its label and
+/// the row starts at the leading edge, so no button stretches across a
+/// laptop or desktop screen. Buttons wrap to a new line when space runs out.
+class NcActions extends StatelessWidget {
+  const NcActions({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Wrap(
+      spacing: NcSpace.sm,
+      runSpacing: NcSpace.sm,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final child in children)
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: NcButton.maxWidth),
+            child: child,
+          ),
+      ],
+    ),
+  );
 }

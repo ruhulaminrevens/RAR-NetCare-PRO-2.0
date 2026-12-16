@@ -206,20 +206,29 @@ class _SpeedPageState extends State<SpeedPage> {
                       ),
                     ],
                     const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: _running ? _cancel : _start,
-                      icon: Icon(
-                        _running
-                            ? Icons.stop_rounded
-                            : Icons.play_arrow_rounded,
-                      ),
-                      label: Text(
-                        _running
-                            ? strings.t('stopTest')
-                            : strings.t('startTest'),
-                      ),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(52),
+                    // The main action, but never wider than a button
+                    // should be on a laptop or desktop.
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: NcButton.maxWidth,
+                        ),
+                        child: FilledButton.icon(
+                          onPressed: _running ? _cancel : _start,
+                          icon: Icon(
+                            _running
+                                ? Icons.stop_rounded
+                                : Icons.play_arrow_rounded,
+                          ),
+                          label: Text(
+                            _running
+                                ? strings.t('stopTest')
+                                : strings.t('startTest'),
+                          ),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(52),
+                          ),
+                        ),
                       ),
                     ),
                     if (_error != null) ...[

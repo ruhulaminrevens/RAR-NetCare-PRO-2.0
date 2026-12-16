@@ -224,19 +224,20 @@ class _DiagnosticsPageState extends State<DiagnosticsPage> {
                 },
               ),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: widget.loading ? null : _save,
-                icon: widget.loading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.health_and_safety_outlined),
-                label: Text(strings.t('saveAndRun')),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                ),
+              NcActions(
+                children: [
+                  FilledButton.icon(
+                    onPressed: widget.loading ? null : _save,
+                    icon: widget.loading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.health_and_safety_outlined),
+                    label: Text(strings.t('saveAndRun')),
+                  ),
+                ],
               ),
             ],
           ),

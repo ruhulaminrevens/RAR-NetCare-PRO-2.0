@@ -50,9 +50,10 @@ class SpeedUsesCard extends StatelessWidget {
           ],
           const SizedBox(height: NcSpace.md),
           NcGrid(
-            minWidth: 190,
+            minWidth: 200,
             maxColumns: 3,
             spacing: NcSpace.sm,
+            itemHeight: 76,
             children: [
               for (final (use, level) in uses)
                 _UseTile(strings: strings, use: use, level: level),

@@ -8,7 +8,7 @@ class AppStrings {
   static const Map<String, List<String>> _values = {
     'overview': ['ওভারভিউ', 'Overview'],
     'diagnostics': ['ডায়াগনস্টিকস', 'Diagnostics'],
-    'history': ['ইতিহাস', 'History'],
+    'history': ['রেকর্ড', 'Records'],
     'settings': ['সেটিংস', 'Settings'],
     'speedTest': ['ইন্টারনেট স্পিড টেস্ট', 'Internet speed test'],
     'startTest': ['টেস্ট শুরু করুন', 'Start test'],
@@ -1056,13 +1056,13 @@ class AppStrings {
     'use_uhdVideo_need': ['২৫ Mbps download লাগে', 'Needs 25 Mbps download'],
     'use_videoCall': ['Video call', 'Video calls'],
     'use_videoCall_need': [
-      '৪ Mbps download, ৩ Mbps upload, ping ১০০ ms-এর কম',
-      '4 Mbps down, 3 Mbps up, ping under 100 ms',
+      '৪ Mbps down, ৩ Mbps up, ping < ১০০ ms',
+      '4 Mbps down, 3 Mbps up, ping < 100 ms',
     ],
     'use_gaming': ['Online gaming', 'Online gaming'],
     'use_gaming_need': [
-      'Ping ৪০ ms আর jitter ১০ ms-এর কম',
-      'Ping under 40 ms and jitter under 10 ms',
+      'Ping < ৪০ ms, jitter < ১০ ms',
+      'Ping < 40 ms, jitter < 10 ms',
     ],
     'use_upload': ['বড় file upload', 'Large uploads'],
     'use_upload_need': ['২০ Mbps upload লাগে', 'Needs 20 Mbps upload'],
@@ -1091,8 +1091,8 @@ class AppStrings {
     'probeWaiting': ['অপেক্ষা', 'Waiting'],
     'probeAnswered': ['{ok}/{total} সাড়া দিয়েছে', '{ok}/{total} answered'],
     'noWifiAdapter': [
-      'এই device-এ কোনো Wi-Fi adapter পাওয়া যায়নি।',
-      'No Wi-Fi adapter was found on this device.',
+      'কোনো চালু Wi-Fi adapter পাওয়া যায়নি। Adapter বন্ধ থাকলে network settings থেকে চালু করুন।',
+      'No working Wi-Fi adapter was found. If it is turned off, turn it on in network settings.',
     ],
     'liveMeter': ['লাইভ স্পিড মিটার', 'Live speed meter'],
     'liveMeterNotification': [
@@ -1135,8 +1135,8 @@ class AppStrings {
     'trayOpenApp': ['পুরো app খুলুন', 'Open the full app'],
     'account': ['Account', 'Account'],
     'accountBody': [
-      'Google দিয়ে sign in করলে আপনার speed test history cloud-এ backup থাকবে, phone বদলালেও ফিরে পাবেন। IP address backup হয় না।',
-      'Sign in with Google to back up your speed test history and get it back on a new phone. IP addresses are not backed up.',
+      'Login করলে আপনার সব speed test record cloud-এ backup থাকবে; PC বা phone বদলালেও ফিরে পাবেন। IP address backup হয় না।',
+      'Log in to back up your speed test records and get them back on another PC or phone. IP addresses are not backed up.',
     ],
     'accountSignIn': ['Google দিয়ে sign in', 'Sign in with Google'],
     'accountNoBackup': ['এখনো backup হয়নি', 'Not backed up yet'],
@@ -1330,8 +1330,8 @@ class AppStrings {
     'connectionDetails': ['সংযোগের বিস্তারিত', 'Connection details'],
     'otherLocalIpv4Short': ['অন্য IPv4', 'Other IPv4'],
     'historySubtitle': [
-      'এই device-এ সংরক্ষিত সব speed test',
-      'Every speed test saved on this device',
+      'সব speed test, login থাকলে cloud-এ backup',
+      'Every speed test, backed up when you log in',
     ],
     'settingsSubtitle': [
       'Language, theme, server আর account',
@@ -1385,5 +1385,70 @@ class AppStrings {
       'Run the check to see each provider\'s DNS answer and latency here.',
     ],
     'lossShort': ['লস', 'Loss'],
+    'turnOnWifi': ['Wi-Fi চালু করুন', 'Turn on Wi-Fi'],
+    'openNetworkSettingsAction': ['Adapter চালু করুন', 'Turn on adapter'],
+    'checkAgain': ['আবার দেখুন', 'Check again'],
+    'navRecords': ['রেকর্ড', 'Records'],
+    'accountLogIn': ['Login', 'Log in'],
+    'accountRegister': ['Register', 'Register'],
+    'accountCreate': ['Account খুলুন', 'Create account'],
+    'accountName': ['নাম', 'Name'],
+    'accountEmail': ['Email', 'Email'],
+    'accountPassword': ['Password', 'Password'],
+    'accountPasswordHint': ['কমপক্ষে ৬ অক্ষর', 'At least 6 characters'],
+    'accountShowPassword': ['Password দেখান', 'Show password'],
+    'accountHidePassword': ['Password লুকান', 'Hide password'],
+    'accountForgot': ['Password ভুলে গেছেন?', 'Forgot password?'],
+    'accountResetSent': [
+      'Password reset link আপনার email-এ পাঠানো হয়েছে।',
+      'A password reset link was sent to your email.',
+    ],
+    'accountOr': ['অথবা', 'or'],
+    'accountLoginTitle': ['NetCare PRO account', 'NetCare PRO account'],
+    'accountWelcome': [
+      'স্বাগতম! আপনার records cloud-এ backup হয়েছে।',
+      'Welcome! Your records are backed up.',
+    ],
+    'accountVerifySent': [
+      'Email-এ একটা verify link পাঠানো হয়েছে।',
+      'We sent a link to verify your email.',
+    ],
+    'accountBadEmail': [
+      'সঠিক email address লিখুন।',
+      'Enter a valid email address.',
+    ],
+    'accountWeakPassword': [
+      'Password কমপক্ষে ৬ অক্ষরের হতে হবে।',
+      'The password needs at least 6 characters.',
+    ],
+    'accountEmailExists': [
+      'এই email-এ আগেই account আছে। Login করুন।',
+      'This email already has an account. Log in instead.',
+    ],
+    'accountWrongLogin': [
+      'Email বা password ঠিক নেই।',
+      'The email or password is wrong.',
+    ],
+    'accountDisabled': [
+      'এই account বন্ধ করা হয়েছে।',
+      'This account has been turned off.',
+    ],
+    'accountTooMany': [
+      'অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করুন।',
+      'Too many tries. Try again in a little while.',
+    ],
+    'accountEmailOff': [
+      'Email login এখনো চালু হয়নি। একটু পরে আবার চেষ্টা করুন।',
+      'Email login isn\'t available yet. Try again later.',
+    ],
+    'accountOffline': [
+      'Server-এ পৌঁছানো যায়নি। Internet দেখে আবার চেষ্টা করুন।',
+      'Couldn\'t reach the server. Check the internet and try again.',
+    ],
+    'accountSignedInAs': ['Login করা আছে', 'Logged in'],
+    'accountOpen': ['Account', 'Account'],
+    'recordsBackedUp': ['Cloud-এ backup আছে', 'Backed up to the cloud'],
+    'recordsLocalOnly': ['শুধু এই device-এ', 'Only on this device'],
+    'recordsLoginToBackUp': ['Backup-এর জন্য login করুন', 'Log in to back up'],
   };
 }

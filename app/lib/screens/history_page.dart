@@ -6,6 +6,7 @@ import '../core/history_summary.dart';
 import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../models/speed_test_result.dart';
+import '../services/account_service.dart';
 import '../widgets/netcare_widgets.dart';
 
 /// Every saved speed test: a summary with the download trend, a filter by
@@ -15,12 +16,18 @@ class HistoryPage extends StatefulWidget {
     required this.strings,
     required this.history,
     required this.onClear,
+    this.account,
+    this.onLogIn,
     super.key,
   });
 
   final AppStrings strings;
   final List<SpeedTestResult> history;
   final Future<void> Function() onClear;
+
+  /// Shows whether the records are backed up; null hides the line.
+  final AccountService? account;
+  final VoidCallback? onLogIn;
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -76,7 +83,7 @@ class _HistoryPageState extends State<HistoryPage> {
           title: strings.t('history'),
           subtitle: strings.t('historySubtitle'),
           icon: Icons.history_rounded,
-          accent: NcAccent.wifi,
+          accent: NcAccent.records,
           trailing: history.isEmpty
               ? null
               : Row(
@@ -95,6 +102,17 @@ class _HistoryPageState extends State<HistoryPage> {
                   ],
                 ),
         ),
+        if (widget.account case final account?) ...[
+          const SizedBox(height: NcSpace.md),
+          ListenableBuilder(
+            listenable: account,
+            builder: (context, _) => _BackupLine(
+              strings: strings,
+              account: account,
+              onLogIn: widget.onLogIn,
+            ),
+          ),
+        ],
         if (history.isEmpty) ...[
           const SizedBox(height: NcSpace.lg),
           NcCard(
@@ -324,5 +342,44 @@ class _TestCard extends StatelessWidget {
     String two(int value) => value.toString().padLeft(2, '0');
     return '${local.year}-${two(local.month)}-${two(local.day)} '
         '${two(local.hour)}:${two(local.minute)}';
+  }
+}
+
+/// Where the records live: on this device only, or also in the cloud.
+class _BackupLine extends StatelessWidget {
+  const _BackupLine({
+    required this.strings,
+    required this.account,
+    required this.onLogIn,
+  });
+
+  final AppStrings strings;
+  final AccountService account;
+  final VoidCallback? onLogIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = account.user;
+    final last = account.lastBackup;
+    final text = user == null
+        ? strings.t('recordsLocalOnly')
+        : last == null
+        ? '${strings.t('accountSignedInAs')} · ${user.email}'
+        : '${strings.t('recordsBackedUp')} · '
+              '${MaterialLocalizations.of(context).formatMediumDate(last)} '
+              '${TimeOfDay.fromDateTime(last).format(context)}';
+    return NcNotice(
+      icon: user == null
+          ? Icons.phone_android_rounded
+          : Icons.cloud_done_rounded,
+      text: text,
+      tone: user == null ? NcTone.neutral : NcTone.good,
+      action: user == null && onLogIn != null
+          ? TextButton(
+              onPressed: onLogIn,
+              child: Text(strings.t('recordsLoginToBackUp')),
+            )
+          : null,
+    );
   }
 }

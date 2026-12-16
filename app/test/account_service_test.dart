@@ -30,6 +30,7 @@ class _FakeFirebase {
   final requests = <(String, Uri)>[];
   final documents = <String, Map<String, Object?>>{};
   bool deleteTooOld = false;
+  final oob = <String>[];
 
   Future<HttpReply> send(
     String method,
@@ -53,6 +54,55 @@ class _FakeFirebase {
           'displayName': 'Ruhul',
         },
       );
+    }
+    if (path.endsWith('accounts:signUp')) {
+      if (json!['email'] == 'taken@example.com') {
+        return (
+          status: 400,
+          body: <String, Object?>{
+            'error': {'message': 'EMAIL_EXISTS'},
+          },
+        );
+      }
+      return (
+        status: 200,
+        body: <String, Object?>{
+          'localId': 'uid-2',
+          'idToken': 'firebase-token',
+          'refreshToken': 'refresh-2',
+          'expiresIn': '3600',
+          'email': json['email'],
+        },
+      );
+    }
+    if (path.endsWith('accounts:signInWithPassword')) {
+      if (json!['password'] != 'secret123') {
+        return (
+          status: 400,
+          body: <String, Object?>{
+            'error': {'message': 'INVALID_LOGIN_CREDENTIALS'},
+          },
+        );
+      }
+      return (
+        status: 200,
+        body: <String, Object?>{
+          'localId': 'uid-2',
+          'idToken': 'firebase-token',
+          'refreshToken': 'refresh-2',
+          'expiresIn': '3600',
+          'email': json['email'],
+          'displayName': 'Ruhul',
+        },
+      );
+    }
+    if (path.endsWith('accounts:update')) {
+      expect(json!['idToken'], 'firebase-token');
+      return (status: 200, body: <String, Object?>{});
+    }
+    if (path.endsWith('accounts:sendOobCode')) {
+      oob.add(json!['requestType'] as String);
+      return (status: 200, body: <String, Object?>{});
     }
     if (path.endsWith('accounts:delete')) {
       if (deleteTooOld) {
@@ -208,12 +258,16 @@ void main() {
         ),
       ),
     );
+    expect(find.text('Log in'), findsOneWidget);
+    expect(find.text('Register'), findsOneWidget);
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
     expect(find.text('Sign in with Google'), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text('Sign in with Google'));
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('ruhul@example.com'), findsOneWidget);
     expect(find.text('Delete account'), findsOneWidget);
 
@@ -223,5 +277,121 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(account.user, isNotNull);
+  });
+
+  test(
+    'email registration creates the account and sends a verify mail',
+    () async {
+      final account = service();
+      final merged = await account.register(
+        name: ' Ruhul ',
+        email: 'new@example.com',
+        password: 'secret123',
+        local: [_test(1, 50)],
+      );
+      expect(merged, isNotNull);
+      expect(account.user?.email, 'new@example.com');
+      expect(account.user?.name, 'Ruhul');
+      expect(account.state, AccountState.signedIn);
+      expect(firebase.oob, ['VERIFY_EMAIL']);
+      expect(
+        firebase.documents.keys.where((key) => key.contains('uid-2/tests/')),
+        hasLength(1),
+      );
+    },
+  );
+
+  test('email login reports a wrong password and a taken email', () async {
+    final account = service();
+    expect(
+      await account.logIn(
+        email: 'ruhul@example.com',
+        password: 'wrong-one',
+        local: const [],
+      ),
+      isNull,
+    );
+    expect(account.error, 'accountWrongLogin');
+    expect(account.user, isNull);
+
+    await account.register(
+      name: '',
+      email: 'taken@example.com',
+      password: 'secret123',
+      local: const [],
+    );
+    expect(account.error, 'accountEmailExists');
+
+    final merged = await account.logIn(
+      email: 'ruhul@example.com',
+      password: 'secret123',
+      local: const [],
+    );
+    expect(merged, isNotNull);
+    expect(account.user?.name, 'Ruhul');
+    expect(account.error, isNull);
+  });
+
+  test('the form is checked before anything is sent', () async {
+    final account = service();
+    await account.logIn(email: 'not-an-email', password: 'x', local: const []);
+    expect(account.error, 'accountBadEmail');
+    await account.logIn(email: 'a@b.co', password: '123', local: const []);
+    expect(account.error, 'accountWeakPassword');
+    expect(firebase.requests, isEmpty);
+    expect(await account.resetPassword('a@b.co'), isTrue);
+    expect(firebase.oob, ['PASSWORD_RESET']);
+  });
+
+  test('Firebase errors map to plain messages', () {
+    Map<String, Object?> error(String message) => {
+      'error': {'message': message},
+    };
+    expect(authErrorKey(error('EMAIL_NOT_FOUND')), 'accountWrongLogin');
+    expect(authErrorKey(error('OPERATION_NOT_ALLOWED')), 'accountEmailOff');
+    expect(
+      authErrorKey(error('TOO_MANY_ATTEMPTS_TRY_LATER : x')),
+      'accountTooMany',
+    );
+    expect(authErrorKey(error('WEAK_PASSWORD : short')), 'accountWeakPassword');
+    expect(authErrorKey(const {}), 'accountSignInFailed');
+    expect(validEmail('ruhul@example.com'), isTrue);
+    expect(validEmail('ruhul@example'), isFalse);
+  });
+
+  testWidgets('the login form registers with email', (tester) async {
+    final account = service();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AccountCard(
+              strings: const AppStrings(false),
+              account: account,
+              storage: StorageService(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('accountRegisterButton')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('accountName')), 'Ruhul');
+    await tester.enterText(
+      find.byKey(const ValueKey('accountEmail')),
+      'new@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('accountPassword')),
+      'secret123',
+    );
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const ValueKey('accountSubmit')));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.text('new@example.com'), findsOneWidget);
+    expect(find.text('We sent a link to verify your email.'), findsOneWidget);
   });
 }

@@ -27,8 +27,24 @@ class WindowsWifi {
         } on ProcessException {
           return false;
         }
+      case 'openWifiSettings':
+        return _open('ms-settings:network-wifi');
+      case 'openNetworkSettings':
+        // Windows 11 lists every adapter here, with a button to enable it.
+        return _open('ms-settings:network-advancedsettings');
       default:
         return null;
+    }
+  }
+
+  /// Opens a page of the Windows Settings app, where the user can switch
+  /// Wi-Fi on; apps may not switch the radio themselves.
+  Future<bool> _open(String page) async {
+    try {
+      await _run('explorer.exe', [page]);
+      return true;
+    } on ProcessException {
+      return false;
     }
   }
 

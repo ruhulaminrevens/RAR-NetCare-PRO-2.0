@@ -107,21 +107,28 @@ ThemeData buildNetCareTheme(Brightness brightness) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        minimumSize: NcButton.size,
+        padding: NcButton.padding,
         shape: shape,
         textStyle: text.labelLarge,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(44, 44),
+        minimumSize: NcButton.size,
+        padding: NcButton.padding,
         shape: shape,
+        textStyle: text.labelLarge,
         side: BorderSide(color: scheme.outlineVariant),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(shape: shape),
+      style: TextButton.styleFrom(
+        minimumSize: NcButton.size,
+        padding: NcButton.padding,
+        shape: shape,
+        textStyle: text.labelLarge,
+      ),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: SegmentedButton.styleFrom(

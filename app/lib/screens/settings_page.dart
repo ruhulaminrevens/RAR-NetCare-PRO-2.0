@@ -132,8 +132,7 @@ class SettingsPage extends StatelessWidget {
             onTap: onChooseEndpoint,
           ),
         ),
-        if ((account, storage) case (final signIn?, final store?)
-            when signIn.supported) ...[
+        if ((account, storage) case (final signIn?, final store?)) ...[
           NcSectionLabel(strings.t('settingsAccount')),
           AccountCard(strings: strings, account: signIn, storage: store),
         ],

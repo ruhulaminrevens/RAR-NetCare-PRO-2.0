@@ -5,6 +5,7 @@ import '../design/nc_components.dart';
 import '../design/nc_tokens.dart';
 import '../services/account_service.dart';
 import '../services/storage_service.dart';
+import 'account_dialog.dart';
 
 /// Settings card for the Google account: sign in, back up speed tests,
 /// sign out and delete the account.
@@ -20,10 +21,14 @@ class AccountCard extends StatelessWidget {
   final AccountService account;
   final StorageService storage;
 
-  Future<void> _signIn() async {
-    final merged = await account.signIn(await storage.loadHistory());
-    if (merged != null) await storage.saveHistory(merged);
-  }
+  Future<void> _open(BuildContext context, {bool register = false}) =>
+      showAccountDialog(
+        context: context,
+        strings: strings,
+        account: account,
+        storage: storage,
+        register: register,
+      );
 
   Future<void> _backUp() async {
     final merged = await account.backUp(await storage.loadHistory());
@@ -114,10 +119,23 @@ class AccountCard extends StatelessWidget {
             if (user == null) ...[
               Text(strings.t('accountBody')),
               const SizedBox(height: NcSpace.md),
-              FilledButton.icon(
-                onPressed: busy ? null : _signIn,
-                icon: const Icon(Icons.login_rounded),
-                label: Text(strings.t('accountSignIn')),
+              NcActions(
+                children: [
+                  FilledButton.icon(
+                    key: const ValueKey('accountLogInButton'),
+                    onPressed: busy ? null : () => _open(context),
+                    icon: const Icon(Icons.login_rounded),
+                    label: Text(strings.t('accountLogIn')),
+                  ),
+                  OutlinedButton.icon(
+                    key: const ValueKey('accountRegisterButton'),
+                    onPressed: busy
+                        ? null
+                        : () => _open(context, register: true),
+                    icon: const Icon(Icons.person_add_alt_rounded),
+                    label: Text(strings.t('accountRegister')),
+                  ),
+                ],
               ),
             ] else ...[
               Text(
@@ -128,9 +146,7 @@ class AccountCard extends StatelessWidget {
                           '${TimeOfDay.fromDateTime(account.lastBackup!).format(context)}',
               ),
               const SizedBox(height: NcSpace.md),
-              Wrap(
-                spacing: NcSpace.sm,
-                runSpacing: NcSpace.sm,
+              NcActions(
                 children: [
                   FilledButton.tonalIcon(
                     onPressed: busy ? null : _backUp,
@@ -157,7 +173,7 @@ class AccountCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (error != null) ...[
+            if (error != null && user != null) ...[
               const SizedBox(height: NcSpace.sm),
               Text(
                 strings.t(error),

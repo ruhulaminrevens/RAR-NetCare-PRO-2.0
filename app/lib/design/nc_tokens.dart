@@ -37,7 +37,8 @@ enum NcAccent {
   wifi(NcPalette.azure, NcPalette.violet),
   nearby(NcPalette.violet, NcPalette.magenta),
   tracker(NcPalette.amber, NcPalette.coral),
-  isp(NcPalette.magenta, NcPalette.violet);
+  isp(NcPalette.magenta, NcPalette.violet),
+  records(NcPalette.azure, NcPalette.teal);
 
   const NcAccent(this.color, this.partner);
 
@@ -123,6 +124,16 @@ abstract final class NcType {
 }
 
 /// Corner radii: cards, the tiles and inputs inside them, and pills.
+/// One size for every button, so filled, outlined and text buttons line up.
+abstract final class NcButton {
+  /// Every button is at least this tall; the width follows the label.
+  static const size = Size(64, 44);
+  static const padding = EdgeInsets.symmetric(horizontal: 18, vertical: 10);
+
+  /// The widest a button may grow, so none stretches across a big screen.
+  static const maxWidth = 360.0;
+}
+
 abstract final class NcRadius {
   static const sm = Radius.circular(12);
   static const md = Radius.circular(16);

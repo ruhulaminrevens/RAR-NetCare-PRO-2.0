@@ -218,10 +218,14 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
         const SizedBox(height: 8),
         Text(t(_bluetooth ? 'bleDiscoveryHint' : 'lanDiscoveryHint')),
         const SizedBox(height: 10),
-        FilledButton.icon(
-          onPressed: _discovering ? _stopDevices : _scanDevices,
-          icon: Icon(_discovering ? Icons.stop : Icons.search),
-          label: Text(t(_discovering ? 'stopMonitor' : 'findDevices')),
+        NcActions(
+          children: [
+            FilledButton.icon(
+              onPressed: _discovering ? _stopDevices : _scanDevices,
+              icon: Icon(_discovering ? Icons.stop : Icons.search),
+              label: Text(t(_discovering ? 'stopMonitor' : 'findDevices')),
+            ),
+          ],
         ),
         if (_discovering) const LinearProgressIndicator(),
         if (state == 'devicePermissionRequired')
@@ -618,16 +622,48 @@ class _AndroidNetworkPageState extends State<AndroidNetworkPage>
             message: t(
               _snapshot?['noAdapter'] == true ? 'noWifiAdapter' : 'radioOff',
             ),
+            action: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: NcSpace.sm,
+              runSpacing: NcSpace.sm,
+              children: [
+                FilledButton.icon(
+                  key: const ValueKey('turnOnWifi'),
+                  onPressed: () => _openSettings(
+                    _snapshot?['noAdapter'] == true
+                        ? 'openNetworkSettings'
+                        : 'openWifiSettings',
+                  ),
+                  icon: const Icon(Icons.wifi_rounded),
+                  label: Text(
+                    t(
+                      _snapshot?['noAdapter'] == true
+                          ? 'openNetworkSettingsAction'
+                          : 'turnOnWifi',
+                    ),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _refresh(),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(t('checkAgain')),
+                ),
+              ],
+            ),
           )
         else if (locationPrompt != null)
           locationPrompt
         else ...[
           Text(t('scanHint')),
           const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _scanBusy ? null : _scanNetworks,
-            icon: const Icon(Icons.wifi_find),
-            label: Text(t(_scanBusy ? 'checking' : 'scanNow')),
+          NcActions(
+            children: [
+              FilledButton.icon(
+                onPressed: _scanBusy ? null : _scanNetworks,
+                icon: const Icon(Icons.wifi_find),
+                label: Text(t(_scanBusy ? 'checking' : 'scanNow')),
+              ),
+            ],
           ),
           if (scan?['state'] == 'cached') ...[
             const SizedBox(height: 8),

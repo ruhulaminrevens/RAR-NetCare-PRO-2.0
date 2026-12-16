@@ -58,6 +58,11 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(runCatching { startActivity(intent) }.isSuccess)
                 }
+                "openWifiSettings" -> openSettings(
+                    if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI
+                    else Settings.ACTION_WIFI_SETTINGS,
+                    result,
+                )
                 "openNetworkSettings" -> openSettings(
                     if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_INTERNET_CONNECTIVITY
                     else Settings.ACTION_WIRELESS_SETTINGS,

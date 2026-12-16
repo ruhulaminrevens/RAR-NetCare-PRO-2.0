@@ -508,19 +508,22 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
                 ),
                 const SizedBox(height: NcSpace.sm),
               ],
-              FilledButton.icon(
-                onPressed: _saving
-                    ? null
-                    : (_fullCheck ? _finishFull : _startFull),
-                icon: Icon(
-                  _fullCheck ? Icons.stop_rounded : Icons.fact_check_outlined,
-                ),
-                label: Text(
-                  t(_fullCheck ? 'stopAndSaveCheck' : 'startFullCheck'),
-                ),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
+              NcActions(
+                children: [
+                  FilledButton.icon(
+                    onPressed: _saving
+                        ? null
+                        : (_fullCheck ? _finishFull : _startFull),
+                    icon: Icon(
+                      _fullCheck
+                          ? Icons.stop_rounded
+                          : Icons.fact_check_outlined,
+                    ),
+                    label: Text(
+                      t(_fullCheck ? 'stopAndSaveCheck' : 'startFullCheck'),
+                    ),
+                  ),
+                ],
               ),
               if (_notice != null) ...[
                 const SizedBox(height: NcSpace.sm),
@@ -692,10 +695,14 @@ class _MonitorPageState extends State<MonitorPage> with WidgetsBindingObserver {
                   ],
                 ),
                 const SizedBox(height: NcSpace.md),
-                OutlinedButton.icon(
-                  onPressed: () => _copyReport(report),
-                  icon: const Icon(Icons.copy_outlined),
-                  label: Text(t('copyReport')),
+                NcActions(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _copyReport(report),
+                      icon: const Icon(Icons.copy_outlined),
+                      label: Text(t('copyReport')),
+                    ),
+                  ],
                 ),
               ],
             ),
