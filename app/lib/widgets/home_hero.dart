@@ -401,7 +401,7 @@ class _HomeHeroState extends State<HomeHero> with WidgetsBindingObserver {
         ),
         NcMetricTile(
           icon: Icons.sync_problem_rounded,
-          label: strings.t('trayLoss'),
+          label: strings.t('lossShort'),
           value: loss == null ? measuring : lossText(loss),
           tone: loss == null
               ? NcTone.neutral

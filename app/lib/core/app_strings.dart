@@ -1384,5 +1384,6 @@ class AppStrings {
       'চেক চালালে প্রতিটি provider-এর DNS উত্তর ও latency এখানে দেখাবে।',
       'Run the check to see each provider\'s DNS answer and latency here.',
     ],
+    'lossShort': ['লস', 'Loss'],
   };
 }
