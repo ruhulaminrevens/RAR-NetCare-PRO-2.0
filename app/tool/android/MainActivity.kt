@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
                 "snapshot" -> result.success(diagnostics.snapshot())
                 "monitorSample" -> result.success(diagnostics.monitorSample())
                 "deviceInfo" -> result.success(diagnostics.deviceInfo())
+                "wifiSafety" -> result.success(diagnostics.wifiSafety())
                 "installedSigningFingerprint" -> result.success(installedSigningFingerprint())
                 "scanDevices" -> discovery.start(call.argument<Boolean>("bluetooth") == true) {
                     result.success(it)
@@ -69,6 +70,8 @@ class MainActivity : FlutterActivity() {
                     else Settings.ACTION_WIRELESS_SETTINGS,
                     result,
                 )
+                "openWifiList" -> openSettings(Settings.ACTION_WIFI_SETTINGS, result)
+                "openPrivateDns" -> openSettings(Settings.ACTION_WIRELESS_SETTINGS, result)
                 else -> result.notImplemented()
             }
         }

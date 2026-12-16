@@ -3,6 +3,19 @@
 All notable changes to RAR NetCare PRO. Versions follow semantic versioning.
 Full user-facing notes for each release are in `release/notes.md`.
 
+## 1.1.0 — Wi-Fi Safety
+
+### Added
+- Wi-Fi Safety page (Home › Jump to): security type, captive portal, DNS
+  rewrite, certificate and VPN/WARP/Private DNS checks with a Safe, Use with
+  care or At risk verdict. Android reads the security type and Private DNS
+  through the app's channel, Windows through netsh and Get-NetAdapter, Linux
+  through nmcli and ip.
+- Links to free official protection: Cloudflare 1.1.1.1 + WARP, encrypted DNS
+  steps, Wi-Fi settings, Avast Mobile Security, AVG AntiVirus Free, Windows
+  Security and Avast Free Antivirus.
+- Seven safe-use tips for public Wi-Fi.
+
 ## 1.0.0 — first full release
 
 ### Changed

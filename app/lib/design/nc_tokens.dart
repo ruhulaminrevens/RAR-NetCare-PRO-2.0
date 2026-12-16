@@ -38,7 +38,8 @@ enum NcAccent {
   nearby(NcPalette.violet, NcPalette.magenta),
   tracker(NcPalette.amber, NcPalette.coral),
   isp(NcPalette.magenta, NcPalette.violet),
-  records(NcPalette.azure, NcPalette.teal);
+  records(NcPalette.azure, NcPalette.teal),
+  safety(NcPalette.good, NcPalette.teal);
 
   const NcAccent(this.color, this.partner);
 
