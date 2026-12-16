@@ -109,53 +109,106 @@ class _DeviceInfoCardState extends State<DeviceInfoCard> {
         ? null
         : '${info.batteryPercent}%${info.charging == true ? ' · ${t('deviceCharging')}' : ''}';
 
-    final groups = <(String, IconData, List<(String, String?)>)>[
+    const teal = NcPalette.teal;
+    const azure = NcPalette.azure;
+    const violet = NcPalette.violet;
+    const magenta = NcPalette.magenta;
+    const amber = NcPalette.amber;
+    const coral = NcPalette.coral;
+    const lime = NcPalette.lime;
+    final groups = <(String, IconData, Color, List<_FactData>)>[
       (
         t('deviceGroupDevice'),
         Icons.smartphone_rounded,
+        teal,
         [
-          (t('deviceName'), info.name),
-          (t('deviceModel'), model),
-          (t('deviceOs'), join([info.osName, info.osVersion], ' · ')),
-          (t('deviceBuild'), info.osBuild),
-          (t('deviceSecurityPatch'), info.securityPatch),
+          (t('deviceName'), info.name, Icons.badge_outlined, teal),
+          (t('deviceModel'), model, Icons.laptop_chromebook_rounded, azure),
+          (
+            t('deviceOs'),
+            join([info.osName, info.osVersion], ' · '),
+            Icons.desktop_windows_outlined,
+            violet,
+          ),
+          (t('deviceBuild'), info.osBuild, Icons.tag_rounded, magenta),
+          (
+            t('deviceSecurityPatch'),
+            info.securityPatch,
+            Icons.verified_user_outlined,
+            lime,
+          ),
           (
             t('deviceUptime'),
             info.uptime == null ? null : _uptime(info.uptime!),
+            Icons.schedule_rounded,
+            amber,
           ),
-          (t('deviceBattery'), battery),
-          (t('deviceScreen'), info.screen),
+          (
+            t('deviceBattery'),
+            battery,
+            info.charging == true
+                ? Icons.battery_charging_full_rounded
+                : Icons.battery_std_rounded,
+            NcPalette.good,
+          ),
+          (t('deviceScreen'), info.screen, Icons.aspect_ratio_rounded, coral),
         ],
       ),
       (
         t('deviceGroupProcessor'),
         Icons.memory_rounded,
+        violet,
         [
-          (t('deviceCpu'), info.cpu),
-          (t('deviceCoresLabel'), cores),
+          (t('deviceCpu'), info.cpu, Icons.memory_rounded, violet),
+          (t('deviceCoresLabel'), cores, Icons.grid_view_rounded, azure),
           (
             t('deviceClock'),
             info.maxClockMhz == null || info.maxClockMhz! <= 0
                 ? null
                 : '${(info.maxClockMhz! / 1000).toStringAsFixed(2)} GHz',
+            Icons.speed_rounded,
+            amber,
           ),
-          (t('deviceCache'), cache),
-          (t('deviceArch'), info.architecture),
-          (t('deviceKernel'), info.kernel),
+          (t('deviceCache'), cache, Icons.layers_rounded, magenta),
+          (
+            t('deviceArch'),
+            info.architecture,
+            Icons.account_tree_outlined,
+            teal,
+          ),
+          (t('deviceKernel'), info.kernel, Icons.terminal_rounded, lime),
           (
             t('deviceProcesses'),
             info.processes == null ? null : '${info.processes}',
+            Icons.view_list_rounded,
+            coral,
           ),
-          (t('deviceGpu'), info.gpu),
+          (t('deviceGpu'), info.gpu, Icons.videogame_asset_outlined, magenta),
         ],
       ),
       (
         t('deviceGroupWifi'),
         Icons.wifi_rounded,
+        azure,
         [
-          (t('deviceWifiNow'), wifi ?? t('deviceWifiNotConnected')),
-          (t('deviceWifiSupported'), supported),
-          (t('deviceWifiAdapter'), info.wifiAdapter),
+          (
+            t('deviceWifiNow'),
+            wifi ?? t('deviceWifiNotConnected'),
+            Icons.wifi_rounded,
+            azure,
+          ),
+          (
+            t('deviceWifiSupported'),
+            supported,
+            Icons.network_check_rounded,
+            teal,
+          ),
+          (
+            t('deviceWifiAdapter'),
+            info.wifiAdapter,
+            Icons.router_outlined,
+            violet,
+          ),
         ],
       ),
     ];
@@ -167,6 +220,7 @@ class _DeviceInfoCardState extends State<DeviceInfoCard> {
           final ram = _UsageBar(
             key: const ValueKey('deviceRam'),
             icon: Icons.memory_rounded,
+            accent: NcPalette.violet,
             label: t('deviceRam'),
             share: info.ramUsedShare,
             detail: _usage(info.ramTotalBytes, info.ramFreeBytes),
@@ -174,6 +228,7 @@ class _DeviceInfoCardState extends State<DeviceInfoCard> {
           final storage = _UsageBar(
             key: const ValueKey('deviceStorage'),
             icon: Icons.storage_rounded,
+            accent: NcPalette.azure,
             label: t('deviceStorage'),
             share: info.storageUsedShare,
             detail: _usage(info.storageTotalBytes, info.storageFreeBytes),
@@ -195,31 +250,47 @@ class _DeviceInfoCardState extends State<DeviceInfoCard> {
                 );
         },
       ),
-      for (final (title, icon, facts) in groups)
+      for (final (title, icon, color, facts) in groups)
         if (facts.any((fact) => fact.$2 != null)) ...[
           const SizedBox(height: NcSpace.lg),
           Row(
             children: [
-              Icon(icon, size: 16, color: context.ncMuted),
+              Container(
+                width: 4,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: const BorderRadius.all(NcRadius.pill),
+                ),
+              ),
+              const SizedBox(width: NcSpace.sm),
+              Icon(icon, size: 16, color: color),
               const SizedBox(width: NcSpace.xs),
               Text(
                 title.toUpperCase(),
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: context.ncMuted,
+                  color: color,
                   letterSpacing: 1.1,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
           ),
           const SizedBox(height: NcSpace.sm),
           NcGrid(
-            minWidth: 140,
+            minWidth: 150,
             maxColumns: 4,
-            itemHeight: 58,
+            spacing: NcSpace.sm,
+            itemHeight: 72,
             children: [
-              for (final (label, value) in facts)
-                if (value != null) _Fact(label: label, value: value),
+              for (final (label, value, factIcon, factColor) in facts)
+                if (value != null)
+                  _Fact(
+                    label: label,
+                    value: value,
+                    icon: factIcon,
+                    color: factColor,
+                  ),
             ],
           ),
         ],
@@ -254,38 +325,90 @@ class _DeviceInfoCardState extends State<DeviceInfoCard> {
   }
 }
 
+typedef _FactData = (String label, String? value, IconData icon, Color color);
+
+/// One fact as a small tile: a coloured icon badge, then label and value.
 class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value});
+  const _Fact({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+  });
 
   final String label;
   final String value;
+  final IconData icon;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.labelMedium?.copyWith(color: context.ncMuted),
+    final dark = theme.brightness == Brightness.dark;
+    return Tooltip(
+      message: value,
+      waitDuration: const Duration(milliseconds: 500),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: NcSpace.sm + 2,
+          vertical: NcSpace.sm,
         ),
-        const SizedBox(height: 3),
-        Tooltip(
-          message: value,
-          child: Text(
-            value,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              height: 1.25,
-            ),
+        decoration: BoxDecoration(
+          borderRadius: const BorderRadius.all(NcRadius.sm),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              color.withValues(alpha: dark ? .14 : .10),
+              color.withValues(alpha: dark ? .03 : .02),
+            ],
           ),
+          border: Border.all(color: color.withValues(alpha: dark ? .28 : .30)),
         ),
-      ],
+        child: Row(
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: dark ? .20 : .16),
+                borderRadius: const BorderRadius.all(Radius.circular(10)),
+              ),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: NcSpace.sm),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: context.ncMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    value,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      height: 1.2,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -293,6 +416,7 @@ class _Fact extends StatelessWidget {
 class _UsageBar extends StatelessWidget {
   const _UsageBar({
     required this.icon,
+    required this.accent,
     required this.label,
     required this.share,
     required this.detail,
@@ -300,6 +424,7 @@ class _UsageBar extends StatelessWidget {
   });
 
   final IconData icon;
+  final Color accent;
   final String label;
   final double? share;
   final String? detail;
@@ -319,22 +444,37 @@ class _UsageBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(NcSpace.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: .35),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            accent.withValues(alpha: .14),
+            accent.withValues(alpha: .03),
+          ],
+        ),
         borderRadius: const BorderRadius.all(NcRadius.md),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        border: Border.all(color: accent.withValues(alpha: .30)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, size: 16, color: context.ncMuted),
-              const SizedBox(width: NcSpace.xs),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: .18),
+                  borderRadius: const BorderRadius.all(Radius.circular(10)),
+                ),
+                child: Icon(icon, size: 18, color: accent),
+              ),
+              const SizedBox(width: NcSpace.sm),
               Expanded(
                 child: Text(
                   label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: context.ncMuted,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
