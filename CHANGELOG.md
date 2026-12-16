@@ -21,6 +21,9 @@ Full user-facing notes for each release are in `release/notes.md`.
   stays on Android.
 - Records (formerly History) in the main menu, automatic cloud backup of each
   new test while logged in, and a backup status line.
+- ISP page: built-in list of Bangladesh providers as suggestions in the
+  compare card and the Add an ISP sheet, offered when the IP is in Bangladesh;
+  the map search uses the IP's city.
 - Nearby: buttons to open Wi-Fi or network settings and to check again.
 - `NcButton` sizing token, `NcActions` button row and fixed-height `NcGrid`
   items.

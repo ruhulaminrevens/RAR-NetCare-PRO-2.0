@@ -84,6 +84,8 @@ class IspPage extends StatelessWidget {
                   storage: storage,
                   history: history,
                   current: provider,
+                  city: info?.city,
+                  countryCode: info?.countryCode,
                 ),
                 NcSectionLabel(strings.t('ispYourRecord')),
                 _RecordCard(

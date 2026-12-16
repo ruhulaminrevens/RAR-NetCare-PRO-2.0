@@ -1450,5 +1450,21 @@ class AppStrings {
     'recordsBackedUp': ['Cloud-এ backup আছে', 'Backed up to the cloud'],
     'recordsLocalOnly': ['শুধু এই device-এ', 'Only on this device'],
     'recordsLoginToBackUp': ['Backup-এর জন্য login করুন', 'Log in to back up'],
+    'ispFindInCity': [
+      '{city}-এর ISP map-এ খুঁজুন',
+      'Find ISPs in {city} on the map',
+    ],
+    'ispSuggestTitle': [
+      'Bangladesh-এর পরিচিত ISP',
+      'Popular ISPs in Bangladesh',
+    ],
+    'ispSuggestTitleCity': [
+      '{city}-এ তুলনার জন্য পরিচিত ISP',
+      'Popular ISPs to compare in {city}',
+    ],
+    'ispSuggestNote': [
+      'নাম tap করলে দাম ও speed দিয়ে যোগ করতে পারবেন। আপনার এলাকায় connection দেয় কিনা provider-এর কাছে জেনে নিন।',
+      'Tap a name to add it with its price and speed. Check with the provider that they serve your area.',
+    ],
   };
 }
