@@ -348,6 +348,78 @@ internal class RadioDiagnostics(private val context: Context) {
         }
     }
 
+    /**
+     * How safe the current connection looks: the Wi-Fi's security type, a
+     * captive login page, whether a VPN is running and whether Private DNS
+     * (encrypted DNS) is on. Nothing leaves the device.
+     */
+    fun wifiSafety(): Map<String, Any?> {
+        val network = connectivity?.activeNetwork
+        val caps = network?.let { connectivity?.getNetworkCapabilities(it) }
+        val link = network?.let { connectivity?.getLinkProperties(it) }
+        val vpn = runCatching {
+            connectivity?.allNetworks.orEmpty().any {
+                connectivity?.getNetworkCapabilities(it)
+                    ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
+            }
+        }.getOrDefault(false)
+        val wifiNetwork = runCatching {
+            connectivity?.allNetworks.orEmpty().firstOrNull {
+                connectivity?.getNetworkCapabilities(it)
+                    ?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            }
+        }.getOrNull()
+        val wifiCaps = wifiNetwork?.let { connectivity?.getNetworkCapabilities(it) }
+        val info = connectedWifi()
+        val location = granted(Manifest.permission.ACCESS_FINE_LOCATION) && locationEnabled()
+        var security: String? = null
+        if (info != null && Build.VERSION.SDK_INT >= 31) {
+            security = when (info.currentSecurityType) {
+                android.net.wifi.WifiInfo.SECURITY_TYPE_OPEN -> "open"
+                android.net.wifi.WifiInfo.SECURITY_TYPE_OWE -> "owe"
+                android.net.wifi.WifiInfo.SECURITY_TYPE_WEP -> "wep"
+                android.net.wifi.WifiInfo.SECURITY_TYPE_PSK -> "wpa2"
+                android.net.wifi.WifiInfo.SECURITY_TYPE_SAE -> "wpa3"
+                android.net.wifi.WifiInfo.SECURITY_TYPE_EAP,
+                android.net.wifi.WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE,
+                android.net.wifi.WifiInfo.SECURITY_TYPE_EAP_WPA3_ENTERPRISE_192_BIT,
+                android.net.wifi.WifiInfo.SECURITY_TYPE_PASSPOINT_R1_R2,
+                android.net.wifi.WifiInfo.SECURITY_TYPE_PASSPOINT_R3 -> "enterprise"
+                else -> null
+            }
+        }
+        if (info != null && security == null) {
+            // Older Android: read the flags of the scan entry for this access point.
+            val entry = readScan().firstOrNull { it.BSSID != null && it.BSSID == info.bssid }
+            security = entry?.capabilities?.let(::securityFromFlags)
+        }
+        return mapOf(
+            "connection" to if (wifiNetwork != null) "wifi" else transport(caps).let {
+                if (it == "vpn") "otherConnection" else it
+            },
+            "wifiConnected" to (info != null),
+            "ssid" to if (location) info?.ssid
+                ?.takeUnless { it == WifiManager.UNKNOWN_SSID }
+                ?.removeSurrounding("\"") else null,
+            "security" to security,
+            "vpn" to vpn,
+            "captivePortal" to ((wifiCaps ?: caps)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true),
+            "privateDns" to if (Build.VERSION.SDK_INT >= 28) link?.isPrivateDnsActive else null,
+            "privateDnsServer" to if (Build.VERSION.SDK_INT >= 28) link?.privateDnsServerName else null,
+        )
+    }
+
+    private fun securityFromFlags(flags: String): String = when {
+        flags.contains("EAP") -> "enterprise"
+        flags.contains("SAE") -> "wpa3"
+        flags.contains("OWE") -> "owe"
+        flags.contains("RSN") || flags.contains("WPA2") -> "wpa2"
+        flags.contains("WPA") -> "wpa"
+        flags.contains("WEP") -> "wep"
+        else -> "open"
+    }
+
     /** What the phone is: model, Android version, processor, memory, storage and Wi-Fi standard. Nothing leaves the device. */
     fun deviceInfo(): Map<String, Any?> {
         val memory = context.getSystemService(ActivityManager::class.java)?.let { manager ->

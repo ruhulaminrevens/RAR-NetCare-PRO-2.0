@@ -1,4 +1,12 @@
-## 1.0.0: the first full release
+## 1.1.0: Wi-Fi Safety for free and open Wi-Fi
+
+- **Wi-Fi Safety check:** a new page, opened from Home › Jump to › Wi-Fi Safety, checks the Wi-Fi you are on and says Safe, Use with care or At risk. It looks at the Wi-Fi's encryption (Open, WEP, WPA, WPA2, WPA3), whether a login page (captive portal) is in the way, whether the network rewrites DNS answers, whether a secure site's certificate checks out, and whether a VPN, Cloudflare WARP or Private DNS is on.
+- **Free protection, one tap away:** the page links to Cloudflare's free 1.1.1.1 + WARP app (Play Store on Android, Cloudflare's download page on Windows), shows how to turn on free encrypted DNS (one.one.one.one) with a button to the right setting, and opens Wi-Fi settings so you can turn off auto-connect and Forget a network.
+- **Free antivirus with a Wi-Fi scan:** links to Avast Mobile Security and AVG AntiVirus Free on Google Play, and on Windows to Windows Security and Avast Free Antivirus. These scan for weak spots; the VPN is what encrypts your traffic.
+- **Safe-use tips:** seven short rules for public Wi-Fi, from keeping a VPN on to logging out and forgetting the network.
+- **Private:** the check runs on the device. It only opens three public test pages (a Google connectivity check, a made-up name lookup and Cloudflare's trace page) and sends nothing about you.
+
+## Earlier in 1.0.0: the first full release
 
 - **One look across the app:** every page now uses the same cards, headings, spacing, text sizes and icon sizes. Card titles sit in one place with one icon size, numbers line up, and pages keep the same width on a wide PC screen.
 - **Clear empty and error states:** pages with nothing to show yet, such as Nearby without a Wi-Fi adapter, Route trace and CDN before a check, or ISP before a speed test, now say what to do next instead of showing a blank space.

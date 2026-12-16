@@ -15,6 +15,7 @@ import '../services/latency_probe.dart';
 import '../services/network_diagnostic_service.dart';
 import '../services/storage_service.dart';
 import '../services/update_controller.dart';
+import '../services/wifi_safety_service.dart';
 import '../widgets/account_dialog.dart';
 import '../widgets/home_hero.dart';
 import 'endpoint_dialog.dart';
@@ -25,10 +26,11 @@ import 'settings_page.dart';
 import 'signal_page.dart';
 import 'speed_page.dart';
 import 'tracker_page.dart';
+import 'wifi_safety_page.dart';
 
 /// Pages the shell can show. The first six have a place in the navigation;
 /// Settings and the account open from the top bar.
-enum ShellPage { home, signal, nearby, tracker, isp, history, settings }
+enum ShellPage { home, signal, nearby, tracker, isp, history, safety, settings }
 
 class HomeShell extends StatefulWidget {
   const HomeShell({
@@ -42,6 +44,7 @@ class HomeShell extends StatefulWidget {
     this.updates,
     this.latencyProbe,
     this.deviceInfo,
+    this.wifiSafety,
     super.key,
   });
 
@@ -59,6 +62,9 @@ class HomeShell extends StatefulWidget {
 
   /// For tests; Home reads the real device otherwise.
   final DeviceInfoService? deviceInfo;
+
+  /// For tests; the Wi-Fi Safety page checks the real connection otherwise.
+  final WifiSafetyService? wifiSafety;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -195,6 +201,7 @@ class _HomeShellState extends State<HomeShell> {
     ShellPage.tracker => NcAccent.tracker,
     ShellPage.isp => NcAccent.isp,
     ShellPage.history => NcAccent.records,
+    ShellPage.safety => NcAccent.safety,
     _ => NcAccent.home,
   };
 
@@ -254,6 +261,13 @@ class _HomeShellState extends State<HomeShell> {
                   strings.t('ispCaption'),
               onTap: () => _open(ShellPage.isp),
             ),
+            HomeShortcut(
+              label: strings.t('navSafety'),
+              icon: Icons.shield_rounded,
+              accent: NcAccent.safety,
+              caption: strings.t('safetyCaption'),
+              onTap: () => _open(ShellPage.safety),
+            ),
           ],
         ),
       ),
@@ -308,6 +322,10 @@ class _HomeShellState extends State<HomeShell> {
           account: _account,
           storage: widget.storage,
         ),
+      ),
+      ShellPage.safety => WifiSafetyPage(
+        strings: strings,
+        service: widget.wifiSafety,
       ),
       ShellPage.settings => SettingsPage(
         strings: strings,

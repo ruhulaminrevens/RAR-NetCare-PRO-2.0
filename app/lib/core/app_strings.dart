@@ -174,7 +174,7 @@ class AppStrings {
       'লোকেশনটি IP database-এর আনুমানিক ISP/POP অবস্থান; এটি GPS বা ডিভাইসের সঠিক অবস্থান নয়।',
       'Location is an approximate ISP/POP result from an IP database—not GPS or the device\'s exact location.',
     ],
-    'version': ['সংস্করণ ১.০.০', 'Version 1.0.0'],
+    'version': ['সংস্করণ ১.১.০', 'Version 1.1.0'],
     'appUpdates': ['অ্যাপ আপডেট', 'App updates'],
     'installedVersion': ['বর্তমান সংস্করণ', 'Installed version'],
     'autoUpdateCheck': [
@@ -1517,5 +1517,178 @@ class AppStrings {
     'seeAllRecords': ['সব Records', 'All records'],
     'deviceUpTo': ['{g} পর্যন্ত', 'Up to {g}'],
     'thisDeviceLabel': ['এই ডিভাইস', 'This device'],
+    'navSafety': ['Wi-Fi নিরাপত্তা', 'Wi-Fi Safety'],
+    'safetyCaption': ['Check ও free VPN', 'Check and free VPN'],
+    'safetySubtitle': [
+      'ফ্রি বা open Wi-Fi নিরাপদ কিনা দেখুন, আর ফ্রি সুরক্ষা চালু করুন',
+      'See if free or open Wi-Fi is safe, and turn on free protection',
+    ],
+    'safetyChecking': [
+      'এই connection check করা হচ্ছে…',
+      'Checking this connection…',
+    ],
+    'safetyRecheck': ['আবার check করুন', 'Check again'],
+    'safetyWifiNoName': ['Wi-Fi (নাম দেখা যাচ্ছে না)', 'Wi-Fi (name hidden)'],
+    'verdictSafe': ['নিরাপদ', 'Safe'],
+    'verdictCaution': ['সাবধানে ব্যবহার করুন', 'Use with care'],
+    'verdictRisk': ['ঝুঁকি আছে', 'At risk'],
+    'verdictNotWifi': ['এখন Wi-Fi-তে নেই', 'Not on Wi-Fi'],
+    'verdictSafeDetail': [
+      'এই network encrypted, আর কোনো সমস্যা পাওয়া যায়নি।',
+      'This network is encrypted and no problems turned up.',
+    ],
+    'verdictSafeVpnDetail': [
+      'VPN বা WARP চালু আছে, তাই আপনার traffic encrypted থাকছে।',
+      'A VPN or WARP is on, so your traffic stays encrypted.',
+    ],
+    'verdictCautionDetail': [
+      'বড় সমস্যা পাওয়া যায়নি, তবে নিচের লাল/হলুদ বিষয়গুলো দেখে নিন। Banking-এর আগে VPN চালু করুন।',
+      'Nothing serious, but look at the items marked below. Turn on a VPN before banking.',
+    ],
+    'verdictRiskDetail': [
+      'এই Wi-Fi-তে অন্যরা আপনার data দেখতে পারে। VPN (যেমন WARP) চালু না করে login বা banking করবেন না।',
+      'Others on this Wi-Fi may see your data. Don\'t log in or bank until a VPN such as WARP is on.',
+    ],
+    'verdictNotWifiDetail': [
+      'আপনি এখন mobile data বা cable-এ আছেন। Public Wi-Fi-তে connect করে আবার check করুন।',
+      'You\'re on mobile data or a cable. Join the public Wi-Fi, then check again.',
+    ],
+    'verdictOfflineDetail': [
+      'Internet connection পাওয়া যায়নি, তাই check করা যায়নি।',
+      'No internet connection, so nothing could be checked.',
+    ],
+    'chkSecurity': ['Wi-Fi encryption', 'Wi-Fi encryption'],
+    'secOpen': ['Open (password নেই)', 'Open (no password)'],
+    'secOwe': ['Enhanced Open (encrypted)', 'Enhanced Open (encrypted)'],
+    'secWep': ['WEP (খুব দুর্বল)', 'WEP (very weak)'],
+    'secWpa': ['WPA (পুরনো, দুর্বল)', 'WPA (old and weak)'],
+    'secWpa2': ['WPA2', 'WPA2'],
+    'secWpa3': ['WPA3', 'WPA3'],
+    'secEnterprise': ['WPA Enterprise', 'WPA Enterprise'],
+    'secOpenNote': [
+      'Password ছাড়া network: কাছের যে কেউ unencrypted traffic দেখতে পারে।',
+      'No password: anyone nearby can read unencrypted traffic.',
+    ],
+    'chkPortal': ['Login page (captive portal)', 'Login page (captive portal)'],
+    'portalNone': ['নেই', 'None'],
+    'portalFound': ['আছে, আগে login করতে হবে', 'Yes, sign in first'],
+    'portalNote': [
+      'Login page শুধু Wi-Fi-এর নিজের page-এ দিন; login শেষে আবার check করুন।',
+      'Only sign in on the Wi-Fi\'s own page, then check again.',
+    ],
+    'chkDns': ['DNS উত্তর', 'DNS answers'],
+    'dnsNormal': ['স্বাভাবিক', 'Normal'],
+    'dnsRewritten': ['Network DNS বদলে দিচ্ছে', 'This network rewrites DNS'],
+    'dnsNote': [
+      'Network ভুল ঠিকানায় পাঠাতে পারে। Encrypted DNS (1.1.1.1) বা WARP চালু করুন।',
+      'The network can send you to the wrong address. Turn on encrypted DNS (1.1.1.1) or WARP.',
+    ],
+    'chkTls': ['HTTPS certificate', 'HTTPS certificate'],
+    'tlsValid': ['ঠিক আছে', 'Valid'],
+    'tlsFailed': [
+      'মিলছে না: কেউ traffic দেখতে পারে',
+      'Failed: traffic may be intercepted',
+    ],
+    'tlsNote': [
+      'এই network-এ কোনো password বা card নম্বর দেবেন না। Network বদলান বা WARP চালু করুন।',
+      'Don\'t type any password or card number on this network. Switch networks or turn on WARP.',
+    ],
+    'chkVpn': ['VPN / WARP', 'VPN / WARP'],
+    'chkPrivateDns': ['Private DNS (encrypted)', 'Private DNS (encrypted)'],
+    'stateOn': ['চালু', 'On'],
+    'stateOff': ['বন্ধ', 'Off'],
+    'stateUnknown': ['জানা যায়নি', 'Couldn\'t tell'],
+    'warpOn': ['WARP চালু', 'WARP on'],
+    'protectTitle': ['সুরক্ষা চালু করুন', 'Protect this connection'],
+    'protectSubtitle': [
+      'সব ফ্রি, অফিসিয়াল app ও setting থেকে',
+      'All free, from official apps and settings',
+    ],
+    'warpTitle': [
+      'Free VPN: Cloudflare 1.1.1.1 + WARP',
+      'Free VPN: Cloudflare 1.1.1.1 + WARP',
+    ],
+    'warpBody': [
+      'আপনার সব traffic encrypt করে, তাই open Wi-Fi-তেও অন্যরা data দেখতে পারে না। এটি Cloudflare-এর নিজের ফ্রি app; একবার install করে একটা switch চালু করলেই হয়।',
+      'Encrypts all your traffic, so others on open Wi-Fi can\'t read it. It\'s Cloudflare\'s own free app: install it once and turn on one switch.',
+    ],
+    'warpGetAndroid': ['Play Store-এ খুলুন', 'Open on Play Store'],
+    'warpGetWindows': ['Windows-এর download page', 'Windows download page'],
+    'dnsTitle': [
+      'Free encrypted DNS (1.1.1.1)',
+      'Free encrypted DNS (1.1.1.1)',
+    ],
+    'dnsStepsAndroid': [
+      'Settings › Network & internet › Private DNS › \'Private DNS provider hostname\' বেছে লিখুন: one.one.one.one, তারপর Save।',
+      'Settings › Network & internet › Private DNS › choose \'Private DNS provider hostname\', type one.one.one.one and Save.',
+    ],
+    'dnsStepsWindows': [
+      'Settings › Network & internet › Wi-Fi › Hardware properties › DNS server assignment › Edit › Manual › IPv4 চালু করে DNS 1.1.1.1 ও 1.0.0.1 দিন, আর DNS over HTTPS: On (automatic template)।',
+      'Settings › Network & internet › Wi-Fi › Hardware properties › DNS server assignment › Edit › Manual › IPv4 on, DNS 1.1.1.1 and 1.0.0.1, DNS over HTTPS: On (automatic template).',
+    ],
+    'openSettingsButton': ['Setting খুলুন', 'Open settings'],
+    'copyDnsHost': ['one.one.one.one copy করুন', 'Copy one.one.one.one'],
+    'copiedDnsHost': ['one.one.one.one copy হয়েছে', 'one.one.one.one copied'],
+    'autoTitle': [
+      'Auto-connect বন্ধ ও network Forget',
+      'Auto-connect off and Forget network',
+    ],
+    'autoBody': [
+      'Public Wi-Fi-এর setting-এ \'Auto-connect / Auto reconnect\' বন্ধ রাখুন, আর কাজ শেষে network-টি \'Forget\' করুন।',
+      'In the public Wi-Fi\'s settings, turn off \'Auto-connect\', and Forget the network when you\'re done.',
+    ],
+    'wifiSettingsButton': ['Wi-Fi setting খুলুন', 'Open Wi-Fi settings'],
+    'avTitle': [
+      'Free antivirus (Wi-Fi scan সহ)',
+      'Free antivirus with a Wi-Fi scan',
+    ],
+    'avBody': [
+      'এগুলো network ও router-এর দুর্বলতা খোঁজে, কিন্তু traffic encrypt করে না; সেজন্য VPN লাগবে। শুধু Play Store বা অফিসিয়াল website থেকে install করুন।',
+      'These look for weak spots in the network and router but don\'t encrypt traffic; that\'s what the VPN is for. Install only from Play Store or the official website.',
+    ],
+    'avWindowsBody': [
+      'Windows-এ Microsoft Defender (Windows Security) আগে থেকেই ফ্রি চালু থাকে। Avast Free Antivirus-এ Network Inspector আছে, যা Wi-Fi-এর দুর্বলতা খোঁজে।',
+      'Windows already has Microsoft Defender (Windows Security) free and on. Avast Free Antivirus adds a Network Inspector that looks for Wi-Fi weak spots.',
+    ],
+    'avWindowsSecurity': ['Windows Security খুলুন', 'Open Windows Security'],
+    'tipsTitle': [
+      'Public Wi-Fi নিরাপদে ব্যবহারের নিয়ম',
+      'Using public Wi-Fi safely',
+    ],
+    'tipVpn': [
+      'VPN চালু রাখুন: সব traffic encrypt হয়, public Wi-Fi-তে এটিই সবচেয়ে কাজের সুরক্ষা।',
+      'Keep a VPN on: it encrypts everything and is the best protection on public Wi-Fi.',
+    ],
+    'tipAuto': [
+      'Auto-connect বন্ধ রাখুন, যাতে device নিজে থেকে কোনো open Wi-Fi-তে না ঢোকে।',
+      'Turn off auto-connect so the device doesn\'t join open Wi-Fi by itself.',
+    ],
+    'tipSharing': [
+      'File sharing, Nearby Share ও network discovery বন্ধ রাখুন।',
+      'Turn off file sharing, Nearby Share and network discovery.',
+    ],
+    'tipBanking': [
+      'VPN ছাড়া banking, password বদলানো বা গোপন তথ্য পাঠানো এড়িয়ে চলুন।',
+      'Without a VPN, skip banking, password changes and sending private details.',
+    ],
+    'tipLogout': [
+      'কাজ শেষে website থেকে logout করুন, আর Wi-Fi network-টি Forget করুন।',
+      'Log out of sites when done, and Forget the Wi-Fi network.',
+    ],
+    'tip2fa': [
+      'যেখানে পারেন 2FA চালু রাখুন; SMS-এর চেয়ে authenticator app বা passkey ভালো।',
+      'Use 2FA where you can; an authenticator app or passkey beats SMS.',
+    ],
+    'tipHttps': [
+      'Address bar-এ https আছে কিনা দেখুন; certificate warning এলে সেই site-এ এগোবেন না।',
+      'Check for https in the address bar; if a certificate warning appears, don\'t continue.',
+    ],
+    'safetyLinkFailed': ['Link খোলা যায়নি', 'Couldn\'t open the link'],
+    'safetyOffline': ['Internet নেই', 'No internet'],
+    'chkHeader': ['এই connection-এর check', 'Checks on this connection'],
+    'chkHeaderSub': [
+      'কিছুই বাইরে পাঠানো হয় না, শুধু তিনটি public test page খোলা হয়',
+      'Nothing is uploaded; only three public test pages are opened',
+    ],
   };
 }
