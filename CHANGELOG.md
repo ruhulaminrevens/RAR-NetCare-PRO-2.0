@@ -3,6 +3,14 @@
 All notable changes to RAR NetCare PRO. Versions follow semantic versioning.
 Full user-facing notes for each release are in `release/notes.md`.
 
+## 1.2.0 — Google sign-in on PC
+
+### Added
+- Sign in with Google on Windows (browser sign-in, OAuth loopback with PKCE).
+  Release builds need the repository variable
+  `NETCARE_GOOGLE_DESKTOP_CLIENT_ID` and secret
+  `NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET`.
+
 ## 1.1.0 — Wi-Fi Safety
 
 ### Added

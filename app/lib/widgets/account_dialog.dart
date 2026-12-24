@@ -68,6 +68,7 @@ class _AccountDialogState extends State<AccountDialog> {
 
   @override
   void dispose() {
+    widget.account.cancelSignIn();
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -294,7 +295,11 @@ class _AccountDialogState extends State<AccountDialog> {
         ),
         actions: [
           TextButton(
-            onPressed: busy ? null : () => Navigator.pop(context, false),
+            onPressed: widget.account.waitingForBrowser
+                ? widget.account.cancelSignIn
+                : busy
+                ? null
+                : () => Navigator.pop(context, false),
             child: Text(t('cancel')),
           ),
         ],

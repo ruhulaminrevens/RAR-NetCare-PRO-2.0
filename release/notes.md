@@ -1,4 +1,8 @@
-## 1.1.0: Wi-Fi Safety for free and open Wi-Fi
+## 1.2.0: Google sign-in on PC
+
+- **Sign in with Google on Windows:** choose Sign in with Google, finish in your browser, then come back to the app.
+
+## Earlier in 1.1.0: Wi-Fi Safety for free and open Wi-Fi
 
 - **Wi-Fi Safety check:** a new page, opened from Home › Jump to › Wi-Fi Safety, checks the Wi-Fi you are on and says Safe, Use with care or At risk. It looks at the Wi-Fi's encryption (Open, WEP, WPA, WPA2, WPA3), whether a login page (captive portal) is in the way, whether the network rewrites DNS answers, whether a secure site's certificate checks out, and whether a VPN, Cloudflare WARP or Private DNS is on.
 - **Free protection, one tap away:** the page links to Cloudflare's free 1.1.1.1 + WARP app (Play Store on Android, Cloudflare's download page on Windows), shows how to turn on free encrypted DNS (one.one.one.one) with a button to the right setting, and opens Wi-Fi settings so you can turn off auto-connect and Forget a network.
