@@ -5,9 +5,11 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/firebase_config.dart';
 import '../models/speed_test_result.dart';
+import 'desktop_google.dart';
 
 /// One HTTP answer: the status code and the decoded JSON body.
 typedef HttpReply = ({int status, Map<String, Object?> body});
@@ -79,7 +81,8 @@ Map<String, Object?> firestoreValue(Object? value) => switch (value) {
 };
 
 /// Accounts: email registration and login on every platform, Google sign-in
-/// on Android, the Firestore backup of speed tests, and account deletion.
+/// on Android and on desktop builds that carry a desktop OAuth client, the
+/// Firestore backup of speed tests, and account deletion.
 ///
 /// Talks to Firebase over its REST APIs, so the app needs no Firebase SDK and
 /// the Windows build stays as it is.
@@ -90,11 +93,36 @@ class AccountService extends ChangeNotifier {
     bool? supported,
     Future<SharedPreferences> Function()? preferences,
     DateTime Function()? clock,
-  }) : _channel = channel ?? const MethodChannel('netcare/account'),
+    DesktopGoogleSignIn? desktop,
+  }) : _desktop = desktop ?? _desktopClient(),
+       _channel = channel ?? const MethodChannel('netcare/account'),
        _send = send ?? _httpSend,
-       googleSupported = supported ?? Platform.isAndroid,
+       googleSupported =
+           supported ??
+           (Platform.isAndroid || desktop != null || _desktopClient() != null),
        _preferences = preferences ?? SharedPreferences.getInstance,
        _clock = clock ?? DateTime.now;
+
+  static DesktopGoogleSignIn? _desktopClient() {
+    if (!(Platform.isWindows || Platform.isLinux) ||
+        FirebaseConfig.desktopClientId.isEmpty) {
+      return null;
+    }
+    return DesktopGoogleSignIn(
+      clientId: FirebaseConfig.desktopClientId,
+      clientSecret: FirebaseConfig.desktopClientSecret,
+      open: (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+      post: (uri, form) => _httpSend('POST', uri, form: form),
+    );
+  }
+
+  final DesktopGoogleSignIn? _desktop;
+
+  /// True while the desktop app is waiting for the browser.
+  bool waitingForBrowser = false;
+
+  /// Stops a Google sign-in that is waiting for the browser.
+  void cancelSignIn() => _desktop?.cancel();
 
   static const _key = 'account_v1';
   static const _documents =
@@ -103,7 +131,8 @@ class AccountService extends ChangeNotifier {
   final MethodChannel _channel;
   final HttpSend _send;
 
-  /// Google sign-in needs the Android host; email works everywhere.
+  /// Google sign-in needs the Android host or a desktop OAuth client; email
+  /// works everywhere.
   final bool googleSupported;
   final Future<SharedPreferences> Function() _preferences;
   final DateTime Function() _clock;
@@ -172,14 +201,25 @@ class AccountService extends ChangeNotifier {
     if (!googleSupported || state == AccountState.working) return null;
     _working();
     Map<Object?, Object?>? google;
-    try {
-      google = await _channel.invokeMapMethod<Object?, Object?>('signIn', {
-        'clientId': FirebaseConfig.webClientId,
-      });
-    } on PlatformException {
-      google = null;
-    } on MissingPluginException {
-      google = null;
+    final desktop = _desktop;
+    if (desktop != null) {
+      waitingForBrowser = true;
+      notifyListeners();
+      final idToken = await desktop.signIn();
+      waitingForBrowser = false;
+      google = idToken != null
+          ? {'idToken': idToken}
+          : {'error': desktop.cancelled ? 'cancelled' : 'failed'};
+    } else {
+      try {
+        google = await _channel.invokeMapMethod<Object?, Object?>('signIn', {
+          'clientId': FirebaseConfig.webClientId,
+        });
+      } on PlatformException {
+        google = null;
+      } on MissingPluginException {
+        google = null;
+      }
     }
     final googleToken = google?['idToken'] as String?;
     if (googleToken == null) {

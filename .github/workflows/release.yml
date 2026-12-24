@@ -88,6 +88,9 @@ jobs:
           python tests/package_smoke.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build and package Windows desktop app
+        env:
+          NETCARE_GOOGLE_DESKTOP_CLIENT_ID: ${{ vars.NETCARE_GOOGLE_DESKTOP_CLIENT_ID }}
+          NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET }}
         shell: pwsh
         run: |
           Push-Location app
@@ -95,7 +98,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python tool/configure_platform.py windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          flutter build windows --release --dart-define=NETCARE_DEFAULT_ORIGIN=https://netcare-public.sunmark.workers.dev
+          flutter build windows --release --dart-define=NETCARE_DEFAULT_ORIGIN=https://netcare-public.sunmark.workers.dev "--dart-define=NETCARE_GOOGLE_DESKTOP_CLIENT_ID=$env:NETCARE_GOOGLE_DESKTOP_CLIENT_ID" "--dart-define=NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET=$env:NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Pop-Location
           $version = (Get-Content VERSION -Raw).Trim()
