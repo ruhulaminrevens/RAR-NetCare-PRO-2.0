@@ -141,6 +141,15 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Installed executables failed the smoke test' }
             # Start with Windows: opens in the tray without a window, adds its
             # Run entry, and a second start hands over to the running copy.
+            # The taskbar speed is a visible window too, so look at the app
+            # window by its class.
+            Add-Type -Namespace NetCare -Name Win -MemberDefinition @'
+            [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+            public static extern System.IntPtr FindWindowW(string kind, string title);
+            [DllImport("user32.dll")]
+            public static extern bool IsWindowVisible(System.IntPtr window);
+          '@
+            function Get-AppWindow { [NetCare.Win]::FindWindowW('FLUTTER_RUNNER_WIN32_WINDOW', 'RAR NetCare PRO') }
             $app = Join-Path $installDir 'RAR NetCare PRO.exe'
             $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
             $tray = Start-Process -FilePath $app -ArgumentList '--tray' -PassThru
@@ -154,12 +163,13 @@ jobs:
             Start-Sleep -Seconds 2
             $tray.Refresh()
             if ($tray.HasExited) { throw 'The tray start ended early' }
-            if ($tray.MainWindowTitle) { throw 'The tray start opened a window' }
+            $window = Get-AppWindow
+            if ($window -eq [IntPtr]::Zero) { throw 'The tray start made no app window' }
+            if ([NetCare.Win]::IsWindowVisible($window)) { throw 'The tray start opened a window' }
             $second = Start-Process -FilePath $app -PassThru
             if (!$second.WaitForExit(15000)) { throw 'A second copy kept running' }
             Start-Sleep -Seconds 2
-            $tray.Refresh()
-            if (!$tray.MainWindowTitle) { throw 'Opening the app again did not show its window' }
+            if (![NetCare.Win]::IsWindowVisible((Get-AppWindow))) { throw 'Opening the app again did not show its window' }
             if ($env:GITHUB_EVENT_NAME -ne 'pull_request') {
               $public = & $env:NETCARE_TEST_CLI https://netcare-public.sunmark.workers.dev 8
               if ($LASTEXITCODE -ne 0) { throw 'Installed client failed the default live test' }
