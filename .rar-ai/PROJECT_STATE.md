@@ -1,6 +1,6 @@
 # Project checkpoint — RAR NetCare PRO
-- Status: REVIEW (1.1.0 Wi-Fi Safety pull request waiting for the owner)
-- Updated UTC: 2026-12-16
+- Status: REVIEW (1.1.0 is released; 1.2.0 is in PR #27, see `.rar-ai/tasks/NC-102.md`, which replaces the 1.1.0 details below)
+- Updated UTC: 2026-12-29
 - Repository / default branch: ruhulaminrevens/RAR-NetCare-PRO-2.0 / main
 - Task ID / owner / scope: NC-101 / Ruhul / Wi-Fi Safety for free and open Wi-Fi (see `.rar-ai/tasks/NC-101.md`)
 - Work branch / PR / issue: ai/netcare-wifi-safety / see the 1.1.0 draft PR

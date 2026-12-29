@@ -1,4 +1,11 @@
-## 1.1.0: Wi-Fi Safety for free and open Wi-Fi
+## 1.2.0: Google sign-in on PC, and a meter that survives restarts
+
+- **Sign in with Google on Windows:** choose Sign in with Google, finish in your browser, then come back to the app.
+- **The speed meter survives a restart:** on Windows it now starts by itself in the tray when the PC starts, without opening a window. Turn this off in Settings › Live speed meter › Start with Windows.
+- **Android meter:** if the phone stopped the meter, opening the app brings it back. Some phones block apps from starting after a restart; a new row in Settings opens the page where you allow it.
+- **One copy at a time:** opening the app while it runs in the tray shows the running one.
+
+## Earlier in 1.1.0: Wi-Fi Safety for free and open Wi-Fi
 
 - **Wi-Fi Safety check:** a new page, opened from Home › Jump to › Wi-Fi Safety, checks the Wi-Fi you are on and says Safe, Use with care or At risk. It looks at the Wi-Fi's encryption (Open, WEP, WPA, WPA2, WPA3), whether a login page (captive portal) is in the way, whether the network rewrites DNS answers, whether a secure site's certificate checks out, and whether a VPN, Cloudflare WARP or Private DNS is on.
 - **Free protection, one tap away:** the page links to Cloudflare's free 1.1.1.1 + WARP app (Play Store on Android, Cloudflare's download page on Windows), shows how to turn on free encrypted DNS (one.one.one.one) with a button to the right setting, and opens Wi-Fi settings so you can turn off auto-connect and Forget a network.

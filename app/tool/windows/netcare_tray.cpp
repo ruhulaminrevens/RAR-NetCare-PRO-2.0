@@ -13,6 +13,7 @@
 #include <shellapi.h>
 
 #include <cstdint>
+#include <cwchar>
 #include <memory>
 #include <string>
 #include <vector>
@@ -31,6 +32,16 @@ constexpr UINT kTrayId = 1;
 constexpr UINT kMenuOpen = 1001;
 constexpr UINT kMenuOff = 1002;
 constexpr UINT kMenuQuit = 1003;
+
+// Start with Windows: one value under the current user's Run key. Windows
+// Settings > Apps > Startup keeps its own on/off answer beside it.
+constexpr wchar_t kRunKey[] =
+    L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr wchar_t kApprovedKey[] =
+    L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\"
+    L"StartupApproved\\Run";
+constexpr wchar_t kRunName[] = L"RAR NetCare PRO";
+constexpr wchar_t kHiddenFlag[] = L"--tray";
 
 HWND g_window = nullptr;
 std::unique_ptr<flutter::MethodChannel<EncodableValue>> g_channel;
@@ -629,7 +640,72 @@ bool Flag(const EncodableMap* args, const char* key) {
   return value != nullptr && *value;
 }
 
+UINT ShowMessage() {
+  static const UINT message = RegisterWindowMessageW(L"RAR.NetCare.PRO.Show");
+  return message;
+}
+
+// Turned off by the user in Windows Settings or Task Manager.
+bool StartupBlocked() {
+  BYTE data[64]{};
+  DWORD size = sizeof(data);
+  return RegGetValueW(HKEY_CURRENT_USER, kApprovedKey, kRunName,
+                      RRF_RT_REG_BINARY, nullptr, data,
+                      &size) == ERROR_SUCCESS &&
+         size > 0 && (data[0] & 1) != 0;
+}
+
+// Adds or removes the start with Windows entry and returns whether the app
+// will start. Only a press on the app's own switch (force) clears an "off"
+// that was set in Windows Settings.
+bool SetStartup(bool on, bool force) {
+  if (!on) {
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, kRunKey, kRunName);
+    return false;
+  }
+  wchar_t path[MAX_PATH]{};
+  const DWORD length = GetModuleFileNameW(nullptr, path, MAX_PATH);
+  if (length == 0 || length >= MAX_PATH) {
+    return false;
+  }
+  const std::wstring command =
+      L"\"" + std::wstring(path) + L"\" " + kHiddenFlag;
+  if (RegSetKeyValueW(HKEY_CURRENT_USER, kRunKey, kRunName, REG_SZ,
+                      command.c_str(),
+                      static_cast<DWORD>((command.size() + 1) *
+                                         sizeof(wchar_t))) != ERROR_SUCCESS) {
+    return false;
+  }
+  if (force) {
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, kApprovedKey, kRunName);
+  }
+  return !StartupBlocked();
+}
+
 }  // namespace
+
+bool NetcareStartHidden() {
+  return wcsstr(GetCommandLineW(), kHiddenFlag) != nullptr;
+}
+
+bool NetcareAlreadyRunning() {
+  // Held until the process ends.
+  CreateMutexW(nullptr, FALSE, L"Local\\RAR.NetCare.PRO.Instance");
+  if (GetLastError() != ERROR_ALREADY_EXISTS) {
+    return false;
+  }
+  HWND window = FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"RAR NetCare PRO");
+  if (window == nullptr) {
+    return false;
+  }
+  if (!NetcareStartHidden()) {
+    DWORD process = 0;
+    GetWindowThreadProcessId(window, &process);
+    AllowSetForegroundWindow(process);
+    PostMessageW(window, ShowMessage(), 0, 0);
+  }
+  return true;
+}
 
 bool NetcareTrayPanelMode() { return g_panel; }
 
@@ -695,6 +771,16 @@ void NetcareTrayAttach(flutter::FlutterEngine* engine, HWND window) {
         } else if (name == "closeToTray") {
           g_close_to_tray = Flag(args, "on");
           result->Success();
+        } else if (name == "startup") {
+          result->Success(EncodableValue(
+              SetStartup(Flag(args, "on"), Flag(args, "force"))));
+        } else if (name == "reveal") {
+          // Started for the tray, but the meter is off: show the window
+          // rather than run unseen.
+          if (NetcareStartHidden() && !IsWindowVisible(g_window)) {
+            Restore();
+          }
+          result->Success();
         } else if (name == "showPanel") {
           ShowPanel(Number(args, "width", 360), Number(args, "height", 260));
           result->Success();
@@ -729,6 +815,12 @@ std::optional<LRESULT> NetcareTrayHandle(HWND hwnd, UINT message,
     g_icon_added = false;
     ApplyTray();
     return std::nullopt;
+  }
+  if (message == ShowMessage() && g_window != nullptr) {
+    // The app was opened again while it was already running.
+    Restore();
+    Invoke("full");
+    return 0;
   }
   switch (message) {
     case kTrayMessage:

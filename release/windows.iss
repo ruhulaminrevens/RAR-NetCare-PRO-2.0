@@ -24,6 +24,10 @@ UninstallDisplayIcon={app}\RAR NetCare PRO.exe
 [Files]
 Source: "..\package\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[Registry]
+; The app adds this itself (Settings > Start with Windows); remove it on uninstall.
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "RAR NetCare PRO"; Flags: dontcreatekey uninsdeletevalue
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 

@@ -115,6 +115,42 @@ void main() {
     tray.dispose();
   });
 
+  test('starts with Windows by default and follows the switch', () async {
+    final tray = DesktopTray(
+      channel: _channel,
+      place: LiveMeterPlace.tray,
+      latency: _fastProbe(),
+    );
+    Map<Object?, Object?> lastStartup() =>
+        calls.lastWhere((call) => call.method == 'startup').arguments as Map;
+
+    await tray.init(bangla: false);
+    expect(lastStartup(), {'on': true, 'force': false});
+    expect(tray.startWithSystem, isTrue);
+
+    await tray.setStartWithSystem(false);
+    expect(lastStartup(), {'on': false, 'force': true});
+    expect(tray.startWithSystem, isFalse);
+
+    // Turning the meter off and on keeps the user's choice.
+    await tray.turnOff();
+    await tray.turnOn(bangla: false);
+    expect(lastStartup(), {'on': false, 'force': false});
+    tray.dispose();
+  });
+
+  test('a meter that is off never starts unseen', () async {
+    SharedPreferences.setMockInitialValues({'tray_meter_on_v1': false});
+    final tray = DesktopTray(
+      channel: _channel,
+      place: LiveMeterPlace.tray,
+      latency: _fastProbe(),
+    );
+    await tray.init(bangla: false);
+    expect(calls.map((call) => call.method), ['closeToTray', 'reveal']);
+    tray.dispose();
+  });
+
   testWidgets('tray panel shows speed, today and opens the full app', (
     tester,
   ) async {
@@ -179,6 +215,7 @@ void main() {
     expect(find.text('Show in the taskbar tray'), findsOneWidget);
     expect(find.text('Keep running in the tray when closed'), findsOneWidget);
     expect(find.text('Show speed on the taskbar next to ^'), findsOneWidget);
+    expect(find.text('Start with Windows'), findsOneWidget);
     await tester.runAsync(() => tray.turnOff());
     await tester.pumpWidget(const SizedBox());
     tray.dispose();
