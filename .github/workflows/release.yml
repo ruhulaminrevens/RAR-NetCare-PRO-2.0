@@ -93,6 +93,23 @@ jobs:
           NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET }}
         shell: pwsh
         run: |
+          # Both or neither, and from the app's own Google Cloud project:
+          # Firebase refuses sign-in tokens issued to any other project.
+          $googleId = $env:NETCARE_GOOGLE_DESKTOP_CLIENT_ID
+          $googleSecret = $env:NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET
+          if ($googleId -or $googleSecret) {
+            if (!$googleId) { throw 'NETCARE_GOOGLE_DESKTOP_CLIENT_ID is missing' }
+            if (!$googleSecret) { throw 'NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET is missing' }
+            if ($googleId -cnotmatch '^966168947299-[a-z0-9]+\.apps\.googleusercontent\.com$') {
+              throw 'NETCARE_GOOGLE_DESKTOP_CLIENT_ID is not a client of the rar-netcare-pro project'
+            }
+            if ($googleSecret -cne $googleSecret.Trim() -or !$googleSecret.StartsWith('GOCSPX-')) {
+              throw 'NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET does not look like a client secret'
+            }
+            Write-Host 'Google sign-in on PC: configured'
+          } else {
+            Write-Host 'Google sign-in on PC: not configured, the button stays hidden'
+          }
           Push-Location app
           flutter create --no-pub --platforms=windows --org com.ruhulaminrevens --project-name netcare_pro .
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
