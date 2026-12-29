@@ -69,6 +69,13 @@ abstract interface class MeterControl {
   Future<LiveUsage?> turnOff();
   Future<bool> openNotificationSettings();
 
+  /// Phone only: the page where the phone lets this app start by itself.
+  Future<bool> openBackgroundSettings();
+
+  /// Desktop only: whether the meter starts by itself when the PC starts.
+  bool get startWithSystem;
+  Future<void> setStartWithSystem(bool on);
+
   /// Desktop only: whether closing the window keeps the meter in the tray.
   bool get closeToTray;
   Future<void> setCloseToTray(bool on);
@@ -150,17 +157,27 @@ class LiveMeter implements MeterControl {
   }
 
   @override
-  Future<bool> openNotificationSettings() async {
+  Future<bool> openNotificationSettings() => _open('openNotificationSettings');
+
+  @override
+  Future<bool> openBackgroundSettings() => _open('openBackgroundSettings');
+
+  Future<bool> _open(String page) async {
     if (!supported) return false;
     try {
-      return await _channel.invokeMethod<bool>('openNotificationSettings') ??
-          false;
+      return await _channel.invokeMethod<bool>(page) ?? false;
     } on PlatformException {
       return false;
     } on MissingPluginException {
       return false;
     }
   }
+
+  @override
+  bool get startWithSystem => false;
+
+  @override
+  Future<void> setStartWithSystem(bool on) async {}
 
   @override
   bool get closeToTray => false;

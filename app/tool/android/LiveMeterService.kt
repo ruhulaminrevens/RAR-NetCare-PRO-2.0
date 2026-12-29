@@ -428,9 +428,16 @@ class LiveMeterService : Service() {
 
 /** Brings the meter back after a restart or an app update, if it was on. */
 class LiveMeterBoot : BroadcastReceiver() {
+    private val starts = setOf(
+        Intent.ACTION_BOOT_COMPLETED,
+        // Some phones send this instead after a fast restart.
+        "android.intent.action.QUICKBOOT_POWERON",
+        Intent.ACTION_MY_PACKAGE_REPLACED,
+    )
+
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
-        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        if (action !in starts) return
         if (LiveUsageStore.get(context).enabled) runCatching { LiveMeterService.start(context) }
     }
 }

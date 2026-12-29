@@ -1108,6 +1108,19 @@ class AppStrings {
       'Notifications are off for this app, so the meter can\'t show.',
     ],
     'liveMeterAllow': ['Notification চালু করুন', 'Turn on notifications'],
+    'liveMeterRestart': [
+      'Phone restart-এর পর meter না এলে',
+      'If the meter is missing after a restart',
+    ],
+    'liveMeterRestartBody': [
+      'এখানে চাপুন, তারপর NetCare PRO-র Autostart চালু করুন অথবা Battery-তে Unrestricted দিন।',
+      'Tap here, then turn on Autostart for NetCare PRO or set Battery to Unrestricted.',
+    ],
+    'trayStartup': ['PC চালু হলে নিজে চালু হোক', 'Start with Windows'],
+    'trayStartupBody': [
+      'PC চালু বা restart হলে meter নিজে থেকে tray-এ চালু হবে, window খুলবে না।',
+      'The meter starts in the tray when the PC starts or restarts. No window opens.',
+    ],
     'liveToday': ['আজ মোট', 'Today total'],
     'liveDown': ['ডাউনলোড', 'Download'],
     'liveUp': ['আপলোড', 'Upload'],

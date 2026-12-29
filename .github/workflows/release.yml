@@ -139,6 +139,27 @@ jobs:
             $env:NETCARE_TEST_ENDPOINT = Join-Path $installDir 'netcare-endpoint.exe'
             python tests/package_smoke.py
             if ($LASTEXITCODE -ne 0) { throw 'Installed executables failed the smoke test' }
+            # Start with Windows: opens in the tray without a window, adds its
+            # Run entry, and a second start hands over to the running copy.
+            $app = Join-Path $installDir 'RAR NetCare PRO.exe'
+            $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+            $tray = Start-Process -FilePath $app -ArgumentList '--tray' -PassThru
+            $entry = $null
+            foreach ($i in 1..30) {
+              Start-Sleep -Seconds 1
+              $entry = (Get-ItemProperty $runKey -ErrorAction SilentlyContinue).'RAR NetCare PRO'
+              if ($entry) { break }
+            }
+            if ($entry -ne ('"{0}" --tray' -f $app)) { throw "Wrong startup entry: $entry" }
+            Start-Sleep -Seconds 2
+            $tray.Refresh()
+            if ($tray.HasExited) { throw 'The tray start ended early' }
+            if ($tray.MainWindowTitle) { throw 'The tray start opened a window' }
+            $second = Start-Process -FilePath $app -PassThru
+            if (!$second.WaitForExit(15000)) { throw 'A second copy kept running' }
+            Start-Sleep -Seconds 2
+            $tray.Refresh()
+            if (!$tray.MainWindowTitle) { throw 'Opening the app again did not show its window' }
             if ($env:GITHUB_EVENT_NAME -ne 'pull_request') {
               $public = & $env:NETCARE_TEST_CLI https://netcare-public.sunmark.workers.dev 8
               if ($LASTEXITCODE -ne 0) { throw 'Installed client failed the default live test' }
@@ -149,11 +170,15 @@ jobs:
               }
             }
           } finally {
+            if ($tray -and !$tray.HasExited) { $tray.Kill(); $tray.WaitForExit() }
             $removed = Start-Process -FilePath (Join-Path $installDir 'unins000.exe') -Wait -PassThru -ArgumentList @(
               '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
             )
             if ($removed.ExitCode -ne 0 -or (Test-Path (Join-Path $installDir 'RAR NetCare PRO.exe'))) {
               throw 'Installed app did not uninstall cleanly'
+            }
+            if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'RAR NetCare PRO') {
+              throw 'The startup entry stayed after uninstall'
             }
           }
       - uses: actions/upload-artifact@v4

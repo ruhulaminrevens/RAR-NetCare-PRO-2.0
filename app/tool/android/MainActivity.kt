@@ -1,6 +1,7 @@
 package com.ruhulaminrevens.netcare_pro
 
 import android.Manifest
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -145,9 +146,48 @@ class MainActivity : FlutterActivity() {
                     }
                     result.success(runCatching { startActivity(intent) }.isSuccess)
                 }
+                "openBackgroundSettings" -> result.success(openBackgroundSettings())
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** The phone can end the meter or skip its start after a restart; put it back. */
+    override fun onResume() {
+        super.onResume()
+        if (LiveUsageStore.get(this).enabled && !LiveMeterService.running) {
+            runCatching { LiveMeterService.start(this) }
+        }
+    }
+
+    /**
+     * Opens the maker's Autostart page where the phone has one, or else this
+     * app's own settings page, which holds the battery choice.
+     */
+    private fun openBackgroundSettings(): Boolean {
+        val pages = listOf(
+            "com.miui.securitycenter" to
+                "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            "com.vivo.permissionmanager" to
+                "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+            "com.coloros.safecenter" to
+                "com.coloros.safecenter.startupapp.StartupAppListActivity",
+            "com.huawei.systemmanager" to
+                "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+        )
+        val opened = pages.any { (app, page) ->
+            runCatching {
+                startActivity(Intent().setComponent(ComponentName(app, page)))
+            }.isSuccess
+        }
+        return opened || runCatching {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", packageName, null),
+                ),
+            )
+        }.isSuccess
     }
 
     private fun notificationsAllowed(): Boolean =

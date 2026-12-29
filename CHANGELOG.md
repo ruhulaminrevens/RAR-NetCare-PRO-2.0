@@ -10,6 +10,16 @@ Full user-facing notes for each release are in `release/notes.md`.
   Release builds need the repository variable
   `NETCARE_GOOGLE_DESKTOP_CLIENT_ID` and secret
   `NETCARE_GOOGLE_DESKTOP_CLIENT_SECRET`.
+- Start with Windows (on by default with the tray meter): the app starts in the
+  tray at sign-in without a window. The switch is in Settings, and an "off" set
+  in Windows Settings is kept.
+- Android: a shortcut in Settings to the phone's Autostart or battery page.
+
+### Fixed
+- The live speed meter did not come back after a PC restart.
+- Android: opening the app now restarts a meter that was on but not running.
+- Opening the app while it runs in the tray brings it forward instead of
+  starting a second copy.
 
 ## 1.1.0 — Wi-Fi Safety
 

@@ -106,6 +106,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
   static const _onKey = 'tray_meter_on_v1';
   static const _closeKey = 'tray_close_to_tray_v1';
   static const _stripKey = 'tray_taskbar_speed_v1';
+  static const _startupKey = 'tray_start_with_windows_v1';
   static const _dayKey = 'tray_usage_day_v1';
   static const _downKey = 'tray_usage_down_v1';
   static const _upKey = 'tray_usage_up_v1';
@@ -127,6 +128,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
   bool enabled = true;
   bool _closeToTray = true;
   bool _taskbarSpeed = true;
+  bool _startWithSystem = true;
   bool panel = false;
   bool connected = false;
   String kind = '';
@@ -141,6 +143,9 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
 
   @override
   bool get taskbarSpeed => _taskbarSpeed;
+
+  @override
+  bool get startWithSystem => _startWithSystem;
 
   bool get running => _timer != null;
 
@@ -158,8 +163,30 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
       ..down = prefs.getInt(_downKey) ?? 0
       ..up = prefs.getInt(_upKey) ?? 0;
     await _call('closeToTray', {'on': _closeToTray});
-    if (enabled) _start();
+    if (enabled) {
+      _start();
+      await _applyStartup(prefs.getBool(_startupKey) ?? true);
+    } else {
+      await _call('reveal');
+    }
     notifyListeners();
+  }
+
+  /// Tells Windows to start the app in the tray at sign-in, or not to. The
+  /// answer is false when the user turned it off in Windows Settings.
+  Future<void> _applyStartup(bool on, {bool force = false}) async {
+    try {
+      _startWithSystem =
+          await _channel.invokeMethod<bool>('startup', {
+            'on': on,
+            'force': force,
+          }) ??
+          on;
+    } on PlatformException {
+      _startWithSystem = false;
+    } on MissingPluginException {
+      _startWithSystem = false;
+    }
   }
 
   void setLanguage(bool value) {
@@ -304,8 +331,10 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
     if (!supported) return null;
     this.bangla = bangla;
     enabled = true;
-    await (await _preferences()).setBool(_onKey, true);
+    final prefs = await _preferences();
+    await prefs.setBool(_onKey, true);
     _start();
+    await _applyStartup(prefs.getBool(_startupKey) ?? true);
     notifyListeners();
     return status();
   }
@@ -319,6 +348,7 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
     panel = false;
     await (await _preferences()).setBool(_onKey, false);
     await _saveUsage();
+    await _applyStartup(false);
     await _call('hide');
     notifyListeners();
     return status();
@@ -334,6 +364,14 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
   }
 
   @override
+  Future<void> setStartWithSystem(bool on) async {
+    if (!supported) return;
+    await (await _preferences()).setBool(_startupKey, on);
+    await _applyStartup(on, force: true);
+    notifyListeners();
+  }
+
+  @override
   Future<void> setTaskbarSpeed(bool on) async {
     if (!supported) return;
     _taskbarSpeed = on;
@@ -344,6 +382,9 @@ class DesktopTray extends ChangeNotifier implements MeterControl {
 
   @override
   Future<bool> openNotificationSettings() async => false;
+
+  @override
+  Future<bool> openBackgroundSettings() async => false;
 
   Future<void> _call(String method, [Map<String, Object?>? args]) async {
     try {

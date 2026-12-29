@@ -1,6 +1,9 @@
-## 1.2.0: Google sign-in on PC
+## 1.2.0: Google sign-in on PC, and a meter that survives restarts
 
 - **Sign in with Google on Windows:** choose Sign in with Google, finish in your browser, then come back to the app.
+- **The speed meter survives a restart:** on Windows it now starts by itself in the tray when the PC starts, without opening a window. Turn this off in Settings › Live speed meter › Start with Windows.
+- **Android meter:** if the phone stopped the meter, opening the app brings it back. Some phones block apps from starting after a restart; a new row in Settings opens the page where you allow it.
+- **One copy at a time:** opening the app while it runs in the tray shows the running one.
 
 ## Earlier in 1.1.0: Wi-Fi Safety for free and open Wi-Fi
 

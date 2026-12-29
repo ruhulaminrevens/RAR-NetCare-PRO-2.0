@@ -58,6 +58,7 @@ def android():
         <receiver android:name=".LiveMeterBoot" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
@@ -155,6 +156,15 @@ dependencies {
 
 def windows():
     edit("windows/runner/main.cpp", 'window.Create(L"netcare_pro"', 'window.Create(L"RAR NetCare PRO"')
+    # One running copy: opening the app again brings the tray one forward.
+    edit("windows/runner/main.cpp", '#include "flutter_window.h"\n',
+         '#include "flutter_window.h"\n#include "netcare_tray.h"\n')
+    edit("windows/runner/main.cpp",
+         "  // Attach to console when present",
+         "  if (NetcareAlreadyRunning()) {\n"
+         "    return EXIT_SUCCESS;\n"
+         "  }\n\n"
+         "  // Attach to console when present")
     # Keep the window wide and tall enough for the phone layout, so text
     # never wraps one letter to a line when the window is dragged narrow.
     edit(
@@ -184,6 +194,8 @@ def windows():
     edit(window, "  SetChildContent(flutter_controller_->view()->GetNativeWindow());\n",
          "  SetChildContent(flutter_controller_->view()->GetNativeWindow());\n"
          "  NetcareTrayAttach(flutter_controller_->engine(), GetHandle());\n")
+    edit(window, "    this->Show();\n",
+         "    if (!NetcareStartHidden()) {\n      this->Show();\n    }\n")
     edit(window, "void FlutterWindow::OnDestroy() {\n",
          "void FlutterWindow::OnDestroy() {\n  NetcareTrayDetach();\n")
     edit(window, "  switch (message) {\n    case WM_FONTCHANGE:",

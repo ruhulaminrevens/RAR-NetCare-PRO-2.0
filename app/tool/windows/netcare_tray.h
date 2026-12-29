@@ -18,6 +18,13 @@ void NetcareTrayDetach();
 std::optional<LRESULT> NetcareTrayHandle(HWND hwnd, UINT message,
                                          WPARAM wparam, LPARAM lparam);
 
+// Call before the window is created. When the app already runs (often only in
+// the tray), brings that one forward and returns true: this start should end.
+bool NetcareAlreadyRunning();
+
+// True when Windows started the app at sign-in: stay in the tray, no window.
+bool NetcareStartHidden();
+
 // True while the window is shown as the small tray panel.
 bool NetcareTrayPanelMode();
 
